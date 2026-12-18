@@ -1,0 +1,78 @@
+import { randomBytes } from 'node:crypto';
+import { sequelize } from '../../database';
+import { AppError } from '../../utils/app-error';
+import { trialEnd } from '../billing/subscription.service';
+import { Owner } from '../owners/owner.model';
+import { Shop } from './shop.model';
+import type { RewardStep } from '../visits/reward-steps';
+import type { CreateShopInput, UpdateShopInput } from './shop.validation';
+
+/** Smaller gifts come before the free item, each at its own number of visits. Sorted. */
+function checkGifts(extraRewards: RewardStep[], visitsRequired: number): RewardStep[] {
+  const fail = (message: string) => new AppError(400, 'WRONG_GIFTS', message);
+  const visits = extraRewards.map((gift) => gift.visits);
+  if (visits.some((n) => n >= visitsRequired)) {
+    throw fail(`A smaller gift must come before visit ${visitsRequired}, the free item.`);
+  }
+  if (new Set(visits).size !== visits.length) {
+    throw fail('Two gifts cannot be at the same visit.');
+  }
+  return [...extraRewards].sort((a, b) => a.visits - b.visits);
+}
+
+const createQrSecret = () => randomBytes(32).toString('hex');
+
+export const listShops = (ownerId: string): Promise<Shop[]> =>
+  Shop.findAll({ where: { ownerId }, order: [['createdAt', 'ASC']] });
+
+/** Finds a shop only if it belongs to this owner. Other shops look like they do not exist. */
+export async function getOwnedShop(ownerId: string, shopId: string): Promise<Shop> {
+  const shop = await Shop.findOne({ where: { id: shopId, ownerId } });
+  if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+  return shop;
+}
+
+export const createShop = (ownerId: string, input: CreateShopInput): Promise<Shop> =>
+  sequelize.transaction(async (transaction) => {
+    // Locking the owner row makes a double tap wait here instead of creating two shops.
+    await Owner.findByPk(ownerId, { transaction, lock: transaction.LOCK.UPDATE });
+    if ((await Shop.count({ where: { ownerId }, transaction })) > 0) {
+      throw new AppError(409, 'SHOP_EXISTS', 'You already have a shop.');
+    }
+    return Shop.create(
+      {
+        ...input,
+        extraRewards: checkGifts(input.extraRewards, input.visitsRequired),
+        ownerId,
+        qrSecret: createQrSecret(),
+        planEndsAt: await trialEnd(),
+      },
+      { transaction },
+    );
+  });
+
+export async function updateShop(
+  ownerId: string,
+  shopId: string,
+  input: UpdateShopInput,
+): Promise<Shop> {
+  const shop = await getOwnedShop(ownerId, shopId);
+  const extraRewards = checkGifts(
+    input.extraRewards ?? shop.extraRewards,
+    input.visitsRequired ?? shop.visitsRequired,
+  );
+  return shop.update({ ...input, extraRewards });
+}
+
+/** Makes every QR shown or photographed so far useless. Counter screens get a new one by themselves. */
+export async function replaceQrSecret(ownerId: string, shopId: string): Promise<void> {
+  const shop = await getOwnedShop(ownerId, shopId);
+  await shop.update({ qrSecret: createQrSecret() });
+}
+
+/** Finds any shop, for customers. */
+export async function getShop(shopId: string): Promise<Shop> {
+  const shop = await Shop.findByPk(shopId);
+  if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+  return shop;
+}

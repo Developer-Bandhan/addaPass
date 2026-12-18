@@ -1,0 +1,66 @@
+import { z } from 'zod';
+import {
+  DEFAULT_VISITS_REQUIRED,
+  DEFAULT_VISIT_GAP_MINUTES,
+  MAX_VISITS_REQUIRED,
+  MAX_VISIT_GAP_MINUTES,
+  MIN_VISITS_REQUIRED,
+  MIN_VISIT_GAP_MINUTES,
+} from '../../config/constants';
+import { phoneSchema } from '../../utils/phone';
+import { uploadUrlPattern } from '../uploads/upload.service';
+import { MAX_EXTRA_REWARDS } from '../visits/reward-steps';
+import { REDEEM_MODES } from './shop.model';
+
+const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_REQUIRED} visits.`;
+const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_MINUTES} minutes.`;
+
+const fields = {
+  name: z.string().trim().min(1, 'Enter the shop name.').max(100, 'Shop name is too long.'),
+  logoUrl: z.string().regex(uploadUrlPattern, 'Please upload the logo again.').nullable(),
+  phone: phoneSchema,
+  // http(s) only: this becomes a link on the customer's card.
+  mapsUrl: z
+    .url({ protocol: /^https?$/, error: 'Paste the full link, starting with https://' })
+    .max(1000, 'This link is too long.')
+    .nullable(),
+  rewardText: z.string().trim().min(1, 'Enter the free item.').max(60, 'Please make this shorter.'),
+  visitsRequired: z
+    .number(visitsMessage)
+    .int(visitsMessage)
+    .min(MIN_VISITS_REQUIRED, visitsMessage)
+    .max(MAX_VISITS_REQUIRED, visitsMessage),
+  extraRewards: z
+    .array(
+      z.object({
+        visits: z
+          .number('Choose the visits for each gift.')
+          .int()
+          .min(1, 'Choose the visits for each gift.')
+          .max(MAX_VISITS_REQUIRED - 1, 'Choose the visits for each gift.'),
+        text: z.string().trim().min(1, 'Enter each gift.').max(60, 'Please make this shorter.'),
+      }),
+    )
+    .max(MAX_EXTRA_REWARDS, `You can add up to ${MAX_EXTRA_REWARDS + 1} rewards.`),
+  visitGapMinutes: z
+    .number(gapMessage)
+    .int(gapMessage)
+    .min(MIN_VISIT_GAP_MINUTES, gapMessage)
+    .max(MAX_VISIT_GAP_MINUTES, gapMessage),
+};
+
+export const createShopSchema = z.object({
+  ...fields,
+  logoUrl: fields.logoUrl.default(null),
+  mapsUrl: fields.mapsUrl.default(null),
+  visitsRequired: fields.visitsRequired.default(DEFAULT_VISITS_REQUIRED),
+  extraRewards: fields.extraRewards.default([]),
+  visitGapMinutes: fields.visitGapMinutes.default(DEFAULT_VISIT_GAP_MINUTES),
+});
+
+export const updateShopSchema = z.object({ ...fields, redeemMode: z.enum(REDEEM_MODES) }).partial();
+
+export const shopIdSchema = z.object({ shopId: z.uuid() });
+
+export type CreateShopInput = z.infer<typeof createShopSchema>;
+export type UpdateShopInput = z.infer<typeof updateShopSchema>;

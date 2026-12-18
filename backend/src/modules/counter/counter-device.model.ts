@@ -1,0 +1,32 @@
+import {
+  DataTypes,
+  Model,
+  type CreationOptional,
+  type InferAttributes,
+  type InferCreationAttributes,
+} from 'sequelize';
+import { sequelize } from '../../database';
+
+export class CounterDevice extends Model<
+  InferAttributes<CounterDevice>,
+  InferCreationAttributes<CounterDevice>
+> {
+  declare id: CreationOptional<string>;
+  declare shopId: string;
+  declare tokenHash: string;
+  declare name: string;
+  declare lastSeenAt: CreationOptional<Date | null>;
+  declare revokedAt: CreationOptional<Date | null>;
+}
+
+CounterDevice.init(
+  {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    shopId: { type: DataTypes.UUID, allowNull: false },
+    tokenHash: { type: DataTypes.STRING, allowNull: false },
+    name: { type: DataTypes.STRING, allowNull: false },
+    lastSeenAt: DataTypes.DATE,
+    revokedAt: DataTypes.DATE,
+  },
+  { sequelize, tableName: 'counter_devices', timestamps: false },
+);

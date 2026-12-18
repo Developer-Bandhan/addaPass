@@ -1,0 +1,83 @@
+import { api } from "./api";
+
+/**
+ * trial: free days. active: paid. due: ended, but everything still works for a few days.
+ * stopped: visits are not counted and offers cannot be sent.
+ */
+export type PlanStatus = "trial" | "active" | "due" | "stopped";
+
+export interface ShopPlan {
+  status: PlanStatus;
+  endsAt: string;
+  stopsAt: string;
+  /** Until the plan ends, or until things stop when it is due. */
+  daysLeft: number;
+}
+
+export interface Price {
+  planId: string;
+  months: number;
+  price: number;
+  discount: number;
+  /** What the owner pays */
+  amount: number;
+  discountTitle: string | null;
+}
+
+export interface PlanPrice extends Price {
+  oldPrice: number | null;
+  label: string | null;
+}
+
+export type PaymentMethod = "online" | "cash" | "upi" | "bank";
+
+export interface Payment {
+  id: string;
+  months: number;
+  amount: number;
+  method: PaymentMethod;
+  status: "pending" | "paid" | "failed" | "cancelled";
+  paidAt: string | null;
+  endsAfter: string | null;
+}
+
+export const METHOD_LABELS: Record<PaymentMethod, string> = {
+  online: "Online",
+  cash: "Cash",
+  upi: "UPI",
+  bank: "Bank transfer",
+};
+
+/** For the website. Needs no login. */
+export const getPrices = () => api<{ trialDays: number; plans: PlanPrice[] }>("/prices");
+
+export interface PlanDetails {
+  plan: ShopPlan;
+  plans: PlanPrice[];
+  payments: Payment[];
+  canPayOnline: boolean;
+  supportPhone: string | null;
+}
+
+export const getPlanDetails = (shopId: string) => api<PlanDetails>(`/shops/${shopId}/plan`);
+
+/** The price with a discount code. Fails when the code does not work. */
+export const getQuote = (shopId: string, planId: string, code: string) =>
+  api<{ price: Price }>(`/shops/${shopId}/plan/quote`, {
+    method: "POST",
+    body: { planId, code },
+  }).then((r) => r.price);
+
+/** `window` is the payment window to open, or null when there was nothing to pay. */
+export const startPayment = (shopId: string, planId: string, code: string | null) =>
+  api<{ payment: Payment; window: string | null; plan: ShopPlan }>(
+    `/shops/${shopId}/plan/payments`,
+    { method: "POST", body: { planId, code } },
+  );
+
+/** Tells the server that the payment window closed. `proof` is what the window gave back. */
+export const completePayment = (shopId: string, paymentId: string, proof: unknown) =>
+  api<{ payment: Payment; plan: ShopPlan }>(
+    `/shops/${shopId}/plan/payments/${paymentId}/complete`,
+    { method: "POST", body: { proof } },
+  );

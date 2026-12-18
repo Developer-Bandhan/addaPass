@@ -1,0 +1,55 @@
+import cookieParser from 'cookie-parser';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { env } from './config/env';
+import { setupAssociations } from './database/associations';
+import { errorHandler, notFound } from './middleware/error-handler';
+import { adminRoutes } from './modules/admin/admin.routes';
+import { priceRoutes, shopPlanRoutes } from './modules/billing/billing.routes';
+import { counterDeviceRoutes, counterRoutes } from './modules/counter/counter.routes';
+import { customerRoutes } from './modules/customers/customer.routes';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
+import { healthRoutes } from './modules/health/health.routes';
+import {
+  customerNotificationRoutes,
+  pushRoutes,
+  shopNotificationRoutes,
+} from './modules/notifications/notification.routes';
+import { ownerRoutes } from './modules/owners/owner.routes';
+import { redemptionRoutes, shopRedemptionRoutes } from './modules/redemptions/redemption.routes';
+import { shopRoutes } from './modules/shops/shop.routes';
+import { uploadRoutes } from './modules/uploads/upload.routes';
+import { cardRoutes, visitRoutes } from './modules/visits/visit.routes';
+
+export function createApp(): Express {
+  setupAssociations();
+
+  const app = express();
+  app.set('trust proxy', env.trustProxyHops);
+  app.use(helmet());
+  app.use(cookieParser());
+  app.use(express.json({ limit: '100kb' }));
+
+  app.use('/api/health', healthRoutes);
+  app.use('/api/owners', ownerRoutes);
+  app.use('/api/shops/:shopId/counter-devices', counterDeviceRoutes);
+  app.use('/api/shops/:shopId/notifications', shopNotificationRoutes);
+  app.use('/api/shops/:shopId/dashboard', dashboardRoutes);
+  app.use('/api/shops/:shopId/redemptions', shopRedemptionRoutes);
+  app.use('/api/shops/:shopId/plan', shopPlanRoutes);
+  app.use('/api/shops', shopRoutes);
+  app.use('/api/prices', priceRoutes);
+  app.use('/api/counter', counterRoutes);
+  app.use('/api/customers', customerRoutes);
+  app.use('/api/visits', visitRoutes);
+  app.use('/api/cards', cardRoutes);
+  app.use('/api/redemptions', redemptionRoutes);
+  app.use('/api/push', pushRoutes);
+  app.use('/api/notifications', customerNotificationRoutes);
+  app.use('/api/uploads', uploadRoutes);
+  app.use('/api/admin', adminRoutes);
+
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
+}

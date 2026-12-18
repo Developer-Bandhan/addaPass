@@ -1,0 +1,149 @@
+import { QueryTypes } from 'sequelize';
+import { sequelize } from '../../database';
+import { AppError } from '../../utils/app-error';
+import { containsPattern } from '../../utils/like';
+import { PLAN_STATUS_SQL, type PlanStatus } from '../billing/subscription.service';
+import { REWARD_READY_SQL, type RewardStep } from '../visits/reward-steps';
+
+export interface ShopSummary {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  ownerName: string;
+  ownerPhone: string;
+  createdAt: Date;
+  members: number;
+  visits: number;
+  /** Free items that the shop gave */
+  given: number;
+  lastVisitAt: Date | null;
+  planStatus: PlanStatus;
+  planEndsAt: Date;
+}
+
+export interface ShopDetails extends ShopSummary {
+  phone: string | null;
+  mapsUrl: string | null;
+  rewardText: string;
+  visitsRequired: number;
+  extraRewards: RewardStep[];
+  visitGapMinutes: number;
+  redeemMode: string;
+  ownerSince: Date;
+  /** Customers whose card is full */
+  ready: number;
+  /** Tickets that customers took and the shop has not marked as given */
+  waiting: number;
+  offers: number;
+  counterPhones: number;
+  countChanges: number;
+  ownerId: string;
+  /** Phones where the owner is logged in */
+  ownerLogins: number;
+}
+
+export const SHOPS_PER_PAGE = 20;
+/** Also written on the page: "No visit in 7 days". */
+const QUIET = "(v.last_visit_at IS NULL OR v.last_visit_at < now() - interval '7 days')";
+
+export const SHOP_FILTERS = ['all', 'active', 'quiet', 'trial', 'paid', 'due', 'stopped'] as const;
+export const SHOP_SORTS = ['newest', 'members', 'visits', 'given', 'recent', 'name'] as const;
+
+const FILTER_SQL: Record<(typeof SHOP_FILTERS)[number], string> = {
+  all: '',
+  active: `AND NOT ${QUIET}`,
+  quiet: `AND ${QUIET}`,
+  trial: `AND ${PLAN_STATUS_SQL} = 'trial'`,
+  paid: `AND ${PLAN_STATUS_SQL} = 'active'`,
+  due: `AND ${PLAN_STATUS_SQL} = 'due'`,
+  stopped: `AND ${PLAN_STATUS_SQL} = 'stopped'`,
+};
+
+const ORDER_SQL: Record<(typeof SHOP_SORTS)[number], string> = {
+  newest: 's.created_at DESC',
+  members: 'members DESC',
+  visits: 'visits DESC',
+  given: 'given DESC',
+  recent: 'v.last_visit_at DESC NULLS LAST',
+  name: 'lower(s.name)',
+};
+
+// Visits are counted from the visits themselves and not from the totals on the cards, so a wrong
+// total would show up here. Old tickets ("expired") were given too, as on the owner's dashboard.
+const FROM = `
+  FROM shops s
+  JOIN owners o ON o.id = s.owner_id
+  LEFT JOIN (
+    SELECT shop_id, count(*)::int AS member_count FROM memberships GROUP BY shop_id
+  ) m ON m.shop_id = s.id
+  LEFT JOIN (
+    SELECT shop_id, count(*)::int AS visit_count, max(created_at) AS last_visit_at
+    FROM visits GROUP BY shop_id
+  ) v ON v.shop_id = s.id
+  LEFT JOIN (
+    SELECT shop_id,
+           count(*) FILTER (WHERE status <> 'active')::int AS given_count,
+           count(*) FILTER (WHERE status = 'active')::int AS waiting_count
+    FROM redemptions GROUP BY shop_id
+  ) r ON r.shop_id = s.id`;
+
+// Columns are listed one by one so qr_secret can never slip in.
+const COLUMNS = `
+  s.id, s.name, s.logo_url AS "logoUrl", s.created_at AS "createdAt",
+  o.name AS "ownerName", o.phone AS "ownerPhone",
+  COALESCE(m.member_count, 0) AS members, COALESCE(v.visit_count, 0) AS visits,
+  COALESCE(r.given_count, 0) AS given, v.last_visit_at AS "lastVisitAt",
+  ${PLAN_STATUS_SQL} AS "planStatus", s.plan_ends_at AS "planEndsAt"`;
+
+export interface ShopQuery {
+  search: string;
+  filter: (typeof SHOP_FILTERS)[number];
+  sort: (typeof SHOP_SORTS)[number];
+  page: number;
+}
+
+export async function listShops({ search, filter, sort, page }: ShopQuery) {
+  const where = `${FROM}
+    WHERE (s.name ILIKE :pattern OR o.name ILIKE :pattern OR o.phone LIKE :pattern
+           OR s.phone LIKE :pattern) ${FILTER_SQL[filter]}`;
+  const replacements = {
+    pattern: containsPattern(search),
+    limit: SHOPS_PER_PAGE,
+    offset: (page - 1) * SHOPS_PER_PAGE,
+  };
+  const [shops, [count]] = await Promise.all([
+    sequelize.query<ShopSummary>(
+      `SELECT ${COLUMNS} ${where} ORDER BY ${ORDER_SQL[sort]}, s.id LIMIT :limit OFFSET :offset`,
+      { replacements, type: QueryTypes.SELECT },
+    ),
+    sequelize.query<{ total: number }>(`SELECT count(*)::int AS total ${where}`, {
+      replacements,
+      type: QueryTypes.SELECT,
+    }),
+  ]);
+  return { shops, total: count!.total, pageSize: SHOPS_PER_PAGE };
+}
+
+export async function getShopDetails(shopId: string): Promise<ShopDetails> {
+  const [shop] = await sequelize.query<ShopDetails>(
+    `SELECT ${COLUMNS}, s.phone, s.maps_url AS "mapsUrl", s.reward_text AS "rewardText",
+            s.visits_required AS "visitsRequired", s.extra_rewards AS "extraRewards",
+            s.visit_gap_minutes AS "visitGapMinutes",
+            s.redeem_mode AS "redeemMode", o.created_at AS "ownerSince",
+            COALESCE(r.waiting_count, 0) AS waiting,
+            (SELECT count(*)::int FROM memberships m
+             WHERE m.shop_id = s.id AND ${REWARD_READY_SQL}) AS ready,
+            (SELECT count(*)::int FROM notifications n
+             WHERE n.shop_id = s.id AND NOT n.is_automatic) AS offers,
+            (SELECT count(*)::int FROM counter_devices d
+             WHERE d.shop_id = s.id AND d.revoked_at IS NULL) AS "counterPhones",
+            (SELECT count(*)::int FROM count_adjustments a WHERE a.shop_id = s.id) AS "countChanges",
+            o.id AS "ownerId",
+            (SELECT count(*)::int FROM owner_sessions os
+             WHERE os.owner_id = o.id AND os.expires_at > now()) AS "ownerLogins"
+     ${FROM} WHERE s.id = :shopId`,
+    { replacements: { shopId }, type: QueryTypes.SELECT },
+  );
+  if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+  return shop;
+}

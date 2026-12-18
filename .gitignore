@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.next/
+.localdb/
+.env
+.env.local
+*.log
+backend/uploads/
+backend/uploads-test/

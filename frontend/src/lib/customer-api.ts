@@ -1,0 +1,136 @@
+import { api } from "./api";
+import type { RewardStep } from "./rewards";
+
+export interface PublicShop {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  rewardText: string;
+  visitsRequired: number;
+  /** Smaller gifts before the free item */
+  extraRewards: RewardStep[];
+  phone: string | null;
+  mapsUrl: string | null;
+}
+
+export interface Card {
+  shop: PublicShop;
+  count: number;
+  isRewardReady: boolean;
+  /** The visits of the last smaller gift taken on this card */
+  takenUpTo: number;
+  totalVisits: number;
+  lastVisitAt: string | null;
+  /** False when the customer muted this shop. Missing on the home page's example card. */
+  notificationsOn?: boolean;
+}
+
+export interface VisitResult {
+  /** paused: the shop is not counting visits. A free item can still be taken. */
+  status: "counted" | "already_counted" | "joined" | "paused";
+  card: Card;
+  /** The shop's fixed time between two visits. The time left is kept secret on purpose. */
+  visitGapMinutes: number;
+}
+
+/** The visitor is not a member yet. `customerName` is set when they are logged in. */
+export interface JoinNeeded {
+  status: "join_needed";
+  shop: PublicShop;
+  customerName: string | null;
+}
+
+/** "scan" also counts the visit that was just scanned. "poster" only joins. */
+export type JoinSource = "scan" | "poster";
+
+const post = (body?: unknown) => ({ method: "POST", body });
+
+const scans = new Map<string, Promise<VisitResult | JoinNeeded>>();
+
+/**
+ * Sends a counter QR scan. The same QR is sent only once while the page is open, so going
+ * back to the page shows the same result instead of "already counted".
+ */
+export function scanQr(shopId: string, token: string): Promise<VisitResult | JoinNeeded> {
+  const key = `${shopId} ${token}`;
+  let result = scans.get(key);
+  if (!result) {
+    result = api<VisitResult | JoinNeeded>("/visits/scan", post({ shopId, token }));
+    scans.set(key, result);
+    result.then(
+      // Joining changes what the next answer would be, so only final results are kept.
+      (r) => r.status === "join_needed" && scans.delete(key),
+      () => scans.delete(key),
+    );
+  }
+  return result;
+}
+
+export const joinAsNew = (input: {
+  shopId: string;
+  source: JoinSource;
+  name: string;
+  phone: string;
+}) => api<VisitResult>("/customers/join", post(input));
+
+/** Joins with the account that is already logged in. */
+export const joinShop = (shopId: string, source: JoinSource) =>
+  api<VisitResult>("/cards", post({ shopId, source }));
+
+export const requestCustomerOtp = (phone: string) => api("/customers/otp", post({ phone }));
+
+export const customerLogin = (phone: string, code: string) =>
+  api("/customers/login", post({ phone, code }));
+
+export const customerLogout = () => api("/customers/logout", post());
+
+/** Mutes or unmutes one shop's notifications. */
+export const setShopNotifications = (shopId: string, on: boolean) =>
+  api<{ on: boolean }>(`/cards/${shopId}/notifications`, { method: "PUT", body: { on } });
+
+export const getCards = () =>
+  api<{ customer: { name: string; phone: string }; cards: Card[] }>("/cards");
+
+export const getShopCard = (shopId: string) =>
+  api<{ shop: PublicShop; customerName: string | null; card: Card | null }>(`/cards/${shopId}`);
+
+export interface Redemption {
+  id: string;
+  shopId: string;
+  shopName: string;
+  rewardText: string;
+  customerName: string;
+  /** expired: an old ticket, from when they ended after 5 minutes. */
+  status: "active" | "given" | "expired";
+  givenAt: string | null;
+  redeemMode: "scan" | "tap";
+  createdAt: string;
+  serverTime: string;
+}
+
+/** Takes the free item. `token` comes from the counter QR. */
+export const redeem = (shopId: string, token: string) =>
+  api<{ redemption: Redemption }>("/redemptions", post({ shopId, token })).then(
+    (r) => r.redemption,
+  );
+
+export const getRedemption = (id: string) =>
+  api<{ redemption: Redemption }>(`/redemptions/${id}`).then((r) => r.redemption);
+
+/** The shop tapped "Item given" on this phone. Works only when the shop uses that mode. */
+export const giveRedemption = (id: string) =>
+  api<{ redemption: Redemption }>(`/redemptions/${id}/give`, post()).then((r) => r.redemption);
+
+export const getActiveRedemptions = () =>
+  api<{ redemptions: Redemption[] }>("/redemptions/active").then((r) => r.redemptions);
+
+export interface Offer {
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  createdAt: string;
+}
+
+/** Shows an offer, and tells the shop that it was opened. */
+export const openOffer = (notificationId: string) =>
+  api<{ offer: Offer; card: Card }>(`/notifications/${notificationId}/open`, post());

@@ -1,0 +1,51 @@
+import type { RequestHandler } from 'express';
+import { currentOwner } from '../../middleware/require-owner';
+import { getPlan } from '../billing/subscription.service';
+import type { Shop } from './shop.model';
+import * as shopService from './shop.service';
+import { createShopSchema, shopIdSchema, updateShopSchema } from './shop.validation';
+
+/** Lists fields one by one so that qrSecret can never be sent by accident. */
+const toShopDto = async (shop: Shop) => ({
+  id: shop.id,
+  name: shop.name,
+  logoUrl: shop.logoUrl,
+  phone: shop.phone,
+  mapsUrl: shop.mapsUrl,
+  rewardText: shop.rewardText,
+  visitsRequired: shop.visitsRequired,
+  extraRewards: shop.extraRewards,
+  visitGapMinutes: shop.visitGapMinutes,
+  redeemMode: shop.redeemMode,
+  plan: await getPlan(shop),
+});
+
+export const listShops: RequestHandler = async (req, res) => {
+  const shops = await shopService.listShops(currentOwner(req).id);
+  res.json({ shops: await Promise.all(shops.map(toShopDto)) });
+};
+
+export const createShop: RequestHandler = async (req, res) => {
+  const input = createShopSchema.parse(req.body);
+  const shop = await shopService.createShop(currentOwner(req).id, input);
+  res.status(201).json({ shop: await toShopDto(shop) });
+};
+
+export const getShop: RequestHandler = async (req, res) => {
+  const { shopId } = shopIdSchema.parse(req.params);
+  const shop = await shopService.getOwnedShop(currentOwner(req).id, shopId);
+  res.json({ shop: await toShopDto(shop) });
+};
+
+export const updateShop: RequestHandler = async (req, res) => {
+  const { shopId } = shopIdSchema.parse(req.params);
+  const input = updateShopSchema.parse(req.body);
+  const shop = await shopService.updateShop(currentOwner(req).id, shopId, input);
+  res.json({ shop: await toShopDto(shop) });
+};
+
+export const replaceQrSecret: RequestHandler = async (req, res) => {
+  const { shopId } = shopIdSchema.parse(req.params);
+  await shopService.replaceQrSecret(currentOwner(req).id, shopId);
+  res.json({ ok: true });
+};

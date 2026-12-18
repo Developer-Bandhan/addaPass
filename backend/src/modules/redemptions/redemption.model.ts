@@ -1,0 +1,45 @@
+import {
+  DataTypes,
+  Model,
+  type CreationOptional,
+  type InferAttributes,
+  type InferCreationAttributes,
+} from 'sequelize';
+import { sequelize } from '../../database';
+import type { RedeemMode } from '../shops/shop.model';
+
+/** active: the customer can still get the item. given: the shop gave it. expired: an old ticket. */
+export type RedemptionStatus = 'active' | 'given' | 'expired';
+
+export class Redemption extends Model<
+  InferAttributes<Redemption>,
+  InferCreationAttributes<Redemption>
+> {
+  declare id: CreationOptional<string>;
+  declare shopId: string;
+  declare customerId: string;
+  declare status: CreationOptional<RedemptionStatus>;
+  /** What the ticket is for. null on old tickets: they were for the shop's free item. */
+  declare rewardText: CreationOptional<string | null>;
+  /** Only on old tickets, from when they ended after 5 minutes. */
+  declare expiresAt: CreationOptional<Date | null>;
+  declare givenAt: CreationOptional<Date | null>;
+  /** How the shop confirmed it. Shows which mode works better. */
+  declare givenMode: CreationOptional<RedeemMode | null>;
+  declare createdAt: CreationOptional<Date>;
+}
+
+Redemption.init(
+  {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    shopId: { type: DataTypes.UUID, allowNull: false },
+    customerId: { type: DataTypes.UUID, allowNull: false },
+    status: { type: DataTypes.STRING, allowNull: false, defaultValue: 'active' },
+    rewardText: DataTypes.STRING,
+    expiresAt: DataTypes.DATE,
+    givenAt: DataTypes.DATE,
+    givenMode: DataTypes.STRING,
+    createdAt: DataTypes.DATE,
+  },
+  { sequelize, tableName: 'redemptions', updatedAt: false },
+);

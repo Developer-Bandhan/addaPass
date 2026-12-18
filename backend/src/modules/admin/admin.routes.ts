@@ -1,0 +1,47 @@
+import { Router } from 'express';
+import { adminBillingRoutes } from '../billing/billing.routes';
+import { adminOfferRoutes } from '../notifications/notification.routes';
+import {
+  checkGate,
+  getActivity,
+  getCustomer,
+  getMe,
+  getOverview,
+  getShop,
+  listCustomers,
+  listShopCustomers,
+  listShops,
+  login,
+  logout,
+  logoutOtherDevices,
+  logoutShopOwner,
+  neverCache,
+  openGate,
+  requireAdmin,
+  requireGate,
+} from './admin.controller';
+
+/** /api/admin: only /billing, /offers and the logouts change something. The rest only reads data. */
+export const adminRoutes = Router();
+
+adminRoutes.use(neverCache);
+adminRoutes.get('/gate/:key', openGate);
+
+adminRoutes.use(requireGate);
+adminRoutes.get('/gate', checkGate);
+adminRoutes.post('/login', login);
+adminRoutes.post('/logout', logout);
+
+adminRoutes.use(requireAdmin);
+adminRoutes.get('/me', getMe);
+adminRoutes.post('/logout-others', logoutOtherDevices);
+adminRoutes.get('/overview', getOverview);
+adminRoutes.get('/shops', listShops);
+adminRoutes.get('/shops/:shopId', getShop);
+adminRoutes.get('/shops/:shopId/customers', listShopCustomers);
+adminRoutes.post('/shops/:shopId/logout-owner', logoutShopOwner);
+adminRoutes.get('/customers', listCustomers);
+adminRoutes.get('/customers/:customerId', getCustomer);
+adminRoutes.get('/activity', getActivity);
+adminRoutes.use('/billing', adminBillingRoutes);
+adminRoutes.use('/offers', adminOfferRoutes);

@@ -1,0 +1,258 @@
+import { api } from "./api";
+import type { PaymentMethod, PlanStatus } from "./billing-api";
+import type { RewardStep } from "./rewards";
+
+type LoginResult =
+  | { status: "ok" }
+  /** setup: the key for the authenticator app, only until the app was used once. */
+  | { status: "code_needed"; setup: { secret: string; url: string } | null };
+
+export const adminLogin = (password: string, code: string | null) =>
+  api<LoginResult>("/admin/login", { method: "POST", body: { password, code } });
+
+export const adminLogout = () => api("/admin/logout", { method: "POST" });
+
+export const getAdminMe = () => api<{ ok: true; otherDevices: number }>("/admin/me");
+
+export const adminLogoutOthers = () =>
+  api<{ count: number }>("/admin/logout-others", { method: "POST" });
+
+/** Ends the shop owner's login on every phone, for a lost phone. */
+export const logoutShopOwner = (shopId: string) =>
+  api<{ count: number }>(`/admin/shops/${shopId}/logout-owner`, { method: "POST" });
+
+interface Count {
+  total: number;
+  today: number;
+}
+
+export interface DayVisits {
+  /** Example: "2026-12-18" */
+  day: string;
+  visits: number;
+}
+
+export interface OverviewData {
+  overview: { shops: Count; customers: Count; visits: Count; given: Count };
+  days: DayVisits[];
+}
+
+export interface AdminShop {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  ownerName: string;
+  ownerPhone: string;
+  createdAt: string;
+  members: number;
+  visits: number;
+  given: number;
+  lastVisitAt: string | null;
+  planStatus: PlanStatus;
+  planEndsAt: string;
+}
+
+export interface AdminShopDetails extends AdminShop {
+  phone: string | null;
+  mapsUrl: string | null;
+  rewardText: string;
+  visitsRequired: number;
+  extraRewards: RewardStep[];
+  visitGapMinutes: number;
+  redeemMode: "scan" | "tap";
+  ownerSince: string;
+  ready: number;
+  waiting: number;
+  offers: number;
+  counterPhones: number;
+  countChanges: number;
+  /** Phones where the owner is logged in */
+  ownerLogins: number;
+}
+
+export interface ShopPage {
+  shops: AdminShop[];
+  total: number;
+  pageSize: number;
+}
+
+export interface AdminCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  createdAt: string;
+  shops: number;
+  visits: number;
+  given: number;
+  lastVisitAt: string | null;
+}
+
+export interface AdminCustomerPage {
+  customers: AdminCustomer[];
+  total: number;
+  pageSize: number;
+}
+
+export interface AdminCard {
+  shopId: string;
+  shopName: string;
+  logoUrl: string | null;
+  rewardText: string;
+  count: number;
+  visitsRequired: number;
+  totalVisits: number;
+  totalRedeemed: number;
+  lastVisitAt: string | null;
+  joinedAt: string;
+}
+
+export type ActivityType =
+  | "visit"
+  | "join"
+  | "free_item"
+  | "offer"
+  | "count_change"
+  | "shop"
+  | "payment"
+  | "admin";
+
+export interface Activity {
+  type: ActivityType;
+  id: string;
+  at: string;
+  /** null for changes by the admin that are not about one shop */
+  shopId: string | null;
+  shopName: string | null;
+  customerId: string | null;
+  customerName: string | null;
+  text: string | null;
+  amount: number | null;
+  isWaiting: boolean;
+}
+
+export interface ActivityPage {
+  items: Activity[];
+  hasMore: boolean;
+}
+
+export interface CustomerDetailsData {
+  customer: AdminCustomer & { hasNotifications: boolean };
+  cards: AdminCard[];
+}
+
+export interface ShopDetailsData {
+  shop: AdminShopDetails;
+  days: DayVisits[];
+}
+
+export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
+  trial: "Free trial",
+  active: "Paid",
+  due: "Payment due",
+  stopped: "Stopped",
+};
+
+export interface BillingSettings {
+  trialDays: number;
+  graceDays: number;
+  supportPhone: string | null;
+}
+
+export interface PlanInput {
+  months: number;
+  price: number;
+  oldPrice: number | null;
+  label: string | null;
+  isActive: boolean;
+}
+
+export interface DiscountInput {
+  title: string;
+  /** null: everyone gets it without typing anything */
+  code: string | null;
+  kind: "percent" | "rupees";
+  value: number;
+  /** The last day, like "2026-12-31" */
+  endsOn: string | null;
+  maxUses: number | null;
+  isFirstOnly: boolean;
+  isActive: boolean;
+}
+
+export type AdminPlan = PlanInput & { id: string };
+export type AdminDiscount = DiscountInput & { id: string; uses: number };
+
+export interface BillingSetup {
+  settings: BillingSettings;
+  plans: AdminPlan[];
+  discounts: AdminDiscount[];
+  /** The payment gateway, or null when owners cannot pay online. "test" takes no real money. */
+  onlinePayment: string | null;
+}
+
+export interface BillingSummary {
+  thisMonth: number;
+  total: number;
+  statuses: Record<PlanStatus, number>;
+}
+
+export interface AdminPayment {
+  id: string;
+  shopId: string;
+  shopName: string;
+  logoUrl: string | null;
+  ownerName: string;
+  months: number;
+  discount: number;
+  discountTitle: string | null;
+  amount: number;
+  method: PaymentMethod;
+  status: "pending" | "paid" | "failed" | "cancelled";
+  note: string | null;
+  endsAfter: string | null;
+  at: string;
+}
+
+export interface AdminPaymentPage {
+  payments: AdminPayment[];
+  total: number;
+  pageSize: number;
+}
+
+/** Changes something in prices, offers, rules or payments. */
+export const saveBilling = <T = unknown>(method: "POST" | "PUT" | "DELETE", path: string, body?: object) =>
+  api<T>(`/admin/billing${path}`, { method, body });
+
+/** Offers per 30 days and per day. */
+export interface OfferLimits {
+  perMonth: number;
+  perDay: number;
+  /** No limits at all. */
+  unlimited: boolean;
+}
+
+/** A shop's offers: what it can send now, its own settings, and the limits for all shops. */
+export interface ShopOffers {
+  quota: OfferLimits & {
+    stopped: boolean;
+    usedMonth: number;
+    usedToday: number;
+    extra: number;
+    canSend: boolean;
+    nextAt: string | null;
+  };
+  /** perMonth and perDay: null means the limits for all shops. */
+  own: { perMonth: number | null; perDay: number | null; extra: number; stopped: boolean; unlimited: boolean };
+  defaults: OfferLimits;
+}
+
+export const saveOfferLimits = (path: string, body: object) =>
+  api(`/admin/offers${path}`, { method: "PUT", body });
+
+/** The address of a list, without the empty parts of the query. */
+export const withQuery = (path: string, query: Record<string, string | number | undefined>) =>
+  `${path}?${new URLSearchParams(
+    Object.entries(query).flatMap(([key, value]) =>
+      value === undefined || value === "" ? [] : [[key, String(value)]],
+    ),
+  )}`;

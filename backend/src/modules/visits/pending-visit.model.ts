@@ -1,0 +1,32 @@
+import {
+  DataTypes,
+  Model,
+  type CreationOptional,
+  type InferAttributes,
+  type InferCreationAttributes,
+} from 'sequelize';
+import { sequelize } from '../../database';
+
+export class PendingVisit extends Model<
+  InferAttributes<PendingVisit>,
+  InferCreationAttributes<PendingVisit>
+> {
+  declare id: CreationOptional<string>;
+  declare shopId: string;
+  declare tokenHash: string;
+  declare expiresAt: Date;
+  declare usedAt: CreationOptional<Date | null>;
+  declare createdAt: CreationOptional<Date>;
+}
+
+PendingVisit.init(
+  {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    shopId: { type: DataTypes.UUID, allowNull: false },
+    tokenHash: { type: DataTypes.STRING, allowNull: false },
+    expiresAt: { type: DataTypes.DATE, allowNull: false },
+    usedAt: DataTypes.DATE,
+    createdAt: DataTypes.DATE,
+  },
+  { sequelize, tableName: 'pending_visits', updatedAt: false },
+);

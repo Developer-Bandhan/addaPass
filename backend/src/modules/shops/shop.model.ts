@@ -1,0 +1,91 @@
+import type { RewardAlerts } from '../notifications/reward-alerts.service';
+import {
+  DataTypes,
+  Model,
+  type CreationOptional,
+  type InferAttributes,
+  type InferCreationAttributes,
+} from 'sequelize';
+import { DEFAULT_VISITS_REQUIRED, DEFAULT_VISIT_GAP_MINUTES } from '../../config/constants';
+import { sequelize } from '../../database';
+import type { RewardStep } from '../visits/reward-steps';
+
+/**
+ * How the shop confirms that it gave a free item.
+ * scan: the shop scans the QR on the customer's ticket with its own phone.
+ * tap: the shop taps a button on the customer's phone.
+ */
+export const REDEEM_MODES = ['scan', 'tap'] as const;
+export type RedeemMode = (typeof REDEEM_MODES)[number];
+
+export class Shop extends Model<
+  InferAttributes<Shop>,
+  InferCreationAttributes<Shop>
+> {
+  declare id: CreationOptional<string>;
+  declare ownerId: string;
+  declare name: string;
+  declare logoUrl: CreationOptional<string | null>;
+  declare phone: CreationOptional<string | null>;
+  declare mapsUrl: CreationOptional<string | null>;
+  declare rewardText: string;
+  declare visitsRequired: CreationOptional<number>;
+  /** Smaller gifts before the free item. See visits/reward-steps.ts. */
+  declare extraRewards: CreationOptional<RewardStep[]>;
+  declare visitGapMinutes: CreationOptional<number>;
+  declare redeemMode: CreationOptional<RedeemMode>;
+  /** The end of the free trial or of the paid months. See the billing module. */
+  declare planEndsAt: CreationOptional<Date>;
+  /** True until the first payment. */
+  declare isTrial: CreationOptional<boolean>;
+  /** Signs the rotating QR. Never send it to the client or log it. */
+  /** Offers per 30 days and per day. Null: the limits for all shops (offer_settings). */
+  declare offersPerMonth: CreationOptional<number | null>;
+  declare offersPerDay: CreationOptional<number | null>;
+  /** Offers the admin gave for special days. They do not count against the limits. */
+  declare extraOffers: CreationOptional<number>;
+  /** The admin stopped this shop's offers. */
+  declare offersStopped: CreationOptional<boolean>;
+  /** The admin turned the limits off for this shop. */
+  declare offersUnlimited: CreationOptional<boolean>;
+  /** "We miss you" alert after this many days away. Null: off. See comeback.service.ts. */
+  declare comebackDays: CreationOptional<number | null>;
+  declare comebackTitle: CreationOptional<string | null>;
+  declare comebackBody: CreationOptional<string | null>;
+  /** The owner's reward alert settings. Null: the ready-made ones. See reward-alerts.service.ts. */
+  declare rewardAlerts: CreationOptional<Partial<RewardAlerts> | null>;
+  declare qrSecret: string;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+Shop.init(
+  {
+    id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+    ownerId: { type: DataTypes.UUID, allowNull: false },
+    name: { type: DataTypes.STRING, allowNull: false },
+    logoUrl: DataTypes.STRING,
+    phone: DataTypes.STRING,
+    mapsUrl: DataTypes.STRING,
+    rewardText: { type: DataTypes.STRING, allowNull: false },
+    visitsRequired: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISITS_REQUIRED },
+    extraRewards: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    visitGapMinutes: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISIT_GAP_MINUTES },
+    redeemMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'scan' },
+    planEndsAt: DataTypes.DATE,
+    isTrial: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    offersPerMonth: DataTypes.INTEGER,
+    offersPerDay: DataTypes.INTEGER,
+    extraOffers: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    offersStopped: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    offersUnlimited: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    comebackDays: DataTypes.INTEGER,
+    comebackTitle: DataTypes.STRING,
+    comebackBody: DataTypes.STRING,
+    rewardAlerts: DataTypes.JSONB,
+    qrSecret: { type: DataTypes.STRING, allowNull: false },
+    createdAt: DataTypes.DATE,
+    updatedAt: DataTypes.DATE,
+  },
+  { sequelize, tableName: 'shops' },
+);
