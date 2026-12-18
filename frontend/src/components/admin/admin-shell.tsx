@@ -7,12 +7,22 @@ import { BrandMark, LogoMark } from "@/components/ui/brand-mark";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { AdminLogout } from "./admin-logout";
 
-const PAGES: { segment: string | null; href: string; label: string; icon: IconName }[] = [
+interface Page {
+  segment: string | null;
+  href: string;
+  label: string;
+  icon: IconName;
+  /** Not in the phone tabs, where there is no room: the overview links to it. */
+  isSideOnly?: boolean;
+}
+
+const PAGES: Page[] = [
   { segment: null, href: "/admin", label: "Overview", icon: "chart" },
   { segment: "shops", href: "/admin/shops", label: "Shops", icon: "shop" },
   { segment: "customers", href: "/admin/customers", label: "Customers", icon: "people" },
   { segment: "payments", href: "/admin/payments", label: "Payments", icon: "rupee" },
   { segment: "activity", href: "/admin/activity", label: "Activity", icon: "clock" },
+  { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", isSideOnly: true },
 ];
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-stone-900";
@@ -27,7 +37,7 @@ interface LinksProps {
 }
 
 const TabLinks = ({ current }: LinksProps) =>
-  PAGES.map(({ segment, href, label }) => (
+  PAGES.filter((page) => !page.isSideOnly).map(({ segment, href, label }) => (
     <Link
       key={href}
       href={href}

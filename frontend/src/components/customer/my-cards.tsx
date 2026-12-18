@@ -13,6 +13,7 @@ import {
   type Redemption,
 } from "@/lib/customer-api";
 import { showError } from "@/lib/notify";
+import { FeedbackBox } from "@/components/feedback/feedback-box";
 import { CardList } from "./card-list";
 import { CustomerLogin } from "./customer-login";
 import { CustomerShell } from "./customer-shell";
@@ -103,6 +104,8 @@ export function MyCards() {
         ))}
 
         {state.cards.length === 0 ? <NoCards /> : <CardList cards={state.cards} />}
+
+        <FeedbackBox from="customer" />
       </div>
     </CustomerShell>
   );

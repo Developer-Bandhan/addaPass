@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ShopLogo } from "@/components/shop-logo";
 import { formatVisitGap } from "@/lib/time";
+import { FeedbackBox } from "@/components/feedback/feedback-box";
 import { InstallApp } from "./install-app";
 import { OpenCounter } from "./open-counter";
 import { useOwner } from "./owner-context";
@@ -237,6 +238,8 @@ export function DashboardHome() {
           </div>
         </nav>
       </section>
+
+      <FeedbackBox from="owner" />
 
       {!needsPayment(shop.plan) && <PlanRow plan={shop.plan} />}
     </div>

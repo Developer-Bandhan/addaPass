@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { adminBillingRoutes } from '../billing/billing.routes';
+import { adminFeedbackRoutes } from '../feedback/feedback.routes';
 import { adminOfferRoutes } from '../notifications/notification.routes';
 import {
   checkGate,
@@ -21,7 +22,7 @@ import {
   requireGate,
 } from './admin.controller';
 
-/** /api/admin: only /billing, /offers and the logouts change something. The rest only reads data. */
+/** /api/admin: only /billing, /offers, /feedback and the logouts change something. The rest only reads data. */
 export const adminRoutes = Router();
 
 adminRoutes.use(neverCache);
@@ -45,3 +46,4 @@ adminRoutes.get('/customers/:customerId', getCustomer);
 adminRoutes.get('/activity', getActivity);
 adminRoutes.use('/billing', adminBillingRoutes);
 adminRoutes.use('/offers', adminOfferRoutes);
+adminRoutes.use('/feedback', adminFeedbackRoutes);

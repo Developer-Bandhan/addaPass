@@ -9,6 +9,7 @@ import { priceRoutes, shopPlanRoutes } from './modules/billing/billing.routes';
 import { counterDeviceRoutes, counterRoutes } from './modules/counter/counter.routes';
 import { customerRoutes } from './modules/customers/customer.routes';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
+import { feedbackRoutes } from './modules/feedback/feedback.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import {
   customerNotificationRoutes,
@@ -47,6 +48,7 @@ export function createApp(): Express {
   app.use('/api/push', pushRoutes);
   app.use('/api/notifications', customerNotificationRoutes);
   app.use('/api/uploads', uploadRoutes);
+  app.use('/api/feedback', feedbackRoutes);
   app.use('/api/admin', adminRoutes);
 
   app.use(notFound);
