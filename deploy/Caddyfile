@@ -1,0 +1,7 @@
+# Caddy: the only thing the internet talks to. It gets the HTTPS certificate by itself
+# and passes every request to the Next.js server, which forwards /api to the backend.
+# Caddy sets X-Forwarded-For to the real visitor address and ignores one sent by the visitor.
+addapass.renolds.in {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3001
+}
