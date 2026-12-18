@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ShopLogo } from "@/components/shop-logo";
 import { formatVisitGap } from "@/lib/time";
+import { InstallApp } from "./install-app";
 import { OpenCounter } from "./open-counter";
 import { useOwner } from "./owner-context";
 import { needsPayment, PlanNotice, PlanRow } from "./plan-notice";
@@ -100,6 +101,8 @@ export function DashboardHome() {
       </section>
 
       <TodayNumbers />
+
+      <InstallApp />
 
       <section className="space-y-2.5">
         <h2 className="px-0.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
