@@ -1,4 +1,5 @@
 # Checks every push and pull request: backend tests and build, frontend types, lint and build.
+# A push to main that passes both checks is then put on the live server (Deploy job).
 name: CI
 
 on:
@@ -8,9 +9,10 @@ on:
   workflow_dispatch:
 
 # A newer push to the same branch cancels the older, still running check.
+# Not on main: stopping a deploy half way could leave the server in between versions.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   backend:
@@ -80,3 +82,35 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm run build
+
+  deploy:
+    name: Deploy
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time; a new one waits for the running one to finish.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      HOST: addapass.renolds.in
+      # The server's public key, so this job only talks to our server. Not a secret.
+      KNOWN_HOST: addapass.renolds.in ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMWPwi2iznVAQINcQBq6XrXuU4V++H1dwMVGZ8ja3Xuz
+    steps:
+      - name: Deploy to the live server
+        env:
+          # A key that can only run deploy.sh on the server (forced command in authorized_keys).
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::Secret DEPLOY_SSH_KEY is missing (repo Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "$KNOWN_HOST" > ~/.ssh/known_hosts
+          # The server ignores the command sent and always runs the deploy.
+          ssh -T -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o ServerAliveInterval=30 \
+            "ubuntu@$HOST" deploy

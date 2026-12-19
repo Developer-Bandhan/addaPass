@@ -1,6 +1,7 @@
 // pm2: keeps the backend and the frontend running, and starts them again after a crash or reboot.
 // Both listen only on this server (127.0.0.1); Caddy is the way in from outside.
-const APP = '/home/ubuntu/addapass/app';
+// "current" points to the live version folder (see deploy.sh).
+const APP = '/home/ubuntu/addapass/current';
 
 module.exports = {
   apps: [
@@ -10,8 +11,8 @@ module.exports = {
       script: 'dist/server.js',
       env: { NODE_ENV: 'production' },
       max_memory_restart: '350M',
-      // Only one copy: the notification sender and the "We miss you" check must run once.
-      instances: 1,
+      // One plain process: the notification sender and the "We miss you" check must run once.
+      exec_mode: 'fork',
       kill_timeout: 10000,
     },
     {
@@ -21,7 +22,7 @@ module.exports = {
       args: 'start -H 127.0.0.1 -p 3001',
       env: { NODE_ENV: 'production', BACKEND_URL: 'http://127.0.0.1:4000' },
       max_memory_restart: '450M',
-      instances: 1,
+      exec_mode: 'fork',
     },
   ],
 };
