@@ -148,6 +148,15 @@ export async function getSummary(): Promise<BillingSummary> {
   return { ...money!, statuses };
 }
 
+/** Shops whose plan ended and that are in their extra days to pay: the admin may call them. */
+export async function countDueShops(): Promise<number> {
+  const [row] = await sequelize.query<{ shops: number }>(
+    `SELECT count(*)::int AS shops FROM shops s WHERE ${PLAN_STATUS_SQL} = 'due'`,
+    { type: QueryTypes.SELECT },
+  );
+  return row!.shops;
+}
+
 export interface PaymentRow {
   id: string;
   shopId: string;

@@ -3,7 +3,8 @@ import { AppError } from '../../utils/app-error';
 import { clientIp } from '../../utils/client-ip';
 import { createLimiter } from '../../utils/rate-limit';
 import { CUSTOMERS_PER_PAGE, searchCustomers } from '../dashboard/dashboard.service';
-import { logAction } from '../billing/admin-billing.service';
+import { countDueShops, logAction } from '../billing/admin-billing.service';
+import { countNewFeedback } from '../feedback/feedback.service';
 import { customerQuerySchema as shopCustomerQuerySchema } from '../dashboard/dashboard.validation';
 import { deleteAllSessions } from '../owners/owner-session.service';
 import { shopIdSchema } from '../shops/shop.validation';
@@ -104,6 +105,12 @@ export const logoutShopOwner: RequestHandler = async (req, res) => {
   const count = await deleteAllSessions(shop.ownerId);
   await logAction(shopId, `Logged the owner out on all phones (${count})`);
   res.json({ count });
+};
+
+/** The numbers next to the admin menu: things that wait for the admin. */
+export const getBadges: RequestHandler = async (_req, res) => {
+  const [feedback, paymentsDue] = await Promise.all([countNewFeedback(), countDueShops()]);
+  res.json({ feedback, paymentsDue });
 };
 
 export const getOverview: RequestHandler = async (_req, res) => {

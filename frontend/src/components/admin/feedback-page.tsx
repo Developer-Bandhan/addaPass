@@ -12,6 +12,7 @@ import {
   type AdminFeedback,
   type AdminFeedbackList,
 } from "@/lib/feedback-api";
+import { loadAdminBadges } from "@/lib/admin-badges";
 import { formatDateTime } from "@/lib/time";
 import { ContactLinks, Empty, Loading, PageTitle, Panel } from "./parts";
 
@@ -114,7 +115,10 @@ function FeedbackItem({ item, onChange }: { item: AdminFeedback; onChange: () =>
       () => markFeedbackDone(item.id, !item.isDone),
       item.isDone ? "Moved back to new." : "Marked as done.",
     );
-    if (saved) onChange();
+    if (saved) {
+      onChange();
+      void loadAdminBadges();
+    }
   }
 
   return (
@@ -161,14 +165,14 @@ function FeedbackItem({ item, onChange }: { item: AdminFeedback; onChange: () =>
   );
 }
 
-/** On the overview: how many new messages are waiting. */
+/** On the overview, only on phones: their tabs have no room for Feedback. */
 export function FeedbackLink() {
   const { data } = useAdminData<AdminFeedbackList>("/feedback?show=new");
   if (!data || (data.counts.new === 0 && !data.isOn)) return null;
   return (
     <Link
       href="/admin/feedback"
-      className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm transition-colors hover:bg-stone-50"
+      className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm transition-colors hover:bg-stone-50 md:hidden"
     >
       <span className="font-semibold text-stone-900">Feedback</span>
       <span className="text-[13px] tabular-nums text-stone-500">

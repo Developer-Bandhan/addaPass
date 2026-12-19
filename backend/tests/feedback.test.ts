@@ -5,7 +5,7 @@ import { sequelize } from '../src/database';
 import { setupAdmin } from '../src/modules/admin/admin-auth.service';
 import { Admin } from '../src/modules/admin/admin.model';
 import { currentStep, totpCode } from '../src/modules/admin/totp';
-import { AdminAction } from '../src/modules/billing/billing.model';
+import { AdminAction, BillingSettings } from '../src/modules/billing/billing.model';
 import { createDevice } from '../src/modules/customers/customer-device.service';
 import { Customer } from '../src/modules/customers/customer.model';
 import { Feedback, FeedbackSettings } from '../src/modules/feedback/feedback.model';
@@ -122,3 +122,22 @@ describe('admin', () => {
     await request(app).put('/api/admin/feedback/settings').send({ isOn: false }).expect(404);
   });
 });
+
+describe('numbers in the admin menu', () => {
+  test('new feedback and shops in their extra days to pay', async () => {
+    const badges = async () => (await admin.get('/api/admin/badges').expect(200)).body;
+    expect(await badges()).toEqual({ feedback: 0, paymentsDue: 0 });
+
+    await fromCustomer({ kind: 'idea', message: 'Please add a dark mode.' }).expect(201);
+    await fromCustomer({ kind: 'bug', message: 'The card does not open.' }).expect(201);
+    await BillingSettings.update({ graceDays: 5 }, { where: {} });
+    await Shop.update({ planEndsAt: new Date(Date.now() - 24 * 60 * 60 * 1000) }, { where: {} });
+    expect(await badges()).toEqual({ feedback: 2, paymentsDue: 1 });
+
+    const { body } = await admin.get('/api/admin/feedback').expect(200);
+    await admin.patch(`/api/admin/feedback/${body.items[0].id}`).send({ done: true }).expect(200);
+    expect((await badges()).feedback).toBe(1);
+    await request(app).get('/api/admin/badges').expect(404);
+  });
+});
+

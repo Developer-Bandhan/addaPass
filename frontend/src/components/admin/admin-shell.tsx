@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { Suspense, type ComponentType, type ReactNode } from "react";
+import { Suspense, useEffect, type ComponentType, type ReactNode } from "react";
 import { BrandMark, LogoMark } from "@/components/ui/brand-mark";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { loadAdminBadges, useAdminBadges, type AdminBadges } from "@/lib/admin-badges";
 import { AdminLogout } from "./admin-logout";
 
 interface Page {
@@ -12,18 +13,54 @@ interface Page {
   href: string;
   label: string;
   icon: IconName;
-  /** Not in the phone tabs, where there is no room: the overview links to it. */
+  /** Not in the phone tabs, where there is no room: the overview links to it on phones. */
   isSideOnly?: boolean;
+  /** The number of things waiting there, shown next to the name. */
+  badge?: keyof AdminBadges;
 }
 
 const PAGES: Page[] = [
   { segment: null, href: "/admin", label: "Overview", icon: "chart" },
   { segment: "shops", href: "/admin/shops", label: "Shops", icon: "shop" },
   { segment: "customers", href: "/admin/customers", label: "Customers", icon: "people" },
-  { segment: "payments", href: "/admin/payments", label: "Payments", icon: "rupee" },
+  { segment: "payments", href: "/admin/payments", label: "Payments", icon: "rupee", badge: "paymentsDue" },
   { segment: "activity", href: "/admin/activity", label: "Activity", icon: "clock" },
-  { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", isSideOnly: true },
+  { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", isSideOnly: true, badge: "feedback" },
 ];
+
+const BADGE_TITLE: Record<keyof AdminBadges, string> = {
+  feedback: "new messages",
+  paymentsDue: "shops with payment due",
+};
+
+/** A small count, only when there is something waiting. */
+function Count({ name, className = "" }: { name?: keyof AdminBadges; className?: string }) {
+  const badges = useAdminBadges();
+  const count = name && badges ? badges[name] : 0;
+  if (!name || count === 0) return null;
+  return (
+    <span
+      title={`${count} ${BADGE_TITLE[name]}`}
+      className={`flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-semibold tabular-nums text-white ${className}`}
+    >
+      <span className="sr-only">{BADGE_TITLE[name]}: </span>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+/** Loads the menu numbers on every page change, and every minute. */
+function BadgeRefresher() {
+  const segment = useSelectedLayoutSegment();
+  useEffect(() => {
+    void loadAdminBadges();
+  }, [segment]);
+  useEffect(() => {
+    const timer = setInterval(() => void loadAdminBadges(), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return null;
+}
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-stone-900";
 /** In the side menu: the icon is above the word on a tablet and beside it on a computer. */
@@ -37,7 +74,7 @@ interface LinksProps {
 }
 
 const TabLinks = ({ current }: LinksProps) =>
-  PAGES.filter((page) => !page.isSideOnly).map(({ segment, href, label }) => (
+  PAGES.filter((page) => !page.isSideOnly).map(({ segment, href, label, badge }) => (
     <Link
       key={href}
       href={href}
@@ -49,11 +86,12 @@ const TabLinks = ({ current }: LinksProps) =>
       }`}
     >
       {label}
+      <Count name={badge} className="ml-1" />
     </Link>
   ));
 
 const SideLinks = ({ current }: LinksProps) =>
-  PAGES.map(({ segment, href, label, icon }) => (
+  PAGES.map(({ segment, href, label, icon, badge }) => (
     <Link
       key={href}
       href={href}
@@ -64,8 +102,12 @@ const SideLinks = ({ current }: LinksProps) =>
           : "text-stone-500 hover:bg-stone-50 hover:text-stone-900"
       }`}
     >
-      <Icon name={icon} className="h-5 w-5" />
+      <span className="relative">
+        <Icon name={icon} className="h-5 w-5" />
+        <Count name={badge} className="absolute -top-2 -right-2.5 lg:hidden" />
+      </span>
       {label}
+      <Count name={badge} className="ml-auto hidden lg:flex" />
     </Link>
   ));
 
@@ -78,6 +120,9 @@ function OpenPage({ links: Links }: { links: ComponentType<LinksProps> }) {
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background md:flex">
+      <Suspense fallback={null}>
+        <BadgeRefresher />
+      </Suspense>
       <header className="sticky top-0 z-20 border-b border-stone-200 bg-white md:hidden">
         <div className="flex items-center justify-between px-4 pt-2.5">
           <Link href="/admin" className={`rounded-lg ${FOCUS}`}>

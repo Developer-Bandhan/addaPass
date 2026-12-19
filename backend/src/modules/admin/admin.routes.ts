@@ -8,6 +8,7 @@ import {
   getActivity,
   getCustomer,
   getMe,
+  getBadges,
   getOverview,
   getShop,
   listCustomers,
@@ -38,6 +39,7 @@ adminRoutes.use(requireAdmin);
 adminRoutes.get('/me', getMe);
 adminRoutes.post('/logout-others', logoutOtherDevices);
 adminRoutes.get('/overview', getOverview);
+adminRoutes.get('/badges', getBadges);
 adminRoutes.get('/shops', listShops);
 adminRoutes.get('/shops/:shopId', getShop);
 adminRoutes.get('/shops/:shopId/customers', listShopCustomers);

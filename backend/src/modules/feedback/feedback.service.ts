@@ -90,6 +90,9 @@ export async function markDone(feedbackId: string, done: boolean): Promise<void>
   if (changed === 0) throw new AppError(404, 'FEEDBACK_NOT_FOUND', 'This feedback was not found.');
 }
 
+/** Messages the admin has not marked done yet: the number in the admin menu. */
+export const countNewFeedback = (): Promise<number> => Feedback.count({ where: { isDone: false } });
+
 export async function setFeedbackOn(isOn: boolean): Promise<void> {
   await FeedbackSettings.update({ isOn }, { where: { id: 1 } });
   await logAction(null, isOn ? 'Turned the feedback button on' : 'Turned the feedback button off');
