@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CardDemo } from "@/components/home/card-demo";
+import { LegalFooter } from "@/components/legal/legal-page";
 import { CounterPreview, TicketPreview } from "@/components/home/live-previews";
 import { CardsPreview, CustomersPreview, OfferPreview } from "@/components/home/previews";
 import { Pricing } from "@/components/home/pricing";
@@ -164,6 +165,7 @@ export default function Home() {
           </div>
         </div>
       </footer>
+      <LegalFooter isDark />
     </div>
   );
 }

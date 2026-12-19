@@ -18,6 +18,7 @@ import { formatMonths, formatRupees } from "@/lib/money";
 import { showError, showSuccess } from "@/lib/notify";
 import { payWithRazorpay } from "@/lib/razorpay";
 import { formatFullDate } from "@/lib/time";
+import Link from "next/link";
 import { PageHeader } from "./page-header";
 import { useOwner } from "./owner-context";
 import { PaymentWindow } from "./payment-window";
@@ -125,6 +126,19 @@ export function PlanPage() {
               busy={busy}
               onPay={pay}
             />
+          ) : null}
+          {details.canPayOnline && details.plans.length > 0 ? (
+            <p className="-mt-2 text-[13px] leading-relaxed text-stone-500">
+              By paying you agree to our{" "}
+              <Link href="/terms" className="underline underline-offset-2">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/refund" className="underline underline-offset-2">
+                Refund Policy
+              </Link>
+              .
+            </p>
           ) : (
             <p className="text-sm leading-relaxed text-stone-600">
               Online payment is not open yet. Please contact us to pay.
