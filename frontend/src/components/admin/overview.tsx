@@ -7,7 +7,6 @@ import { useAdminData } from "@/hooks/use-admin-data";
 import type { OverviewData, ShopPage } from "@/lib/admin-api";
 import { formatDate } from "@/lib/time";
 import { ActivityList } from "./activity-list";
-import { FeedbackLink } from "./feedback-page";
 import { LoginCode } from "./login-code";
 import { Empty, Loading, PageTitle, Panel, StatGrid } from "./parts";
 import { VisitsChart } from "./visits-chart";
@@ -29,7 +28,6 @@ export function Overview() {
   return (
     <div className="stagger space-y-4 lg:space-y-5">
       <PageTitle title="Overview" />
-      <FeedbackLink />
       <LoginCode />
       <StatGrid
         stats={[

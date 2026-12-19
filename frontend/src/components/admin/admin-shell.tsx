@@ -13,8 +13,6 @@ interface Page {
   href: string;
   label: string;
   icon: IconName;
-  /** Not in the phone tabs, where there is no room: the overview links to it on phones. */
-  isSideOnly?: boolean;
   /** The number of things waiting there, shown next to the name. */
   badge?: keyof AdminBadges;
 }
@@ -25,7 +23,7 @@ const PAGES: Page[] = [
   { segment: "customers", href: "/admin/customers", label: "Customers", icon: "people" },
   { segment: "payments", href: "/admin/payments", label: "Payments", icon: "rupee", badge: "paymentsDue" },
   { segment: "activity", href: "/admin/activity", label: "Activity", icon: "clock" },
-  { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", isSideOnly: true, badge: "feedback" },
+  { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", badge: "feedback" },
 ];
 
 const BADGE_TITLE: Record<keyof AdminBadges, string> = {
@@ -74,12 +72,14 @@ interface LinksProps {
 }
 
 const TabLinks = ({ current }: LinksProps) =>
-  PAGES.filter((page) => !page.isSideOnly).map(({ segment, href, label, badge }) => (
+  PAGES.map(({ segment, href, label, badge }) => (
     <Link
       key={href}
       href={href}
       aria-current={segment === current ? "page" : undefined}
-      className={`flex min-h-11 items-center justify-center border-b-2 px-0.5 text-[12px] min-[360px]:text-[13px] font-medium ${FOCUS} ${
+      // On a small phone the tabs scroll: keep the open one in view.
+      ref={segment === current ? (tab) => tab?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined}
+      className={`flex min-h-11 shrink-0 items-center justify-center border-b-2 px-0.5 text-[12px] whitespace-nowrap min-[360px]:text-[13px] font-medium ${FOCUS} ${
         segment === current
           ? "border-stone-900 text-stone-900"
           : "border-transparent text-stone-500"
@@ -135,7 +135,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Icon name="logout" className="h-5 w-5" />
           </AdminLogout>
         </div>
-        <nav aria-label="Admin" className="flex justify-between px-3">
+        {/* Six tabs: they scroll sideways on the smallest phones. */}
+        <nav aria-label="Admin" className="flex justify-between gap-3 overflow-x-auto px-3 [scrollbar-width:none]">
           <Suspense fallback={<TabLinks />}>
             <OpenPage links={TabLinks} />
           </Suspense>

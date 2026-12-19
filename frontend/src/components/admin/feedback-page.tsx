@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { useAdminData } from "@/hooks/use-admin-data";
@@ -162,22 +161,5 @@ function FeedbackItem({ item, onChange }: { item: AdminFeedback; onChange: () =>
         {item.isDone ? "Move back to new" : "Mark as done"}
       </button>
     </li>
-  );
-}
-
-/** On the overview, only on phones: their tabs have no room for Feedback. */
-export function FeedbackLink() {
-  const { data } = useAdminData<AdminFeedbackList>("/feedback?show=new");
-  if (!data || (data.counts.new === 0 && !data.isOn)) return null;
-  return (
-    <Link
-      href="/admin/feedback"
-      className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm transition-colors hover:bg-stone-50 md:hidden"
-    >
-      <span className="font-semibold text-stone-900">Feedback</span>
-      <span className="text-[13px] tabular-nums text-stone-500">
-        {data.counts.new === 0 ? "No new messages" : `${data.counts.new} new`} →
-      </span>
-    </Link>
   );
 }
