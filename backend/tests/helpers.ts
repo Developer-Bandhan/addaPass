@@ -6,8 +6,9 @@ import { sequelize } from '../src/database';
 export async function clearDatabase(): Promise<void> {
   if (process.env.NODE_ENV !== 'test') throw new Error('Tests only');
   await sequelize.query(
-    'TRUNCATE admins, admin_actions, discounts, owners, shops, customers, notifications, rate_limits RESTART IDENTITY CASCADE',
+    'TRUNCATE admins, admin_actions, discounts, owners, shops, customers, notifications, rate_limits, otp_codes RESTART IDENTITY CASCADE',
   );
+  await sequelize.query('UPDATE otp_settings SET use_test_code = true');
 }
 
 /** Signs up an owner and returns a client that keeps the login cookie. */

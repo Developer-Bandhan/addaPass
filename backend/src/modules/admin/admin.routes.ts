@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { adminBillingRoutes } from '../billing/billing.routes';
 import { adminFeedbackRoutes } from '../feedback/feedback.routes';
 import { adminOfferRoutes } from '../notifications/notification.routes';
+import { adminOtpRoutes } from '../otp/otp.routes';
 import {
   checkGate,
   getActivity,
@@ -47,3 +48,4 @@ adminRoutes.get('/activity', getActivity);
 adminRoutes.use('/billing', adminBillingRoutes);
 adminRoutes.use('/offers', adminOfferRoutes);
 adminRoutes.use('/feedback', adminFeedbackRoutes);
+adminRoutes.use('/otp', adminOtpRoutes);

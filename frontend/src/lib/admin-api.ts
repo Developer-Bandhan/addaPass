@@ -258,3 +258,18 @@ export const withQuery = (path: string, query: Record<string, string | number | 
       value === undefined || value === "" ? [] : [[key, String(value)]],
     ),
   )}`;
+
+/** The login code: the fixed test code (no SMS) or real SMS codes. The code itself is never sent. */
+export interface OtpMode {
+  useTestCode: boolean;
+  /** False: no SMS company is set up on the server, so only the test code works. */
+  canSendSms: boolean;
+  /** False: the server does not allow the test code (ALLOW_STATIC_OTP). */
+  canUseTestCode: boolean;
+  /** Rupees left in the SMS wallet, or null when unknown. */
+  smsBalance: number | null;
+  smsPerDay: number;
+}
+
+export const saveOtpMode = (useTestCode: boolean) =>
+  api<OtpMode>("/admin/otp", { method: "PUT", body: { useTestCode } });

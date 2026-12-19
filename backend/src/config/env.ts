@@ -17,8 +17,13 @@ const schema = z
     TEST_DATABASE_URL: postgresUrl.optional(),
     DATABASE_SSL: z.enum(['true', 'false']).default('false'),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(10),
-    OTP_PROVIDER: z.enum(['static']).default('static'),
+    // The SMS company. static: none, only the fixed code. otpflow: otpflow.in; the admin panel
+    // then switches between the fixed test code and real SMS.
+    OTP_PROVIDER: z.enum(['static', 'otpflow']).default('static'),
     STATIC_OTP: z.string().regex(/^\d{4}$/, 'Must be 4 digits'),
+    OTPFLOW_API_KEY: optional(z.string().startsWith('otpf_', 'Starts with otpf_')),
+    // Most SMS codes sent in one day by the whole app, so a flood cannot empty the SMS wallet.
+    OTP_DAILY_LIMIT: z.coerce.number().int().min(1).default(300),
     ALLOW_STATIC_OTP: z.enum(['true', 'false']).default('false'),
     AUTH_SECRET: z.string().min(32, 'Must be at least 32 characters'),
     UPLOAD_DIR: z.string().min(1).default('uploads'),
@@ -32,6 +37,10 @@ const schema = z
     RAZORPAY_KEY_SECRET: optional(z.string()),
     RAZORPAY_WEBHOOK_SECRET: optional(z.string()),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
+  })
+  .refine((v) => v.OTP_PROVIDER !== 'otpflow' || v.OTPFLOW_API_KEY, {
+    path: ['OTPFLOW_API_KEY'],
+    message: 'Required when OTP_PROVIDER=otpflow (otpflow.in dashboard > API keys)',
   })
   .refine((v) => v.NODE_ENV !== 'test' || v.TEST_DATABASE_URL, {
     path: ['TEST_DATABASE_URL'],
@@ -81,7 +90,14 @@ export const env = {
     ssl: values.DATABASE_SSL === 'true',
     poolMax: values.DATABASE_POOL_MAX,
   },
-  staticOtp: values.STATIC_OTP,
+  otp: {
+    provider: values.OTP_PROVIDER,
+    staticCode: values.STATIC_OTP,
+    /** In production the fixed code works only with ALLOW_STATIC_OTP=true. */
+    testCodeAllowed: values.NODE_ENV !== 'production' || values.ALLOW_STATIC_OTP === 'true',
+    otpflowApiKey: values.OTPFLOW_API_KEY ?? '',
+    dailyLimit: values.OTP_DAILY_LIMIT,
+  },
   authSecret: values.AUTH_SECRET,
   uploadDir: path.resolve(__dirname, '..', '..', values.UPLOAD_DIR),
   vapid: {
