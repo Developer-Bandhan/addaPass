@@ -68,9 +68,28 @@ export const getQuote = (shopId: string, planId: string, code: string) =>
     body: { planId, code },
   }).then((r) => r.price);
 
-/** `window` is the payment window to open, or null when there was nothing to pay. */
+/** What the page needs to open Razorpay's window. Only public values. */
+export interface RazorpayCheckout {
+  keyId: string;
+  orderId: string;
+  /** In paise */
+  amount: number;
+  currency: string;
+}
+
+/** Which payment window to open, and what it needs. */
+export type PaymentWindowKind = "test" | "razorpay";
+
+export interface StartedPayment {
+  payment: Payment;
+  /** null when there was nothing to pay */
+  window: PaymentWindowKind | null;
+  checkout: RazorpayCheckout | null;
+  plan: ShopPlan;
+}
+
 export const startPayment = (shopId: string, planId: string, code: string | null) =>
-  api<{ payment: Payment; window: string | null; plan: ShopPlan }>(
+  api<StartedPayment>(
     `/shops/${shopId}/plan/payments`,
     { method: "POST", body: { planId, code } },
   );

@@ -45,18 +45,21 @@ async function applyPayment(payment: Payment, shop: Shop, transaction: Transacti
   await shop.update({ planEndsAt: endsAfter, isTrial: false }, { transaction });
 }
 
-/** Starts an online payment. Returns null as the window when there is nothing to pay. */
+/**
+ * Starts an online payment. Returns null as the window when there is nothing to pay.
+ * `checkout` is what the page needs to open the gateway's window.
+ */
 export async function startPayment(
   shop: Shop,
   planId: string,
   code: string | null,
-): Promise<{ payment: Payment; window: string | null }> {
+): Promise<{ payment: Payment; window: string | null; checkout: object | null }> {
   const provider = paymentProvider;
   if (!provider) {
     throw new AppError(409, 'NO_ONLINE_PAYMENT', 'Online payment is not available yet.');
   }
   if (code) await codeTries.use(shop.id);
-  return sequelize.transaction(async (transaction) => {
+  const payment = await sequelize.transaction(async (transaction) => {
     const locked = await lockShop(shop.id, transaction);
     const { months, price, discount, amount, discountId } = await getPrice(
       shop.id,
@@ -64,17 +67,24 @@ export async function startPayment(
       code,
       transaction,
     );
-    const payment = await Payment.create(
+    const created = await Payment.create(
       { shopId: shop.id, months, price, discount, amount, discountId, method: 'online' },
       { transaction },
     );
-    if (amount === 0) {
-      await applyPayment(payment, locked, transaction);
-      return { payment, window: null };
-    }
-    await payment.update(await provider.start(payment), { transaction });
-    return { payment, window: provider.name };
+    if (amount === 0) await applyPayment(created, locked, transaction);
+    return created;
   });
+  if (payment.status === 'paid') return { payment, window: null, checkout: null };
+
+  // The gateway is asked outside the lock: it can take seconds.
+  try {
+    const { providerRef, checkout } = await provider.start(payment);
+    await payment.update({ providerRef });
+    return { payment, window: provider.name, checkout };
+  } catch (err) {
+    await payment.update({ status: 'failed' });
+    throw err;
+  }
 }
 
 /**
@@ -86,20 +96,40 @@ export async function completePayment(
   paymentId: string,
   proof: unknown,
 ): Promise<Payment> {
+  const found = await Payment.findOne({ where: { id: paymentId, shopId, method: 'online' } });
+  if (!found) throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Payment not found.');
+  if (found.status !== 'pending') return found;
+  // Asked before the lock: the gateway can take seconds to answer.
+  const isPaid = (await paymentProvider?.isPaid(found, proof)) ?? false;
+
   return sequelize.transaction(async (transaction) => {
     const shop = await lockShop(shopId, transaction);
-    const payment = await Payment.findOne({
-      where: { id: paymentId, shopId, method: 'online' },
-      transaction,
-    });
-    if (!payment) throw new AppError(404, 'PAYMENT_NOT_FOUND', 'Payment not found.');
+    const payment = await found.reload({ transaction });
     if (payment.status !== 'pending') return payment;
-    if (await paymentProvider?.isPaid(payment, proof)) {
-      await applyPayment(payment, shop, transaction);
-    } else {
-      await payment.update({ status: 'failed' }, { transaction });
-    }
+    if (isPaid) await applyPayment(payment, shop, transaction);
+    else await payment.update({ status: 'failed' }, { transaction });
     return payment;
+  });
+}
+
+/**
+ * The gateway says the money for this payment came (its webhook). Counts it once. A payment that
+ * was marked failed counts too: the window may have closed before a slow UPI payment went through,
+ * and the money is there. A different amount is not counted.
+ */
+export async function confirmGatewayPayment(
+  providerRef: string,
+  amountPaise: number,
+): Promise<'paid' | 'already' | 'unknown' | 'wrong-amount'> {
+  return sequelize.transaction(async (transaction) => {
+    const found = await Payment.findOne({ where: { providerRef, method: 'online' }, transaction });
+    if (!found) return 'unknown';
+    const shop = await lockShop(found.shopId, transaction);
+    const payment = await found.reload({ transaction });
+    if (payment.status === 'paid' || payment.status === 'cancelled') return 'already';
+    if (amountPaise !== payment.amount * 100) return 'wrong-amount';
+    await applyPayment(payment, shop, transaction);
+    return 'paid';
   });
 }
 

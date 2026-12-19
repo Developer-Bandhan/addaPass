@@ -188,6 +188,8 @@ export interface BillingSetup {
   discounts: AdminDiscount[];
   /** The payment gateway, or null when owners cannot pay online. "test" takes no real money. */
   onlinePayment: string | null;
+  /** Razorpay with test keys: no real money moves. */
+  isTestKeys: boolean;
 }
 
 export interface BillingSummary {

@@ -5,7 +5,7 @@ import { env } from './config/env';
 import { setupAssociations } from './database/associations';
 import { errorHandler, notFound } from './middleware/error-handler';
 import { adminRoutes } from './modules/admin/admin.routes';
-import { priceRoutes, shopPlanRoutes } from './modules/billing/billing.routes';
+import { gatewayRoutes, priceRoutes, shopPlanRoutes } from './modules/billing/billing.routes';
 import { counterDeviceRoutes, counterRoutes } from './modules/counter/counter.routes';
 import { customerRoutes } from './modules/customers/customer.routes';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
@@ -29,6 +29,8 @@ export function createApp(): Express {
   app.set('trust proxy', env.trustProxyHops);
   app.use(helmet());
   app.use(cookieParser());
+  // Before express.json(): needs the body exactly as it came, to check the signature.
+  app.use('/api/payments', gatewayRoutes);
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/health', healthRoutes);

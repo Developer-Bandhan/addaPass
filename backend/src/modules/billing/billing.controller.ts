@@ -58,10 +58,11 @@ export const quote: RequestHandler = async (req, res) => {
 export const startPayment: RequestHandler = async (req, res) => {
   const { planId, code } = buySchema.parse(req.body);
   const shop = await ownedShop(req);
-  const { payment, window } = await paymentService.startPayment(shop, planId, code);
+  const { payment, window, checkout } = await paymentService.startPayment(shop, planId, code);
   res.status(201).json({
     payment: toPaymentDto(payment),
     window,
+    checkout,
     plan: await getPlan(await getShop(shop.id)),
   });
 };

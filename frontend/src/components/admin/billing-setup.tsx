@@ -68,6 +68,10 @@ export function BillingSetup() {
             {data.onlinePayment === null && "Online payment is off. Enter payments yourself on the page of a shop."}
             {data.onlinePayment === "test" &&
               "Online payment is in test mode: owners can pay, but no real money is taken."}
+            {data.onlinePayment === "razorpay" &&
+              (data.isTestKeys
+                ? "Owners pay with Razorpay, with test keys: no real money is taken."
+                : "Owners pay with Razorpay. Payments are added by themselves.")}
           </p>
         </div>
       )}

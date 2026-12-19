@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { requireOwner } from '../../middleware/require-owner';
 import * as admin from './admin-billing.controller';
 import {
@@ -8,11 +8,24 @@ import {
   quote,
   startPayment,
 } from './billing.controller';
+import { razorpayWebhook } from './razorpay.webhook';
 
 /** /api/prices: for the website, without a login */
 export const priceRoutes = Router();
 
 priceRoutes.get('/', getPublicPrices);
+
+/**
+ * /api/payments: calls from the payment gateway. Mounted before express.json(): the webhook
+ * signature is checked over the raw bytes.
+ */
+export const gatewayRoutes = Router();
+
+gatewayRoutes.post(
+  '/razorpay/webhook',
+  express.raw({ type: () => true, limit: '100kb' }),
+  razorpayWebhook,
+);
 
 /** /api/shops/:shopId/plan: the owner's plan and payments */
 export const shopPlanRoutes = Router({ mergeParams: true });

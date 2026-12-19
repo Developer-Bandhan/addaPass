@@ -16,6 +16,7 @@ import {
 } from "@/lib/billing-api";
 import { formatMonths, formatRupees } from "@/lib/money";
 import { showError, showSuccess } from "@/lib/notify";
+import { payWithRazorpay } from "@/lib/razorpay";
 import { formatFullDate } from "@/lib/time";
 import { PageHeader } from "./page-header";
 import { useOwner } from "./owner-context";
@@ -24,7 +25,7 @@ import { PlanChoice, type Choice } from "./plan-choice";
 import { planText } from "./plan-notice";
 
 export function PlanPage() {
-  const { shop, setShop } = useOwner();
+  const { owner, shop, setShop } = useOwner();
   const [details, setDetails] = useState<PlanDetails | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -52,27 +53,46 @@ export function PlanPage() {
   async function pay({ planId, code }: Choice) {
     setBusy(true);
     try {
-      const { payment, window, plan } = await startPayment(shop.id, planId, code);
-      if (window) setOpenPayment(payment);
-      else finish(plan);
+      const { payment, window, checkout, plan } = await startPayment(shop.id, planId, code);
+      if (!window) finish(plan);
+      else if (window === "razorpay" && checkout) {
+        let proof = null;
+        try {
+          proof = await payWithRazorpay(checkout, {
+            description: `${formatMonths(payment.months)} plan`,
+            phone: owner.phone,
+          });
+        } catch (err) {
+          showError(err);
+        }
+        // Also without a proof: the server asks Razorpay, a UPI payment may have gone through.
+        await complete(payment, proof, true);
+      } else setOpenPayment(payment);
     } catch (err) {
       showError(err);
     }
     setBusy(false);
   }
 
+  /** Asks the server whether the payment went through. */
+  async function complete(payment: Payment, proof: unknown, isGateway: boolean) {
+    try {
+      const { payment: checked, plan } = await completePayment(shop.id, payment.id, proof);
+      if (checked.status === "paid") finish(plan);
+      else if (isGateway) {
+        showError("The payment was not finished. If money was taken, your plan updates by itself in a few minutes.");
+      } else showError("The payment was not made. Nothing has changed.");
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  /** The test window closed. */
   async function closeWindow(proof: unknown) {
     if (!openPayment) return;
     setBusy(true);
-    try {
-      const { payment, plan } = await completePayment(shop.id, openPayment.id, proof);
-      setOpenPayment(null);
-      if (payment.status === "paid") finish(plan);
-      else showError("The payment was not made. Nothing has changed.");
-    } catch (err) {
-      setOpenPayment(null);
-      showError(err);
-    }
+    await complete(openPayment, proof, false);
+    setOpenPayment(null);
     setBusy(false);
   }
 

@@ -1,5 +1,6 @@
 import { QueryTypes, UniqueConstraintError } from 'sequelize';
 import { sequelize } from '../../database';
+import { env } from '../../config/env';
 import { AppError } from '../../utils/app-error';
 import { TODAY_START_SQL } from '../../utils/indian-time';
 import { containsPattern } from '../../utils/like';
@@ -53,6 +54,8 @@ export async function getSetup() {
     discounts: discounts.map((d) => ({ ...d.toJSON(), uses: usesOf.get(d.id) ?? 0 })),
     /** The name of the payment gateway, or null when owners cannot pay online. */
     onlinePayment: paymentProvider?.name ?? null,
+    /** Razorpay with test keys: owners can pay, but no real money moves. */
+    isTestKeys: env.paymentProvider === 'razorpay' && env.razorpay.keyId.startsWith('rzp_test_'),
   };
 }
 

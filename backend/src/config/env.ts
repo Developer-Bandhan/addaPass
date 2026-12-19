@@ -5,6 +5,9 @@ import { z } from 'zod';
 dotenv.config({ path: path.resolve(__dirname, '..', '..', '.env'), quiet: true });
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+/** "KEY=" with nothing after it counts as not set. */
+const optional = <T extends z.ZodType>(type: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), type.optional());
 
 const schema = z
   .object({
@@ -22,8 +25,12 @@ const schema = z
     VAPID_PUBLIC_KEY: z.string().min(1, 'Run: npx web-push generate-vapid-keys'),
     VAPID_PRIVATE_KEY: z.string().min(1, 'Run: npx web-push generate-vapid-keys'),
     VAPID_SUBJECT: z.string().regex(/^(mailto:|https:\/\/)/, 'Must start with mailto: or https://'),
-    PAYMENT_PROVIDER: z.enum(['none', 'test']).default('none'),
+    PAYMENT_PROVIDER: z.enum(['none', 'test', 'razorpay']).default('none'),
     ALLOW_TEST_PAYMENT: z.enum(['true', 'false']).default('false'),
+    // Razorpay dashboard: Account & Settings > API keys, and the Webhooks tab.
+    RAZORPAY_KEY_ID: optional(z.string().regex(/^rzp_(test|live)_\w+$/, 'Starts with rzp_test_ or rzp_live_')),
+    RAZORPAY_KEY_SECRET: optional(z.string()),
+    RAZORPAY_WEBHOOK_SECRET: optional(z.string()),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
   })
   .refine((v) => v.NODE_ENV !== 'test' || v.TEST_DATABASE_URL, {
@@ -48,6 +55,13 @@ const schema = z
       path: ['PAYMENT_PROVIDER'],
       message:
         'With the test payment every shop can renew for free. Use "none" or a real gateway in production.',
+    },
+  )
+  .refine(
+    (v) => v.PAYMENT_PROVIDER !== 'razorpay' || (v.RAZORPAY_KEY_ID && v.RAZORPAY_KEY_SECRET),
+    {
+      path: ['RAZORPAY_KEY_ID'],
+      message: 'RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are needed for PAYMENT_PROVIDER=razorpay.',
     },
   );
 
@@ -76,5 +90,11 @@ export const env = {
     privateKey: values.VAPID_PRIVATE_KEY,
   },
   paymentProvider: values.PAYMENT_PROVIDER,
+  razorpay: {
+    keyId: values.RAZORPAY_KEY_ID ?? '',
+    keySecret: values.RAZORPAY_KEY_SECRET ?? '',
+    /** Empty: webhooks are refused. Payments still finish when the owner's page reports them. */
+    webhookSecret: values.RAZORPAY_WEBHOOK_SECRET ?? '',
+  },
   trustProxyHops: values.TRUST_PROXY_HOPS,
 };

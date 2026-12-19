@@ -11,8 +11,8 @@ interface Props {
 }
 
 /**
- * The payment window for testing: no money moves. The window of a real gateway goes here later.
- * The server already says which one to open.
+ * The payment window for testing: no money moves. Razorpay opens its own window (lib/razorpay.ts).
+ * The server says which one to open.
  */
 export function PaymentWindow({ payment, busy, onClose }: Props) {
   return (

@@ -24,3 +24,21 @@ test('the static OTP can be allowed on purpose', async () => {
 test('production refuses to start with the test payment', async () => {
   await expect(loadInProduction('true', 'false')).rejects.toThrow('test payment');
 });
+
+test('Razorpay needs both keys, and an empty line counts as not set', async () => {
+  vi.resetModules();
+  vi.stubEnv('PAYMENT_PROVIDER', 'razorpay');
+  vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_abc');
+  vi.stubEnv('RAZORPAY_KEY_SECRET', '');
+  await expect(import('../src/config/env.js')).rejects.toThrow('RAZORPAY_KEY_SECRET');
+
+  vi.resetModules();
+  vi.stubEnv('RAZORPAY_KEY_SECRET', 'secret');
+  vi.stubEnv('RAZORPAY_WEBHOOK_SECRET', '');
+  const { env } = await import('../src/config/env.js');
+  expect(env.razorpay).toEqual({ keyId: 'rzp_test_abc', keySecret: 'secret', webhookSecret: '' });
+
+  vi.resetModules();
+  vi.stubEnv('RAZORPAY_KEY_ID', 'pk_live_abc');
+  await expect(import('../src/config/env.js')).rejects.toThrow('rzp_test_');
+});
