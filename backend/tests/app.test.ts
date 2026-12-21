@@ -20,6 +20,13 @@ test('health returns 503 when the database is down', async () => {
   expect(res.body).toEqual({ backend: true, database: false });
 });
 
+test('API answers are never kept by a browser or a CDN', async () => {
+  for (const url of ['/api/health', '/api/nope']) {
+    const res = await request(app).get(url);
+    expect(res.headers['cache-control']).toBe('no-store');
+  }
+});
+
 test('unknown URL returns a JSON 404', async () => {
   const res = await request(app).get('/api/nope');
   expect(res.status).toBe(404);

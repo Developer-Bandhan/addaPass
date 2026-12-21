@@ -129,6 +129,32 @@ export interface TodayStats {
 export const getToday = (shopId: string) =>
   api<{ today: TodayStats }>(`/shops/${shopId}/dashboard/today`).then((r) => r.today);
 
+export interface PeriodNumbers extends TodayStats {
+  /** Customers who joined before this time and visited in it. */
+  cameBack: number;
+}
+
+/** The shop's numbers for one day or the last 7 or 30 days. Dates are India dates. */
+export interface ShopStats {
+  from: string;
+  to: string;
+  days: number;
+  current: PeriodNumbers;
+  /** The same length of time just before. */
+  previous: PeriodNumbers;
+  /** Visits per hour of the day, 0 to 23. */
+  hours: { hour: number; visits: number }[];
+  /** Visits per day, for more than one day. */
+  perDay: { day: string; visits: number }[];
+}
+
+export type StatsChoice = { date: string } | { last: 7 | 30 };
+
+export const getStats = (shopId: string, choice: StatsChoice) =>
+  api<{ stats: ShopStats }>(
+    `/shops/${shopId}/dashboard/stats?${"last" in choice ? `last=${choice.last}` : `date=${choice.date}`}`,
+  ).then((r) => r.stats);
+
 export interface ShopCustomer {
   id: string;
   name: string;

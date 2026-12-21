@@ -58,3 +58,10 @@ test('OTP Flow needs its key, and the fixed code is always needed for the admin 
   vi.stubEnv('STATIC_OTP', '');
   await expect(import('../src/config/env.js')).rejects.toThrow('STATIC_OTP');
 });
+
+test('the server does not start without NODE_ENV, so a live server cannot fall into development', async () => {
+  vi.resetModules();
+  // Empty, like "NODE_ENV=" in the file: .env does not fill a variable that is already there.
+  vi.stubEnv('NODE_ENV', '');
+  await expect(import('../src/config/env.js')).rejects.toThrow('Set NODE_ENV to development, test or production');
+});

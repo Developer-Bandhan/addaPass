@@ -11,7 +11,11 @@ const optional = <T extends z.ZodType>(type: T) =>
 
 const schema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // No default: a live server that lost NODE_ENV would otherwise start in development,
+    // with the test code allowed and cookies without Secure.
+    NODE_ENV: z.enum(['development', 'test', 'production'], {
+      error: 'Set NODE_ENV to development, test or production',
+    }),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     DATABASE_URL: postgresUrl,
     TEST_DATABASE_URL: postgresUrl.optional(),

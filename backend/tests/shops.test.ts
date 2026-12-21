@@ -113,6 +113,8 @@ test('logo upload: JPEG only, owner only, then usable on the shop', async () => 
   const image = await request(app).get(url).expect(200);
   expect(image.headers['content-type']).toBe('image/jpeg');
   expect(image.headers['x-content-type-options']).toBe('nosniff');
+  // Pictures never change, so they keep a long cache; every other API answer is no-store.
+  expect(image.headers['cache-control']).toBe('public, max-age=31536000, immutable');
   await client.post('/api/shops').send({ ...shopInput, logoUrl: url }).expect(201);
 
   await upload(png).expect(400); // the app turns every picture into a JPEG first

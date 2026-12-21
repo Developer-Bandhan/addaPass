@@ -69,6 +69,70 @@ describe('today', () => {
   });
 });
 
+describe('numbers for any time', () => {
+  const DAY = 24 * 3_600_000;
+  const INDIA = 5.5 * 3_600_000;
+  /** A moment in India time: days ago, at an hour (0 to 23). */
+  const at = (daysAgo: number, hour: number) => {
+    const india = new Date(Date.now() + INDIA);
+    india.setUTCHours(hour, 0, 0, 0);
+    return new Date(india.getTime() - daysAgo * DAY - INDIA);
+  };
+  const indiaDate = (daysAgo: number) => new Date(Date.now() + INDIA - daysAgo * DAY).toISOString().slice(0, 10);
+  const stats = async (query = '') => (await owner.get(`${url}/stats${query}`).expect(200)).body.stats;
+
+  test('one day, the day before it, and visits per hour', async () => {
+    const old = await customer('9000000001', 'Old', { joinedAt: at(40, 10) });
+    const fresh = await customer('9000000002', 'New', { joinedAt: at(1, 9) });
+    const visit = (c: { id: string }, createdAt: Date) => ({ shopId: shop.id, customerId: c.id, createdAt });
+    await Visit.bulkCreate([
+      visit(old, at(1, 18)),
+      visit(old, at(1, 18)),
+      visit(fresh, at(1, 9)),
+      visit(old, at(2, 12)),
+      visit(old, at(0, 0)), // today
+    ]);
+    await Redemption.create({ shopId: shop.id, customerId: old.id, status: 'given', givenMode: 'tap', givenAt: at(1, 19), createdAt: at(1, 19) });
+    const other = await otherShop();
+    await Visit.create({ shopId: other.record.id, customerId: old.id, createdAt: at(1, 18) });
+
+    const yesterday = await stats(`?date=${indiaDate(1)}`);
+    expect(yesterday).toMatchObject({ from: indiaDate(1), to: indiaDate(1), days: 1, perDay: [] });
+    expect(yesterday.current).toEqual({ visits: 3, newCustomers: 1, redemptions: 1, cameBack: 1 });
+    expect(yesterday.previous).toEqual({ visits: 1, newCustomers: 0, redemptions: 0, cameBack: 1 });
+    expect(yesterday.hours).toHaveLength(24);
+    expect(yesterday.hours.filter((h: { visits: number }) => h.visits > 0)).toEqual([
+      { hour: 9, visits: 1 },
+      { hour: 18, visits: 2 },
+    ]);
+
+    // Nothing given: today.
+    expect((await stats()).current.visits).toBe(1);
+    expect((await stats()).from).toBe(indiaDate(0));
+  });
+
+  test('the last 7 days, day by day, against the 7 before', async () => {
+    const c = await customer('9000000001', 'A', { joinedAt: at(20, 10) });
+    await Visit.bulkCreate(
+      [0, 0, 3, 6, 7, 13, 14].map((daysAgo) => ({ shopId: shop.id, customerId: c.id, createdAt: at(daysAgo, 11) })),
+    );
+    const week = await stats('?last=7');
+    expect(week).toMatchObject({ from: indiaDate(6), to: indiaDate(0), days: 7 });
+    expect(week.current.visits).toBe(4);
+    expect(week.previous.visits).toBe(2);
+    expect(week.perDay.map((d: { visits: number }) => d.visits)).toEqual([1, 0, 0, 1, 0, 0, 2]);
+    expect((await stats('?last=30')).perDay).toHaveLength(30);
+  });
+
+  test('refuses a day in the future, a wrong date or length, and other shops', async () => {
+    await owner.get(`${url}/stats?date=${indiaDate(-1)}`).expect(400);
+    await owner.get(`${url}/stats?date=2026-13-40`).expect(400);
+    await owner.get(`${url}/stats?last=14`).expect(400);
+    const other = await otherShop();
+    await other.client.get(`${url}/stats`).expect(404);
+  });
+});
+
 describe('customer list', () => {
   const names = async (query: string) =>
     (await owner.get(`${url}/customers?${query}`).expect(200)).body.customers.map(

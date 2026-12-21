@@ -28,6 +28,14 @@ export function createApp(): Express {
   const app = express();
   app.set('trust proxy', env.trustProxyHops);
   app.use(helmet());
+  // No API answer may be kept by a browser or a CDN: it could show one person's data to another.
+  // Pictures (GET or HEAD /api/uploads/...) are left out: they never change and keep their long cache,
+  // which express.static sets only when no Cache-Control is there yet.
+  app.use('/api', (req, res, next) => {
+    const isPicture = (req.method === 'GET' || req.method === 'HEAD') && req.path.startsWith('/uploads/');
+    if (!isPicture) res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(cookieParser());
   // Before express.json(): needs the body exactly as it came, to check the signature.
   app.use('/api/payments', gatewayRoutes);

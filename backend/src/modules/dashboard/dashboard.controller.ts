@@ -4,7 +4,8 @@ import { getOwnedShop } from '../shops/shop.service';
 import { shopIdSchema } from '../shops/shop.validation';
 import { adjustCount } from '../visits/adjustment.service';
 import * as dashboardService from './dashboard.service';
-import { adjustSchema, customerParamsSchema, customerQuerySchema } from './dashboard.validation';
+import { adjustSchema, customerParamsSchema, customerQuerySchema, statsQuerySchema } from './dashboard.validation';
+import { getStats as readStats } from './stats.service';
 import { toCsv, toVCard } from './export.service';
 
 /** The shop in the URL, but only if it belongs to the logged-in owner. */
@@ -14,6 +15,13 @@ const ownedShop = (req: Request) =>
 export const getToday: RequestHandler = async (req, res) => {
   const shop = await ownedShop(req);
   res.json({ today: await dashboardService.getToday(shop.id) });
+};
+
+/** Numbers for today, one past day, or the last 7 or 30 days. */
+export const getStats: RequestHandler = async (req, res) => {
+  const period = statsQuerySchema.parse(req.query);
+  const shop = await ownedShop(req);
+  res.json({ stats: await readStats(shop.id, period) });
 };
 
 export const listCustomers: RequestHandler = async (req, res) => {
