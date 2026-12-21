@@ -6,6 +6,20 @@
 @custom-variant sideways (@media (orientation: landscape) and (max-height: 520px));
 
 /* Change the brand colours here. White text must stay readable on both. */
+/* Selected text: warm yellow with dark brown letters, instead of the browser's blue. It reads
+   well on the light and on the dark parts of the site. */
+::selection {
+  background-color: #fcd34d;
+  color: #2a1a12;
+}
+
+/* Menu links like #price glide to their section. Not for people who turned motion off. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 :root {
   --background: #faf8f5;
   --foreground: #1c1917;

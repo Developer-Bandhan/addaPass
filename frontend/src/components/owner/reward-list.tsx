@@ -1,6 +1,7 @@
 import { Icon } from "@/components/ui/icon";
 import { inputClass } from "@/components/ui/field";
 import { MAX_EXTRA_REWARDS, type RewardStep } from "@/lib/rewards";
+import { RewardPicture } from "./reward-picture";
 import { MAX_VISITS, MIN_VISITS } from "./visit-stepper";
 
 const MAX_REWARDS = MAX_EXTRA_REWARDS + 1;
@@ -10,6 +11,8 @@ interface Props {
   rewards: RewardStep[];
   error?: string;
   onChange: (rewards: RewardStep[]) => void;
+  /** True while a reward picture uploads */
+  onBusy: (isBusy: boolean) => void;
 }
 
 /**
@@ -32,7 +35,7 @@ function placeForNew(rewards: RewardStep[]) {
 }
 
 /** Several rewards on one card, like 1 Plate Momo at visit 5, another at 10, and so on. */
-export function RewardList({ rewards, error, onChange }: Props) {
+export function RewardList({ rewards, error, onChange, onBusy }: Props) {
   const last = rewards.length - 1;
   const change = (index: number, reward: RewardStep) =>
     onChange(rewards.map((old, i) => (i === index ? reward : old)));
@@ -94,14 +97,22 @@ export function RewardList({ rewards, error, onChange }: Props) {
                     </button>
                   )}
                 </div>
-                <input
-                  aria-label={`Reward ${i + 1}`}
-                  placeholder="Example: 1 Plate Momo"
-                  maxLength={60}
-                  value={reward.text}
-                  onChange={(e) => change(i, { ...reward, text: e.target.value })}
-                  className={`${inputClass} mt-2`}
-                />
+                <div className="mt-2 flex items-center gap-2">
+                  <RewardPicture
+                    url={reward.imageUrl}
+                    label={`reward ${i + 1}`}
+                    onChange={(imageUrl) => change(i, { ...reward, imageUrl })}
+                    onBusy={onBusy}
+                  />
+                  <input
+                    aria-label={`Reward ${i + 1}`}
+                    placeholder="Example: 1 Plate Momo"
+                    maxLength={60}
+                    value={reward.text}
+                    onChange={(e) => change(i, { ...reward, text: e.target.value })}
+                    className={`${inputClass} min-w-0 flex-1`}
+                  />
+                </div>
                 {isLast && (
                   <p className="mt-1.5 text-xs text-stone-500">After this one, the card starts again.</p>
                 )}

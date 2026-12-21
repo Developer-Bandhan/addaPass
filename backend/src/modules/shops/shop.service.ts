@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { trialEnd } from '../billing/subscription.service';
+import { deleteUnusedImages } from '../uploads/upload.service';
 import { Owner } from '../owners/owner.model';
 import { Shop } from './shop.model';
 import type { RewardStep } from '../visits/reward-steps';
@@ -61,8 +62,19 @@ export async function updateShop(
     input.extraRewards ?? shop.extraRewards,
     input.visitsRequired ?? shop.visitsRequired,
   );
-  return shop.update({ ...input, extraRewards });
+  const before = shopImages(shop);
+  await shop.update({ ...input, extraRewards });
+  // A logo or reward picture that was changed or taken out is deleted, so the disk does not fill.
+  const after = shopImages(shop);
+  await deleteUnusedImages(before.filter((url) => !after.includes(url)));
+  return shop;
 }
+
+/** The pictures a shop uses: logo, free item and smaller gifts. */
+const shopImages = (shop: Shop): string[] =>
+  [shop.logoUrl, shop.rewardImageUrl, ...shop.extraRewards.map((gift) => gift.imageUrl)].filter(
+    (url): url is string => !!url,
+  );
 
 /** Makes every QR shown or photographed so far useless. Counter screens get a new one by themselves. */
 export async function replaceQrSecret(ownerId: string, shopId: string): Promise<void> {

@@ -15,6 +15,8 @@ export interface ShopInput {
   phone: string;
   mapsUrl: string | null;
   rewardText: string;
+  /** A picture of the free item */
+  rewardImageUrl: string | null;
   visitsRequired: number;
   /** Smaller gifts before the free item */
   extraRewards: RewardStep[];

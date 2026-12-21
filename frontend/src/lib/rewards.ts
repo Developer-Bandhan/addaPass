@@ -5,12 +5,15 @@
 export interface RewardStep {
   visits: number;
   text: string;
+  /** A picture the owner chose. Missing or null: none, a gift icon is shown. */
+  imageUrl?: string | null;
 }
 
 export const MAX_EXTRA_REWARDS = 9; // 10 rewards with the free item
 
 interface RewardShop {
   rewardText: string;
+  rewardImageUrl?: string | null;
   visitsRequired: number;
   extraRewards: RewardStep[];
 }
@@ -18,7 +21,7 @@ interface RewardShop {
 /** All gifts, fewest visits first. The last one is the free item. */
 export const rewardSteps = (shop: RewardShop): RewardStep[] => [
   ...[...shop.extraRewards].sort((a, b) => a.visits - b.visits),
-  { visits: shop.visitsRequired, text: shop.rewardText },
+  { visits: shop.visitsRequired, text: shop.rewardText, imageUrl: shop.rewardImageUrl ?? null },
 ];
 
 /** The gift that can be taken now. `takenUpTo`: the visits of the last smaller gift taken. */

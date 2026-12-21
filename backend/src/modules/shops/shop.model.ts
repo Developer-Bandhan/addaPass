@@ -29,6 +29,8 @@ export class Shop extends Model<
   declare phone: CreationOptional<string | null>;
   declare mapsUrl: CreationOptional<string | null>;
   declare rewardText: string;
+  /** A picture of the free item, or null. */
+  declare rewardImageUrl: CreationOptional<string | null>;
   declare visitsRequired: CreationOptional<number>;
   /** Smaller gifts before the free item. See visits/reward-steps.ts. */
   declare extraRewards: CreationOptional<RewardStep[]>;
@@ -68,6 +70,7 @@ Shop.init(
     phone: DataTypes.STRING,
     mapsUrl: DataTypes.STRING,
     rewardText: { type: DataTypes.STRING, allowNull: false },
+    rewardImageUrl: DataTypes.STRING,
     visitsRequired: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISITS_REQUIRED },
     extraRewards: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
     visitGapMinutes: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISIT_GAP_MINUTES },

@@ -11,7 +11,6 @@ const INCLUDED = [
   "As many customers as you like",
   "Counter QR and wall poster",
   "Offers and automatic messages",
-  "Customer list and CSV download",
 ];
 
 /** The prices that the admin set. The website works without them, so errors only hide this part. */

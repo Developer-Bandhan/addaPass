@@ -117,6 +117,9 @@ const ICONS = {
     />
   ),
   play: <path {...line} fill="currentColor" d="M8 5.5v13l10.5-6.5L8 5.5Z" />,
+  pause: <path {...line} fill="currentColor" d="M7.5 5.5h3v13h-3v-13Zm6 0h3v13h-3v-13Z" />,
+  soundOff: <path {...line} d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3v-5Zm11.5.25 4.5 4.5m0-4.5-4.5 4.5" />,
+  soundOn: <path {...line} d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3v-5Zm11-.75a4.5 4.5 0 0 1 0 6.5m2.5-9a8 8 0 0 1 0 11.5" />,
   shield: <path {...line} d="M12 3.75 5 6.5v5.25c0 4.25 3 7.5 7 8.5 4-1 7-4.25 7-8.5V6.5l-7-2.75Zm-3 8.5 2.25 2.25L15.5 10" />,
   lock: <path {...line} d="M6.5 10.5h11c.83 0 1.5.67 1.5 1.5v6.5c0 .83-.67 1.5-1.5 1.5h-11c-.83 0-1.5-.67-1.5-1.5V12c0-.83.67-1.5 1.5-1.5Zm2-.25V8a3.5 3.5 0 0 1 7 0v2.25" />,
   menu: <path {...line} strokeWidth="2" d="M4.5 7.5h15m-15 4.5h15m-15 4.5h15" />,

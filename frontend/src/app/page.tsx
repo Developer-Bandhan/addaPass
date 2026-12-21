@@ -373,24 +373,57 @@ function HowItWorks() {
   );
 }
 
+/** What the tutorial shows, under the video. */
+const VIDEO_POINTS = ["Set up your shop and the free item", "Put the counter QR on a phone", "Count visits and give free items"];
+
 function VideoSection() {
   return (
-    <section id="video" className={`${WIDTH} scroll-mt-24 py-20 lg:py-32`}>
-      <div className="relative overflow-hidden rounded-[32px] bg-[#2a1a12] px-5 py-14 sm:rounded-[44px] sm:px-10 lg:py-20">
-        <div className="absolute -top-32 left-1/2 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-brand/35 blur-3xl" aria-hidden="true" />
-        <div className="relative">
+    <section id="video" className="scroll-mt-24 px-2 py-20 sm:px-4 lg:py-28">
+      <div className="relative overflow-hidden rounded-4xl bg-[#1f1713] py-16 sm:rounded-[44px] lg:py-24">
+        {/* Warm light, and a soft dot grid that fades out to the sides. */}
+        <div className="absolute -top-40 left-1/2 h-96 w-3xl -translate-x-1/2 rounded-full bg-brand/40 blur-3xl" aria-hidden="true" />
+        <div className="absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-amber-400/15 blur-3xl" aria-hidden="true" />
+        <div
+          className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] bg-size-[22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+          aria-hidden="true"
+        />
+
+        <div className={`${WIDTH} relative`}>
           <SectionTitle
             eyebrow="Tutorial"
             title="Watch how it works"
             text="A step-by-step video for shop owners. Watch it once, then set up your shop in a few minutes."
             isDark
           />
-          <div className="rise-in-view mx-auto mt-10 max-w-4xl lg:mt-14">
-            <TutorialVideo />
+
+          <div className="rise-in-view relative mx-auto mt-10 max-w-5xl lg:mt-14">
+            <div className="absolute inset-x-10 -bottom-6 h-1/2 rounded-full bg-brand/40 blur-3xl" aria-hidden="true" />
+            {/* A thin warm edge around a dark frame, like a screen. */}
+            <div className="relative rounded-[26px] bg-linear-to-br from-amber-300/70 via-white/10 to-brand/70 p-px sm:rounded-[34px]">
+              <div className="rounded-[25px] bg-[#140d09] p-1.5 sm:rounded-[33px] sm:p-2">
+                <TutorialVideo />
+              </div>
+            </div>
           </div>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/owner/login" className={`${BUTTON} bg-brand text-white hover:bg-[#d9531a]`}>
+
+          <ol className="mx-auto mt-8 grid max-w-5xl gap-3 sm:grid-cols-3 lg:mt-10">
+            {VIDEO_POINTS.map((point, i) => (
+              <li
+                key={point}
+                className="flex items-center gap-3 rounded-2xl bg-white/5 p-4 text-[15px] text-stone-200 ring-1 ring-white/10"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-bold text-[#2a1a12]">
+                  {i + 1}
+                </span>
+                {point}
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-10 flex justify-center">
+            <Link href="/owner/login" className={`${BUTTON} bg-brand text-white hover:bg-[#d9531a] focus-visible:outline-white`}>
               Start your shop now
+              <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </div>
         </div>

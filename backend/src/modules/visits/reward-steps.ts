@@ -8,6 +8,8 @@ import type { Shop } from '../shops/shop.model';
 export interface RewardStep {
   visits: number;
   text: string;
+  /** A picture the owner chose, from the uploads module. Missing or null: none. */
+  imageUrl?: string | null;
 }
 
 export const MAX_EXTRA_REWARDS = 9; // 10 rewards with the free item
@@ -15,7 +17,7 @@ export const MAX_EXTRA_REWARDS = 9; // 10 rewards with the free item
 /** All gifts of a shop, fewest visits first. The last one is the free item. */
 export const rewardSteps = (shop: Shop): RewardStep[] => [
   ...[...shop.extraRewards].sort((a, b) => a.visits - b.visits),
-  { visits: shop.visitsRequired, text: shop.rewardText },
+  { visits: shop.visitsRequired, text: shop.rewardText, imageUrl: shop.rewardImageUrl },
 ];
 
 /**

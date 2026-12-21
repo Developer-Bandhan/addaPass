@@ -18,6 +18,7 @@ const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_
 const fields = {
   name: z.string().trim().min(1, 'Enter the shop name.').max(100, 'Shop name is too long.'),
   logoUrl: z.string().regex(uploadUrlPattern, 'Please upload the logo again.').nullable(),
+  rewardImageUrl: z.string().regex(uploadUrlPattern, 'Please upload the picture again.').nullable(),
   phone: phoneSchema,
   // http(s) only: this becomes a link on the customer's card.
   mapsUrl: z
@@ -39,6 +40,7 @@ const fields = {
           .min(1, 'Choose the visits for each gift.')
           .max(MAX_VISITS_REQUIRED - 1, 'Choose the visits for each gift.'),
         text: z.string().trim().min(1, 'Enter each gift.').max(60, 'Please make this shorter.'),
+        imageUrl: z.string().regex(uploadUrlPattern, 'Please upload the picture again.').nullish(),
       }),
     )
     .max(MAX_EXTRA_REWARDS, `You can add up to ${MAX_EXTRA_REWARDS + 1} rewards.`),
@@ -52,6 +54,7 @@ const fields = {
 export const createShopSchema = z.object({
   ...fields,
   logoUrl: fields.logoUrl.default(null),
+  rewardImageUrl: fields.rewardImageUrl.default(null),
   mapsUrl: fields.mapsUrl.default(null),
   visitsRequired: fields.visitsRequired.default(DEFAULT_VISITS_REQUIRED),
   extraRewards: fields.extraRewards.default([]),

@@ -12,6 +12,7 @@ import { createShop, updateShop, type Shop } from "@/lib/owner-api";
 import { formatVisitGap } from "@/lib/time";
 import { rewardSteps, type RewardStep } from "@/lib/rewards";
 import { RewardList } from "./reward-list";
+import { RewardPicture } from "./reward-picture";
 import { MAX_VISITS, VisitStepper } from "./visit-stepper";
 
 const GAP_PRESETS: [number, string][] = [
@@ -46,6 +47,9 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
   const [gapText, setGapText] = useState(String(shop?.visitGapMinutes ?? 30));
 
   const [uploading, setUploading] = useState(false);
+  // Reward pictures that are still uploading. Saving waits for them.
+  const [pictureUploads, setPictureUploads] = useState(0);
+  const onPictureBusy = (isBusy: boolean) => setPictureUploads((n) => n + (isBusy ? 1 : -1));
   const [saving, setSaving] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
 
@@ -83,6 +87,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
       phone,
       mapsUrl: mapsUrl.trim() || null,
       rewardText: freeItem.text,
+      rewardImageUrl: freeItem.imageUrl ?? null,
       visitsRequired: freeItem.visits,
       extraRewards: extras.map((reward) => ({ ...reward, text: reward.text.trim() })),
       visitGapMinutes: parsedGap,
@@ -124,7 +129,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
                 <span className="block truncate text-xs font-semibold text-stone-900">
                   {logoUrl ? "Shop logo added" : "No logo yet"}
                 </span>
-                <span className="block text-[11px] text-stone-500">PNG, JPG or WebP</span>
+                <span className="block text-[11px] text-stone-500">Any photo. Saved as a small JPG.</span>
               </div>
             </div>
 
@@ -174,7 +179,10 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
       <section className="space-y-5 rounded-3xl border border-stone-200/90 bg-white p-5 shadow-[0_12px_30px_-16px_rgba(28,25,23,0.12)] sm:p-6">
         <div className="border-b border-stone-100 pb-3">
           <h2 className="text-sm font-bold tracking-tight text-stone-900">Loyalty rules</h2>
-          <p className="mt-0.5 text-xs text-stone-500">Set the reward and visit gap.</p>
+          <p className="mt-0.5 text-xs text-stone-500">
+            Set the reward and visit gap. Add a picture of a reward and customers see it when they tap
+            the gift on their card.
+          </p>
         </div>
 
         <div
@@ -240,6 +248,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
                   ),
                 );
               }}
+              onBusy={onPictureBusy}
             />
           </div>
         ) : (
@@ -252,6 +261,21 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
               error={fields.rewardText}
               maxLength={60}
             />
+            <div>
+              <p className="mb-2 text-sm font-medium text-stone-800">Picture of the free item (optional)</p>
+              <div className="flex items-center gap-3">
+                <RewardPicture
+                  url={freeItem.imageUrl}
+                  label="the free item"
+                  onChange={(imageUrl) => setFreeItem({ imageUrl })}
+                  onBusy={onPictureBusy}
+                />
+                <p className="text-xs text-stone-500">
+                  {freeItem.imageUrl ? "Customers see this when they tap the gift." : "Tap to add a photo of the item."}
+                </p>
+              </div>
+              {fields.rewardImageUrl && <p className="mt-1 text-sm text-red-700">{fields.rewardImageUrl}</p>}
+            </div>
             <VisitStepper
               value={freeItem.visits}
               onChange={edit("visitsRequired", (visits: number) => setFreeItem({ visits }))}
@@ -323,7 +347,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
         </div>
       </section>
 
-      <Button type="submit" busy={saving} disabled={uploading} className="w-full">
+      <Button type="submit" busy={saving} disabled={uploading || pictureUploads > 0} className="w-full">
         {shop ? "Save changes" : "Create shop"}
       </Button>
     </form>

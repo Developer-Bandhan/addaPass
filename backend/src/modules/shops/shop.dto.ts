@@ -6,6 +6,7 @@ export const toPublicShopDto = (shop: Shop) => ({
   name: shop.name,
   logoUrl: shop.logoUrl,
   rewardText: shop.rewardText,
+  rewardImageUrl: shop.rewardImageUrl,
   visitsRequired: shop.visitsRequired,
   extraRewards: shop.extraRewards,
   phone: shop.phone,

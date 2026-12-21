@@ -12,6 +12,7 @@ const SHOP: PublicShop = {
   name: "Momo Corner",
   logoUrl: null,
   rewardText: "1 Plate Momo",
+  rewardImageUrl: null,
   visitsRequired: 5,
   extraRewards: [],
   phone: null,

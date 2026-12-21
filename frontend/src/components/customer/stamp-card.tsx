@@ -5,8 +5,9 @@ import { ShopLogo } from "@/components/shop-logo";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { setShopNotifications, type Card, type PublicShop } from "@/lib/customer-api";
 import { showError, showSuccess } from "@/lib/notify";
-import { cardStatus } from "@/lib/rewards";
+import { cardStatus, rewardSteps, type RewardStep } from "@/lib/rewards";
 import { formatDate } from "@/lib/time";
+import { RewardDialog } from "./reward-dialog";
 
 /**
  * A card made like a paper ticket. Only white on dark, so that the one orange thing is the note
@@ -91,6 +92,8 @@ interface CardDetailsProps {
 export function CardDetails({ card, hasNewStamp = false, footer }: CardDetailsProps) {
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
+  // The gift circle the customer tapped, shown in a dialog.
+  const [picked, setPicked] = useState<{ reward: RewardStep | null; isOpen: boolean }>({ reward: null, isOpen: false });
   return (
     <>
       <div className="px-4 pb-4">
@@ -110,8 +113,17 @@ export function CardDetails({ card, hasNewStamp = false, footer }: CardDetailsPr
         <Stamps
           count={count}
           total={shop.visitsRequired}
-          gifts={shop.extraRewards.map((gift) => gift.visits)}
+          gifts={rewardSteps(shop)}
           hasNewStamp={hasNewStamp}
+          onPick={(gift) => setPicked({ reward: gift, isOpen: true })}
+        />
+        <RewardDialog
+          isOpen={picked.isOpen}
+          reward={picked.reward}
+          shop={shop}
+          count={count}
+          takenUpTo={takenUpTo}
+          onClose={() => setPicked((old) => ({ ...old, isOpen: false }))}
         />
 
         {isRewardReady && footer === undefined && (
@@ -141,10 +153,11 @@ export function CardDetails({ card, hasNewStamp = false, footer }: CardDetailsPr
 interface StampsProps {
   count: number;
   total: number;
-  /** Visits of the smaller gifts. They get a gift too. */
-  gifts: number[];
+  /** All gifts, the free item last. Each one shows a gift that opens its details. */
+  gifts: RewardStep[];
   /** The last stamp pops up. */
   hasNewStamp: boolean;
+  onPick: (gift: RewardStep) => void;
 }
 
 /** Grid classes per row length, written out so Tailwind finds them. */
@@ -156,21 +169,31 @@ const COLUMNS: Record<number, string> = {
 };
 
 /**
- * One circle per visit, joined by a line. The last one and the smaller gifts show a gift.
+ * One circle per visit, joined by a line. The last one and the smaller gifts show a gift, which
+ * is a button: a tap shows what the gift is.
  * Up to 10 visits: rows of 5. More: as few rows of at most 8 as fit, filled evenly (15 is 8 + 7).
  */
-function Stamps({ count, total, gifts, hasNewStamp }: StampsProps) {
+function Stamps({ count, total, gifts, hasNewStamp, onPick }: StampsProps) {
   const perRow = total <= 10 ? 5 : Math.ceil(total / Math.ceil(total / 8));
   return (
     <div
-      role="img"
+      role="group"
       aria-label={`${count} of ${total} visits`}
       className={`isolate mt-4 grid ${COLUMNS[perRow]}`}
     >
       {Array.from({ length: total }, (_, i) => {
         const isDone = i < count;
         const isNext = i === count;
-        const isGift = i === total - 1 || gifts.includes(i + 1);
+        const gift = gifts.find((step) => step.visits === i + 1);
+        const circle = `relative z-10 flex aspect-square items-center justify-center rounded-full text-[13px] font-semibold ${
+          perRow === 5 ? "w-9" : "w-7 text-xs"
+        } ${hasNewStamp && i === count - 1 ? "animate-pop" : ""} ${
+          isDone
+            ? "bg-[#f5efe8] text-[#1f1a17]"
+            : isNext
+              ? "border-2 border-[#f5efe8] bg-[#2a2320] text-white"
+              : "border border-[#453c37] bg-[#2a2320] text-stone-400"
+        }`;
         return (
           <span key={i} className="relative flex justify-center">
             {i % perRow > 0 && (
@@ -178,25 +201,23 @@ function Stamps({ count, total, gifts, hasNewStamp }: StampsProps) {
                 className={`absolute top-1/2 right-1/2 h-0.5 w-full -translate-y-1/2 ${isDone ? "bg-[#f5efe8]" : "bg-[#453c37]"}`}
               />
             )}
-            <span
-              className={`relative z-10 flex aspect-square items-center justify-center rounded-full text-[13px] font-semibold ${
-                perRow === 5 ? "w-9" : "w-7 text-xs"
-              } ${hasNewStamp && i === count - 1 ? "animate-pop" : ""} ${
-                isDone
-                  ? "bg-[#f5efe8] text-[#1f1a17]"
-                  : isNext
-                    ? "border-2 border-[#f5efe8] bg-[#2a2320] text-white"
-                    : "border border-[#453c37] bg-[#2a2320] text-stone-400"
-              }`}
-            >
-              {isGift ? (
+            {gift ? (
+              <button
+                type="button"
+                aria-label={`Reward at visit ${gift.visits}: ${gift.text}`}
+                onClick={(e) => {
+                  e.stopPropagation(); // a card row must not open or close as well
+                  onPick(gift);
+                }}
+                className={`${circle} cursor-pointer transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95`}
+              >
                 <Icon name="gift" className="h-1/2 w-1/2" />
-              ) : isDone ? (
-                <Icon name="check" className="h-1/2 w-1/2" />
-              ) : (
-                i + 1
-              )}
-            </span>
+              </button>
+            ) : (
+              <span aria-hidden="true" className={circle}>
+                {isDone ? <Icon name="check" className="h-1/2 w-1/2" /> : i + 1}
+              </span>
+            )}
           </span>
         );
       })}

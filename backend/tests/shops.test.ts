@@ -14,6 +14,9 @@ afterAll(async () => {
   await rm(env.uploadDir, { recursive: true, force: true });
 });
 
+// The start of a JPEG file is enough: the server checks the first bytes only.
+const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
@@ -100,18 +103,45 @@ test.each([
   expect(Object.keys(res.body.error.fields)).toEqual([field]);
 });
 
-test('logo upload: real images only, owner only, then usable on the shop', async () => {
+test('logo upload: JPEG only, owner only, then usable on the shop', async () => {
   const client = await ownerClient(app, '9811111111');
   const upload = (data: Buffer, as = client) =>
-    as.post('/api/uploads').set('Content-Type', 'image/png').send(data);
+    as.post('/api/uploads').set('Content-Type', 'image/jpeg').send(data);
 
-  const { url } = (await upload(png).expect(201)).body;
+  const { url } = (await upload(jpg).expect(201)).body;
+  expect(url).toMatch(/\.jpg$/);
   const image = await request(app).get(url).expect(200);
-  expect(image.headers['content-type']).toBe('image/png');
+  expect(image.headers['content-type']).toBe('image/jpeg');
   expect(image.headers['x-content-type-options']).toBe('nosniff');
   await client.post('/api/shops').send({ ...shopInput, logoUrl: url }).expect(201);
 
+  await upload(png).expect(400); // the app turns every picture into a JPEG first
   await upload(Buffer.from('<svg onload="alert(1)"/>')).expect(400);
   await upload(Buffer.alloc(3 * 1024 * 1024)).expect(413);
-  await request(app).post('/api/uploads').set('Content-Type', 'image/png').send(png).expect(401);
+  await request(app).post('/api/uploads').set('Content-Type', 'image/jpeg').send(jpg).expect(401);
+});
+
+test('reward pictures: saved on the shop; a replaced one is deleted unless still used', async () => {
+  const client = await ownerClient(app, '9811111111');
+  const upload = async (as = client) =>
+    (await as.post('/api/uploads').set('Content-Type', 'image/jpeg').send(jpg).expect(201)).body.url as string;
+  const [free, tea, newFree] = [await upload(), await upload(), await upload()];
+
+  const { body } = await client
+    .post('/api/shops')
+    .send({ ...shopInput, visitsRequired: 10, rewardImageUrl: free, extraRewards: [{ visits: 5, text: 'Tea', imageUrl: tea }] })
+    .expect(201);
+  expect(body.shop).toMatchObject({ rewardImageUrl: free, extraRewards: [{ visits: 5, text: 'Tea', imageUrl: tea }] });
+  const shopUrl = `/api/shops/${body.shop.id}`;
+
+  // Another shop shows the same gift picture: it must stay when the first shop drops it.
+  const other = await ownerClient(app, '9822222222');
+  await other.post('/api/shops').send({ ...shopInput, visitsRequired: 10, extraRewards: [{ visits: 3, text: 'Tea', imageUrl: tea }] }).expect(201);
+
+  await client.patch(shopUrl).send({ rewardImageUrl: newFree, extraRewards: [{ visits: 5, text: 'Tea', imageUrl: null }] }).expect(200);
+  await request(app).get(free).expect(404);
+  await request(app).get(tea).expect(200);
+  await request(app).get(newFree).expect(200);
+
+  await client.patch(shopUrl).send({ rewardImageUrl: 'https://evil.example/x.jpg' }).expect(400);
 });
