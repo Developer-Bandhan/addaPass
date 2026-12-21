@@ -41,6 +41,12 @@ const params = ({ id, shopId, audienceDays, customerId }: Audience) => ({
   notificationId: id ?? null,
 });
 
+/** The members in the group, as a FROM ... WHERE for `m` (memberships), with its values. */
+export const membersSql = (audience: Audience) => ({
+  sql: members(audience),
+  replacements: params(audience),
+});
+
 /** `members` are in the group. `reachable` are those with notifications on. */
 export async function countAudience(
   audience: Audience,

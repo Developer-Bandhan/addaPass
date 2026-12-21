@@ -3,17 +3,18 @@
 import { useState, type ReactNode } from "react";
 import { ShopLogo } from "@/components/shop-logo";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { setShopNotifications, type Card, type PublicShop } from "@/lib/customer-api";
+import { setShopNotifications, type Card, type InboxOffer, type PublicShop } from "@/lib/customer-api";
 import { showError, showSuccess } from "@/lib/notify";
 import { cardStatus, rewardSteps, type RewardStep } from "@/lib/rewards";
 import { formatDate } from "@/lib/time";
 import { RewardDialog } from "./reward-dialog";
+import { ShopOffers } from "./shop-offers";
 
 /**
  * A card made like a paper ticket. Only white on dark, so that the one orange thing is the note
  * on a card with a free item.
  */
-export function StampCard({ card, hasNewStamp, footer }: CardDetailsProps) {
+export function StampCard({ card, hasNewStamp, footer, offers }: CardDetailsProps) {
   const { shop, count } = card;
   return (
     <article className="overflow-hidden rounded-3xl bg-gradient-to-b from-[#2d2521] to-[#1a1512] text-white shadow-[0_18px_34px_-18px_rgba(28,25,23,0.7)]">
@@ -35,7 +36,7 @@ export function StampCard({ card, hasNewStamp, footer }: CardDetailsProps) {
           <span className="text-stone-400"> / {shop.visitsRequired}</span>
         </p>
       </div>
-      <CardDetails card={card} hasNewStamp={hasNewStamp} footer={footer} />
+      <CardDetails card={card} hasNewStamp={hasNewStamp} footer={footer} offers={offers} />
     </article>
   );
 }
@@ -86,10 +87,12 @@ interface CardDetailsProps {
   hasNewStamp?: boolean;
   /** Shown under the tear line instead of the shop's links. `null`: nothing under the stamps. */
   footer?: ReactNode;
+  /** The shop's offers of the last 30 days. Only on My cards. */
+  offers?: InboxOffer[];
 }
 
 /** The part of a card under the shop name. Made for a dark background. */
-export function CardDetails({ card, hasNewStamp = false, footer }: CardDetailsProps) {
+export function CardDetails({ card, hasNewStamp = false, footer, offers = [] }: CardDetailsProps) {
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
   // The gift circle the customer tapped, shown in a dialog.
@@ -136,6 +139,8 @@ export function CardDetails({ card, hasNewStamp = false, footer }: CardDetailsPr
             </p>
           </div>
         )}
+
+        <ShopOffers offers={offers} />
       </div>
       {footer === undefined ? (
         <ShopLinks shop={shop} />

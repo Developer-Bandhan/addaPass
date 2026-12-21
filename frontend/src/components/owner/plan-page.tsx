@@ -16,6 +16,7 @@ import {
 } from "@/lib/billing-api";
 import { formatMonths, formatRupees } from "@/lib/money";
 import { showError, showSuccess } from "@/lib/notify";
+import { pauseAppLock } from "@/lib/app-lock";
 import { payWithRazorpay } from "@/lib/razorpay";
 import { formatFullDate } from "@/lib/time";
 import Link from "next/link";
@@ -58,6 +59,7 @@ export function PlanPage() {
       if (!window) finish(plan);
       else if (window === "razorpay" && checkout) {
         let proof = null;
+        const resumeLock = pauseAppLock(); // paying opens the UPI app
         try {
           proof = await payWithRazorpay(checkout, {
             description: `${formatMonths(payment.months)} plan`,
@@ -66,6 +68,7 @@ export function PlanPage() {
         } catch (err) {
           showError(err);
         }
+        resumeLock();
         // Also without a proof: the server asks Razorpay, a UPI payment may have gone through.
         await complete(payment, proof, true);
       } else setOpenPayment(payment);

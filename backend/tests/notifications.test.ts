@@ -426,3 +426,66 @@ describe('opens and visits', () => {
     expect(await lastLink()).toBeNull();
   });
 });
+
+describe('offers stay in the app', () => {
+  const inbox = async (c: Awaited<ReturnType<typeof customer>>) =>
+    (await c.get('/api/notifications/offers').expect(200)).body.offers;
+
+  test('a sent offer is in the list until opened, also with notifications off', async () => {
+    const on = await customer();
+    const off = await customer();
+    await off.post('/api/push/off').expect(200);
+    await send({ imageUrl: null }).expect(202);
+
+    for (const c of [on, off]) {
+      expect(await inbox(c)).toEqual([
+        expect.objectContaining({ shopId: shop.id, title: 'Today only', body: '20% off', isNew: true }),
+      ]);
+    }
+    const [item] = await inbox(on);
+    await on.post(`/api/notifications/${item.id}/open`).expect(200);
+    expect((await inbox(on))[0].isNew).toBe(false);
+    expect((await inbox(off))[0].isNew).toBe(true);
+  });
+
+  test('only for the group it was sent to, not a muted shop, not alerts or "We miss you"', async () => {
+    const recent = await customer({ lastVisitAt: daysAgo(1) });
+    const away = await customer({ lastVisitAt: daysAgo(40) });
+    const muted = await customer();
+    await muted.mute(false).expect(200);
+    const stranger = await customer({}, null);
+
+    await send({ audience: 'inactive', days: 15 }).expect(202);
+    expect(await inbox(away)).toHaveLength(1);
+    expect(await inbox(recent)).toEqual([]);
+    expect(await inbox(muted)).toEqual([]);
+    expect(await inbox(stranger)).toEqual([]);
+
+    // Muting later hides it, turning the shop on again shows it again.
+    await away.mute(false).expect(200);
+    expect(await inbox(away)).toEqual([]);
+    await away.mute(true).expect(200);
+    expect(await inbox(away)).toHaveLength(1);
+
+    // Automatic messages are for the phone only.
+    await Notification.create({ shopId: shop.id, audience: 'member', customerId: recent.id, title: 'a', body: 'b', isAutomatic: true });
+    await Notification.create({ shopId: shop.id, audience: 'comeback', audienceDays: 30, title: 'We miss you', body: 'b', isAutomatic: true });
+    expect(await inbox(recent)).toEqual([]);
+  });
+
+  test('older than 30 days is gone; a new member does not get older offers', async () => {
+    const c = await customer();
+    await send().expect(202);
+    await Notification.update({ createdAt: daysAgo(31) }, { where: {} });
+    expect(await inbox(c)).toEqual([]);
+
+    const late = await customer();
+    await Notification.update({ createdAt: daysAgo(1) }, { where: {} });
+    expect(await inbox(c)).toHaveLength(1);
+    expect(await inbox(late)).toEqual([]);
+  });
+
+  test('needs a login', async () => {
+    await request(app).get('/api/notifications/offers').expect(401);
+  });
+});

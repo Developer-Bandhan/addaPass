@@ -9,6 +9,7 @@ import {
   getPushStatus,
   getQuota,
   listHistory,
+  listOffers,
   open,
   saveAlerts,
   saveComeback,
@@ -26,6 +27,7 @@ pushRoutes.post('/off', turnOff);
 
 /** /api/notifications: opened by a customer */
 export const customerNotificationRoutes = Router();
+customerNotificationRoutes.get('/offers', requireCustomer, listOffers);
 customerNotificationRoutes.post('/:notificationId/open', requireCustomer, open);
 
 /** /api/shops/:shopId/notifications: for the owner */

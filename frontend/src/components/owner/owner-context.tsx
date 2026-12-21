@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { ApiError, APP_LOCKED_EVENT, errorMessage } from "@/lib/api";
-import { getLockStatus } from "@/lib/app-lock";
+import { getLockStatus, lockOnLeave } from "@/lib/app-lock";
 import { getMe, getShops, type Owner, type Shop } from "@/lib/owner-api";
 import { LockScreen } from "./lock-screen";
 import { ShopForm } from "./shop-form";
@@ -32,19 +32,30 @@ export function OwnerGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
+  // A request failed while locked: after the unlock the page loads its data again.
+  const missedRequest = useRef(false);
+  const [pageKey, setPageKey] = useState(0);
 
   // Any request refused by the app lock shows the lock screen.
   useEffect(() => {
-    const lock = () => setIsLocked(true);
+    const lock = () => {
+      missedRequest.current = true;
+      setIsLocked(true);
+    };
     window.addEventListener(APP_LOCKED_EVENT, lock);
     return () => window.removeEventListener(APP_LOCKED_EVENT, lock);
   }, []);
 
-  // Coming back to the app after a while, or leaving it open: check the lock without a click.
+  // Like a bank app: leaving the app locks it at once, so opening it again asks for the
+  // fingerprint or face. Left open without use, the server locks it after 5 minutes.
   useEffect(() => {
     if (!owner) return;
     const check = () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState === "hidden") {
+        // Also hides the shop in the phone's app switcher.
+        if (lockOnLeave()) setIsLocked(true);
+        return;
+      }
       getLockStatus().then((s) => {
         if (s.isLocked) setIsLocked(true);
         if (!s.isOn) clearInterval(timer); // no lock on this phone: checking when the app comes back is enough
@@ -52,6 +63,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
     };
     document.addEventListener("visibilitychange", check);
     const timer = setInterval(check, 60_000);
+    check(); // learns whether the lock is on here
     return () => {
       document.removeEventListener("visibilitychange", check);
       clearInterval(timer);
@@ -81,16 +93,14 @@ export function OwnerGate({ children }: { children: ReactNode }) {
     };
   }, [router, attempt]);
 
-  if (isLocked) {
-    return (
-      <LockScreen
-        onUnlocked={() => {
-          setIsLocked(false);
-          if (!owner) setAttempt(attempt + 1); // locked before the first load finished
-        }}
-      />
-    );
+  function unlocked() {
+    setIsLocked(false);
+    if (!owner) setAttempt(attempt + 1); // locked before the first load finished
+    else if (missedRequest.current) setPageKey(pageKey + 1);
+    missedRequest.current = false;
   }
+
+  if (isLocked && !shop) return <LockScreen onUnlocked={unlocked} />;
 
   if (error) {
     return (
@@ -133,5 +143,13 @@ export function OwnerGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return <OwnerContext value={{ owner, shop, setShop }}>{children}</OwnerContext>;
+  // The page stays under the lock screen, so the owner comes back to the same place.
+  return (
+    <OwnerContext value={{ owner, shop, setShop }}>
+      <div key={pageKey} inert={isLocked}>
+        {children}
+      </div>
+      {isLocked && <LockScreen onUnlocked={unlocked} />}
+    </OwnerContext>
+  );
 }

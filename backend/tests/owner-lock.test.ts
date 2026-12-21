@@ -4,7 +4,7 @@ import { createApp } from '../src/app';
 import { sequelize } from '../src/database';
 import { OwnerPasskey } from '../src/modules/owners/owner-passkey.model';
 import { OwnerSession } from '../src/modules/owners/owner-session.model';
-import { clearDatabase, ownerClient } from './helpers';
+import { clearDatabase, ownerClient, shopInput } from './helpers';
 
 // A real fingerprint needs a phone. The browser's answer is checked by the WebAuthn library;
 // here it says yes or no, and the tests check what the app does with that.
@@ -158,4 +158,14 @@ test('setup needs a good answer and the browser origin; not logged in gets 401',
 
   await request(app).get('/api/owners/lock').expect(401);
   await request(app).post('/api/owners/lock/unlock').send(answer()).expect(401);
+});
+
+test('the counter QR on the same phone keeps working while the owner app is locked', async () => {
+  const client = await lockedOnClient();
+  const { body } = await client.post('/api/shops').send(shopInput).expect(201);
+  await client.post(`/api/shops/${body.shop.id}/counter-devices`).send({ name: 'Counter phone' }).expect(201);
+
+  await client.post('/api/owners/lock/lock-now').expect(200);
+  await client.get('/api/owners/me').expect(423);
+  await client.get('/api/counter/qr').expect(200);
 });

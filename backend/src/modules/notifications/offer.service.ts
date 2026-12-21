@@ -4,6 +4,7 @@ import { AppError } from '../../utils/app-error';
 import { requirePlan } from '../billing/subscription.service';
 import { Shop } from '../shops/shop.model';
 import { countAudience, type Audience } from './audience.service';
+import { saveRecipients } from './inbox.service';
 import { Notification } from './notification.model';
 import { OfferSettings } from './offer-settings.model';
 import { wakeSender } from './sender.service';
@@ -133,7 +134,11 @@ export async function createOffer(shop: Shop, input: OfferInput): Promise<OfferQ
       !before.unlimited && (before.usedMonth >= before.perMonth || before.usedToday >= before.perDay);
     if (isExtra) await locked.decrement('extraOffers', { by: 1, transaction });
     const { title, body, imageUrl } = input;
-    await Notification.create({ ...audience, title, body, imageUrl, isExtra }, { transaction });
+    const offer = await Notification.create(
+      { ...audience, title, body, imageUrl, isExtra },
+      { transaction },
+    );
+    await saveRecipients(offer.id, audience, transaction);
     await locked.reload({ transaction });
     return getQuota(locked, transaction);
   });

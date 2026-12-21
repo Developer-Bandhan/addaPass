@@ -3,11 +3,9 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { APP_LOCKED_EVENT } from "@/lib/api";
 import {
   canUseAppLock,
   getLockStatus,
-  lockAppNow,
   turnOffAppLock,
   turnOnAppLock,
   type LockStatus,
@@ -38,11 +36,8 @@ export function AppLockSetting() {
   async function run(action: () => Promise<LockStatus>, done: string) {
     setBusy(true);
     try {
-      const next = await action();
-      setStatus(next);
-      // Lock now: the lock screen comes at once.
-      if (next.isLocked) window.dispatchEvent(new Event(APP_LOCKED_EVENT));
-      else showSuccess(done);
+      setStatus(await action());
+      showSuccess(done);
     } catch (err) {
       showError(err);
     }
@@ -69,7 +64,7 @@ export function AppLockSetting() {
           </div>
           <p className="mt-1 text-xs leading-relaxed text-stone-600">
             {canUse
-              ? "Open this app with your fingerprint or Face ID, like a bank app. Only on this phone. It locks again after 5 minutes without use."
+              ? "Like a bank app: each time you open this app, it asks for your fingerprint or Face ID. Only on this phone."
               : "This phone or browser cannot check a fingerprint or face. Try on your phone, from the home screen app or Chrome / Safari."}
           </p>
         </div>
@@ -87,18 +82,14 @@ export function AppLockSetting() {
       )}
 
       {isOn && (
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button variant="secondary" disabled={busy} onClick={() => run(lockAppNow, "")}>
-            Lock now
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => run(turnOffAppLock, "App lock is off for this phone.")}
-          >
-            Turn off
-          </Button>
-        </div>
+        <Button
+          variant="secondary"
+          busy={busy}
+          className="mt-4 w-full"
+          onClick={() => run(turnOffAppLock, "App lock is off for this phone.")}
+        >
+          Turn off app lock
+        </Button>
       )}
     </section>
   );

@@ -32,7 +32,38 @@ function phoneError(err: unknown): unknown {
 
 const post = () => ({ method: "POST" });
 
-export const getLockStatus = () => api<LockStatus>("/owners/lock");
+// Whether the lock is on for this login, as last heard from the server.
+let isOnHere = false;
+const remember = (status: LockStatus) => {
+  isOnHere = status.isOn;
+  return status;
+};
+
+// While paying, the UPI app opens over this one: leaving then must not lock.
+let pauses = 0;
+
+/** Stops locking on leave until the returned function is called. */
+export function pauseAppLock(): () => void {
+  pauses += 1;
+  let isDone = false;
+  return () => {
+    if (!isDone) pauses -= 1;
+    isDone = true;
+  };
+}
+
+/**
+ * Called when the owner leaves the app (home button, other app, app switcher). Locks it at once,
+ * like a bank app. Returns true when it locked.
+ */
+export function lockOnLeave(): boolean {
+  if (!isOnHere || pauses > 0) return false;
+  // keepalive: the request still goes out while the phone puts the app away.
+  fetch("/api/owners/lock/lock-now", { method: "POST", keepalive: true }).catch(() => {});
+  return true;
+}
+
+export const getLockStatus = () => api<LockStatus>("/owners/lock").then(remember);
 
 export async function turnOnAppLock(): Promise<LockStatus> {
   try {
@@ -41,7 +72,7 @@ export async function turnOnAppLock(): Promise<LockStatus> {
       post(),
     );
     const response = await startRegistration({ optionsJSON });
-    return await api<LockStatus>("/owners/lock/setup", { method: "POST", body: { response } });
+    return remember(await api<LockStatus>("/owners/lock/setup", { method: "POST", body: { response } }));
   } catch (err) {
     throw phoneError(err);
   }
@@ -54,12 +85,11 @@ export async function unlockApp(): Promise<LockStatus> {
       post(),
     );
     const response = await startAuthentication({ optionsJSON });
-    return await api<LockStatus>("/owners/lock/unlock", { method: "POST", body: { response } });
+    return remember(await api<LockStatus>("/owners/lock/unlock", { method: "POST", body: { response } }));
   } catch (err) {
     throw phoneError(err);
   }
 }
 
-export const lockAppNow = () => api<LockStatus>("/owners/lock/lock-now", post());
-
-export const turnOffAppLock = () => api<LockStatus>("/owners/lock", { method: "DELETE" });
+export const turnOffAppLock = () =>
+  api<LockStatus>("/owners/lock", { method: "DELETE" }).then(remember);

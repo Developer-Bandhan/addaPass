@@ -138,6 +138,17 @@ export interface Offer {
   createdAt: string;
 }
 
+/** An offer the customer got in the last 30 days, also if the phone notification was removed. */
+export interface InboxOffer extends Offer {
+  id: string;
+  shopId: string;
+  /** Not opened yet */
+  isNew: boolean;
+}
+
+export const getOffers = () =>
+  api<{ offers: InboxOffer[] }>("/notifications/offers").then((r) => r.offers);
+
 /** Shows an offer, and tells the shop that it was opened. */
 export const openOffer = (notificationId: string) =>
   api<{ offer: Offer; card: Card }>(`/notifications/${notificationId}/open`, post());

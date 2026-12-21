@@ -9,7 +9,9 @@ import {
   customerLogout,
   getActiveRedemptions,
   getCards,
+  getOffers,
   type Card,
+  type InboxOffer,
   type Redemption,
 } from "@/lib/customer-api";
 import { showError } from "@/lib/notify";
@@ -23,11 +25,12 @@ type State =
   | { view: "loading" }
   | { view: "login" }
   | { view: "error"; message: string }
-  | { view: "cards"; name: string; cards: Card[]; active: Redemption[] };
+  | { view: "cards"; name: string; cards: Card[]; active: Redemption[]; offers: InboxOffer[] };
 
 const loadState = (): Promise<State> =>
-  Promise.all([getCards(), getActiveRedemptions()]).then(
-    ([{ customer, cards }, active]) => ({ view: "cards", name: customer.name, cards, active }),
+  // Offers are extra: the cards still show when they fail to load.
+  Promise.all([getCards(), getActiveRedemptions(), getOffers().catch(() => [])]).then(
+    ([{ customer, cards }, active, offers]) => ({ view: "cards", name: customer.name, cards, active, offers }),
     (err) =>
       err instanceof ApiError && err.status === 401
         ? { view: "login" }
@@ -103,7 +106,7 @@ export function MyCards() {
           </Link>
         ))}
 
-        {state.cards.length === 0 ? <NoCards /> : <CardList cards={state.cards} />}
+        {state.cards.length === 0 ? <NoCards /> : <CardList cards={state.cards} offers={state.offers} />}
 
         <FeedbackBox from="customer" />
       </div>

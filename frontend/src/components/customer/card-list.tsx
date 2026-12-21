@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ShopLogo } from "@/components/shop-logo";
 import { Icon } from "@/components/ui/icon";
 import { Reveal } from "@/components/ui/motion";
-import type { Card } from "@/lib/customer-api";
+import type { Card, InboxOffer } from "@/lib/customer-api";
 import { cardStatus } from "@/lib/rewards";
 import { CardDetails, lastVisitText, StampCard } from "./stamp-card";
 
@@ -14,14 +14,16 @@ const MAX_FULL_CARDS = 2;
 const MIN_CARDS_FOR_SEARCH = 6;
 
 /** All cards of a customer. The server sends the last visited shop first. */
-export function CardList({ cards }: { cards: Card[] }) {
+export function CardList({ cards, offers = [] }: { cards: Card[]; offers?: InboxOffer[] }) {
+  const offersOf = (shopId: string) => offers.filter((o) => o.shopId === shopId);
+
   const [search, setSearch] = useState("");
 
   if (cards.length <= MAX_FULL_CARDS) {
     return (
       <div className="stagger space-y-4">
         {readyFirst(cards).map((card) => (
-          <StampCard key={card.shop.id} card={card} />
+          <StampCard key={card.shop.id} card={card} offers={offersOf(card.shop.id)} />
         ))}
       </div>
     );
@@ -50,7 +52,7 @@ export function CardList({ cards }: { cards: Card[] }) {
         </div>
       )}
       {found.map((card) => (
-        <CardRow key={card.shop.id} card={card} />
+        <CardRow key={card.shop.id} card={card} offers={offersOf(card.shop.id)} />
       ))}
       {found.length === 0 && (
         <p className="py-6 text-center text-stone-600">No shop found with this name.</p>
@@ -72,7 +74,8 @@ const MORPH = "duration-400 ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:tran
 const COLOUR = "duration-150 ease-linear motion-reduce:transition-none";
 
 /** One short row. A tap makes the row itself grow into the full card, and back. */
-function CardRow({ card }: { card: Card }) {
+function CardRow({ card, offers }: { card: Card; offers: InboxOffer[] }) {
+  const hasNewOffer = offers.some((o) => o.isNew);
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
   const [isOpen, setIsOpen] = useState(false);
@@ -114,6 +117,12 @@ function CardRow({ card }: { card: Card }) {
         <span className="min-w-0 flex-1">
           <span className={`line-clamp-2 text-[15px] leading-tight font-semibold break-words transition-colors ${colour} ${isOpen ? "text-white" : "text-stone-900"}`}>
             {shop.name}
+            {hasNewOffer && (
+              <span
+                aria-label="New offer"
+                className="ml-1.5 inline-block h-2 w-2 -translate-y-px rounded-full bg-brand align-middle"
+              />
+            )}
           </span>
           <span className="mt-0.5 grid text-[13px] leading-snug">
             <span aria-hidden={isOpen} className={`truncate text-stone-600 ${swap(!isOpen)}`}>
@@ -154,7 +163,7 @@ function CardRow({ card }: { card: Card }) {
 
       <Reveal isOpen={isOpen}>
         <div className="text-white">
-          <CardDetails card={card} />
+          <CardDetails card={card} offers={offers} />
         </div>
       </Reveal>
     </article>
