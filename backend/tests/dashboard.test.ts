@@ -152,7 +152,8 @@ describe('manual count change', () => {
 });
 
 describe('export', () => {
-  test('CSV: UTF-8 for Excel, Indian time, no formulas', async () => {
+  // The CSV download is off for now (dashboard.routes.ts). Turn this test on with it.
+  test.skip('CSV: UTF-8 for Excel, Indian time, no formulas', async () => {
     await customer('9000000001', '=HYPERLINK("http://evil")', {
       currentCount: 3,
       totalVisits: 8,

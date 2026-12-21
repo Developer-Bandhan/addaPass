@@ -39,7 +39,7 @@ const scan = (client: Client, at = shop, age = 0) =>
 const join = (client: Client, extra: object = {}) =>
   client
     .post('/api/customers/join')
-    .send({ shopId: shop.id, source: 'scan', name: 'Rahul', phone, ...extra });
+    .send({ shopId: shop.id, source: 'scan', name: 'Rahul', phone, code: '1234', ...extra });
 
 const login = (client: Client, number = phone) =>
   client.post('/api/customers/login').send({ phone: number, code: '1234' });
@@ -111,7 +111,7 @@ describe('new customer', () => {
       request(app)
         .post('/api/customers/join')
         .set('Cookie', cookie)
-        .send({ shopId: shop.id, source: 'scan', name: 'A', phone: number });
+        .send({ shopId: shop.id, source: 'scan', name: 'A', phone: number, code: '1234' });
     const results = await Promise.all(['9000000001', '9000000002'].map(joinWith));
     expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
     expect([await Customer.count(), await Visit.count()]).toEqual([1, 1]);
@@ -189,16 +189,51 @@ describe('returning visit', () => {
   });
 });
 
+describe('joining needs OTP', () => {
+  test('a wrong or missing OTP makes no account and counts nothing', async () => {
+    const client = browser();
+    await scan(client).expect(200);
+    expect((await join(client, { code: '0000' }).expect(400)).body.error.code).toBe('WRONG_OTP');
+    expect((await join(client, { code: undefined }).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
+    expect([await Customer.count(), await Visit.count()]).toEqual([0, 0]);
+    await client.get('/api/cards').expect(401);
+  });
+
+  test('a session made before OTP was needed ends at the first OTP join of that number', async () => {
+    const old = await newMember();
+    await CustomerDevice.update({ isVerified: false }, { where: {} });
+    await ageLastVisit(60);
+
+    const client = browser();
+    await scan(client).expect(200);
+    await join(client).expect(201);
+    await old.get('/api/cards').expect(401);
+    await client.get('/api/cards').expect(200);
+    expect(await CustomerDevice.count()).toBe(1);
+  });
+});
+
 describe('existing number on a new browser', () => {
-  test('needs OTP, then keeps the old count and adds this visit', async () => {
+  test('joins with OTP, keeps the old name and count and adds this visit', async () => {
     await newMember();
     await setCount(3);
     await ageLastVisit(60);
 
     const client = browser();
     await scan(client).expect(200);
-    const res = await join(client).expect(409);
-    expect(res.body.error.code).toBe('PHONE_EXISTS');
+    const res = await join(client, { name: 'Someone else' }).expect(201);
+    expect(res.body).toMatchObject({ status: 'counted', card: { count: 4 } });
+    expect((await Customer.findOne({ rejectOnEmpty: true })).name).toBe('Rahul');
+    expect([await Customer.count(), await CustomerDevice.count()]).toEqual([1, 2]);
+  });
+
+  test('can also log in with OTP first, then join in one tap', async () => {
+    await newMember();
+    await setCount(3);
+    await ageLastVisit(60);
+
+    const client = browser();
+    await scan(client).expect(200);
     await client.get('/api/cards').expect(401);
 
     await client
@@ -219,7 +254,8 @@ describe('existing number on a new browser', () => {
     const clients = [browser(), browser(), browser()];
     for (const client of clients) await scan(client);
     const results = await Promise.all(clients.map((client) => join(client)));
-    expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409]);
+    expect(results.map((r) => r.status)).toEqual([201, 201, 201]);
+    // One account, and the visit gap lets only one of the three scans count.
     expect([await Customer.count(), await Visit.count()]).toEqual([1, 1]);
   });
 

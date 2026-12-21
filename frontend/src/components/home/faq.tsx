@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/icon";
 const QUESTIONS: { q: string; a: string }[] = [
   {
     q: "How do my customers join?",
-    a: "They scan the QR with their phone camera and it opens in the browser. They type their name and number once, and that's it. They can also add AddaPass to their home screen to open their cards quickly.",
+    a: "They scan the QR with their phone camera and it opens in the browser. The first time, they type their name and number, and the OTP we send to check it. After that, one scan is enough. They can also add AddaPass to their home screen to open their cards quickly.",
   },
   {
     q: "Do customers pay anything?",
@@ -31,7 +31,8 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: "Who owns my customer list?",
-    a: "You do. You see only your own shop's customers, you can download the list as a CSV file any time, and customer data is never sold.",
+    // With the CSV download on again, say so here: "you can download the list as a CSV file any time".
+    a: "You do. You see only your own shop's customers, and customer data is never sold.",
   },
   {
     q: "What if my plan ends?",

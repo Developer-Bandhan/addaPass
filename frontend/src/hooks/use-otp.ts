@@ -14,10 +14,12 @@ interface Options {
   onVerified: () => Promise<void>;
   /** Seconds until the OTP can be sent again, when one was sent just before. */
   startSeconds?: number;
+  /** Checks the code. Leave out to log in with it. */
+  submitCode?: (code: string) => Promise<void>;
 }
 
 /** Sends an OTP to a customer's number and checks it. */
-export function useOtp({ phone, onVerified, startSeconds = 0 }: Options) {
+export function useOtp({ phone, onVerified, startSeconds = 0, submitCode }: Options) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
@@ -68,7 +70,7 @@ export function useOtp({ phone, onVerified, startSeconds = 0 }: Options) {
         return;
       }
       await run(async () => {
-        await customerLogin(phone, code);
+        await (submitCode ? submitCode(code) : customerLogin(phone, code));
         hideMessage();
         await onVerified();
       });

@@ -11,6 +11,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Sent on window when the owner app is locked (fingerprint / Face ID lock). */
+export const APP_LOCKED_EVENT = "addapass:app-locked";
+
 /** Calls the backend. The body is sent as JSON, or as it is when it is a file. */
 export async function api<T>(
   path: string,
@@ -34,6 +37,8 @@ export async function api<T>(
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
+    // The owner app lock closed the app: OwnerGate shows the lock screen.
+    if (res.status === 423) window.dispatchEvent(new Event(APP_LOCKED_EVENT));
     throw new ApiError(
       res.status,
       data?.error?.code ?? "SERVER_ERROR",

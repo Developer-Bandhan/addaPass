@@ -16,6 +16,8 @@ export class CustomerDevice extends Model<
   declare sessionTokenHash: string;
   declare userAgent: CreationOptional<string | null>;
   declare lastSeenAt: CreationOptional<Date | null>;
+  /** Made after a correct OTP. False only for sessions from before OTP was needed to join. */
+  declare isVerified: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
 }
 
@@ -26,6 +28,7 @@ CustomerDevice.init(
     sessionTokenHash: { type: DataTypes.STRING, allowNull: false },
     userAgent: DataTypes.STRING,
     lastSeenAt: DataTypes.DATE,
+    isVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     createdAt: DataTypes.DATE,
   },
   { sequelize, tableName: 'customer_devices', updatedAt: false },

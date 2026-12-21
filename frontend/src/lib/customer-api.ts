@@ -68,11 +68,16 @@ export function scanQr(shopId: string, token: string): Promise<VisitResult | Joi
   return result;
 }
 
-export const joinAsNew = (input: {
+/**
+ * Joins a shop after the OTP sent to `phone`. A new number gets an account with `name`; a
+ * registered one is logged in and keeps its name and cards.
+ */
+export const joinWithOtp = (input: {
   shopId: string;
   source: JoinSource;
   name: string;
   phone: string;
+  code: string;
 }) => api<VisitResult>("/customers/join", post(input));
 
 /** Joins with the account that is already logged in. */

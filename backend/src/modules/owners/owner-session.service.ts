@@ -3,7 +3,15 @@ import { createToken, hashToken } from '../../utils/tokens';
 import { OwnerSession } from './owner-session.model';
 import { Owner } from './owner.model';
 
+/**
+ * An owner stays logged in while using the app: each use moves the end to 30 days later
+ * (user decision, 2026-12-21). A phone not used for 30 days, like a lost one, is logged out.
+ */
 export const SESSION_DAYS = 30;
+const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+
+/** Renew at most once an hour, not on every request. */
+const RENEW_AFTER_MS = 60 * 60 * 1000;
 
 /** Starts a session and returns the token for the cookie. */
 export async function createSession(ownerId: string): Promise<string> {
@@ -14,16 +22,28 @@ export async function createSession(ownerId: string): Promise<string> {
   await OwnerSession.create({
     ownerId,
     tokenHash: hashToken(token),
-    expiresAt: new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000),
+    expiresAt: new Date(now.getTime() + SESSION_MS),
   });
   return token;
 }
 
-export async function findOwnerBySession(token: string): Promise<Owner | null> {
+/**
+ * The owner of a session that has not ended. `isRenewed` is true when its end just moved to 30
+ * days from now, so the cookie should be sent again with the new end.
+ */
+export async function findOwnerBySession(
+  token: string,
+): Promise<{ owner: Owner; session: OwnerSession; isRenewed: boolean } | null> {
+  const now = Date.now();
   const session = await OwnerSession.findOne({
-    where: { tokenHash: hashToken(token), expiresAt: { [Op.gt]: new Date() } },
+    where: { tokenHash: hashToken(token), expiresAt: { [Op.gt]: new Date(now) } },
   });
-  return session && Owner.findByPk(session.ownerId);
+  const owner = session && (await Owner.findByPk(session.ownerId));
+  if (!owner) return null;
+
+  const isRenewed = session.expiresAt.getTime() < now + SESSION_MS - RENEW_AFTER_MS;
+  if (isRenewed) await session.update({ expiresAt: new Date(now + SESSION_MS) });
+  return { owner, session, isRenewed };
 }
 
 export async function deleteSession(token: string): Promise<void> {

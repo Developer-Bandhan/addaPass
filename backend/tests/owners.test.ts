@@ -49,6 +49,22 @@ test('an expired session does not work', async () => {
   await client.get('/api/owners/me').expect(401);
 });
 
+test('using the app moves the end of the session to 30 days later', async () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const client = await ownerClient(app, phone);
+
+  // Just logged in: nothing to renew, no new cookie.
+  const fresh = await client.get('/api/owners/me').expect(200);
+  expect(fresh.headers['set-cookie']).toBeUndefined();
+
+  // 20 days later, 10 days are left: one use gives 30 days again, and a new cookie.
+  await OwnerSession.update({ expiresAt: new Date(Date.now() + 10 * DAY) }, { where: {} });
+  const used = await client.get('/api/owners/me').expect(200);
+  expect(used.headers['set-cookie']![0]).toMatch(/vc_owner=.*Max-Age=2592000/);
+  const { expiresAt } = await OwnerSession.findOne({ rejectOnEmpty: true });
+  expect(expiresAt.getTime()).toBeGreaterThan(Date.now() + 29.9 * DAY);
+});
+
 test('wrong OTP fails and gives no cookie or signup token', async () => {
   const res = await login('0000').expect(400);
   expect(res.body.error.code).toBe('WRONG_OTP');

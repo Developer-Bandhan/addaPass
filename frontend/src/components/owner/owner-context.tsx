@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { LoadFailed } from "@/components/ui/load-failed";
-import { ApiError, errorMessage } from "@/lib/api";
+import { ApiError, APP_LOCKED_EVENT, errorMessage } from "@/lib/api";
+import { getLockStatus } from "@/lib/app-lock";
 import { getMe, getShops, type Owner, type Shop } from "@/lib/owner-api";
+import { LockScreen } from "./lock-screen";
 import { ShopForm } from "./shop-form";
 
 interface OwnerData {
@@ -29,6 +31,32 @@ export function OwnerGate({ children }: { children: ReactNode }) {
   const [shop, setShop] = useState<Shop | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
+
+  // Any request refused by the app lock shows the lock screen.
+  useEffect(() => {
+    const lock = () => setIsLocked(true);
+    window.addEventListener(APP_LOCKED_EVENT, lock);
+    return () => window.removeEventListener(APP_LOCKED_EVENT, lock);
+  }, []);
+
+  // Coming back to the app after a while, or leaving it open: check the lock without a click.
+  useEffect(() => {
+    if (!owner) return;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      getLockStatus().then((s) => {
+        if (s.isLocked) setIsLocked(true);
+        if (!s.isOn) clearInterval(timer); // no lock on this phone: checking when the app comes back is enough
+      }, () => {});
+    };
+    document.addEventListener("visibilitychange", check);
+    const timer = setInterval(check, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      clearInterval(timer);
+    };
+  }, [owner]);
 
   useEffect(() => {
     let active = true;
@@ -40,6 +68,7 @@ export function OwnerGate({ children }: { children: ReactNode }) {
       },
       (err) => {
         if (!active) return;
+        if (err instanceof ApiError && err.status === 423) return; // the lock screen shows
         if (err instanceof ApiError && err.status === 401) {
           // The login page comes back here only for a scanned ticket and for paying.
           router.replace(`/owner/login?next=${encodeURIComponent(window.location.pathname)}`);
@@ -51,6 +80,17 @@ export function OwnerGate({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [router, attempt]);
+
+  if (isLocked) {
+    return (
+      <LockScreen
+        onUnlocked={() => {
+          setIsLocked(false);
+          if (!owner) setAttempt(attempt + 1); // locked before the first load finished
+        }}
+      />
+    );
+  }
 
   if (error) {
     return (

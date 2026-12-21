@@ -7,14 +7,14 @@ import { SmoothHeight } from "@/components/ui/motion";
 import { PhoneField } from "@/components/ui/phone-field";
 import { ApiError } from "@/lib/api";
 import {
-  joinAsNew,
   joinShop,
+  joinWithOtp,
   requestCustomerOtp,
   type JoinSource,
   type PublicShop,
   type VisitResult,
 } from "@/lib/customer-api";
-import { hideMessage, showError, showSuccess } from "@/lib/notify";
+import { showError, showSuccess } from "@/lib/notify";
 import { formatPhone, isPhone } from "@/lib/phone";
 import { LoyaltyCard } from "./loyalty-card";
 import { OtpForm } from "./otp-form";
@@ -81,8 +81,12 @@ function OneTapJoin({
   );
 }
 
-type Step = "details" | "exists" | "otp";
+type Step = "details" | "otp";
 
+/**
+ * Name and number, then the OTP sent to that number (user decision, 2026-12-21: every join
+ * needs one). A registered number keeps its name and cards.
+ */
 function JoinForm({ shop, source, onDone }: Omit<Props, "customerName">) {
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState("");
@@ -107,29 +111,12 @@ function JoinForm({ shop, source, onDone }: Omit<Props, "customerName">) {
 
     setBusy(true);
     try {
-      const result = await joinAsNew({ shopId: shop.id, source, name, phone });
-      hideMessage(); // an old error must not stay above the good news
-      onDone(result);
-      return;
-    } catch (err) {
-      if (err instanceof ApiError && err.code === "PHONE_EXISTS") {
-        setStep("exists");
-      } else {
-        showError(err);
-        if (err instanceof ApiError) setFields(err.fields);
-      }
-    }
-    setBusy(false);
-  }
-
-  async function sendOtp() {
-    setBusy(true);
-    try {
       await requestCustomerOtp(phone);
       setStep("otp");
       showSuccess(`OTP sent to +91 ${formatPhone(phone)}.`);
     } catch (err) {
       showError(err);
+      if (err instanceof ApiError) setFields(err.fields);
     }
     setBusy(false);
   }
@@ -141,25 +128,9 @@ function JoinForm({ shop, source, onDone }: Omit<Props, "customerName">) {
       <OtpForm
         phone={phone}
         onChangeNumber={changeNumber}
-        onVerified={async () => onDone(await joinShop(shop.id, source))}
+        submitCode={async (code) => onDone(await joinWithOtp({ shopId: shop.id, source, name, phone, code }))}
+        onVerified={async () => {}}
       />
-    );
-  }
-
-  if (step === "exists") {
-    return (
-      <div className="animate-fade space-y-4">
-        <p role="alert" className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
-          <strong className="block tabular-nums">+91 {formatPhone(phone)}</strong>
-          This number is already registered. Verify with OTP, or check your number.
-        </p>
-        <Button busy={busy} onClick={sendOtp} className="w-full">
-          Get OTP
-        </Button>
-        <Button variant="secondary" disabled={busy} onClick={changeNumber} className="w-full">
-          Change number
-        </Button>
-      </div>
     );
   }
 
@@ -167,7 +138,7 @@ function JoinForm({ shop, source, onDone }: Omit<Props, "customerName">) {
     <form onSubmit={submit} noValidate className="animate-fade space-y-4">
       <div>
         <h2 className="text-base font-bold tracking-tight text-stone-900">Get your free card</h2>
-        <p className="mt-0.5 text-[13px] text-stone-600">No app and no password needed.</p>
+        <p className="mt-0.5 text-[13px] text-stone-600">No password. We send an OTP to check your number.</p>
       </div>
       <TextField
         label="Your name"
@@ -188,7 +159,7 @@ function JoinForm({ shop, source, onDone }: Omit<Props, "customerName">) {
         <NumberNote phone={phone} />
       </div>
       <Button type="submit" busy={busy} className="w-full">
-        {source === "scan" ? "Join and count my visit" : "Join"}
+        Get OTP
       </Button>
     </form>
   );

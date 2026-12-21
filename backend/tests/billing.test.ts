@@ -208,7 +208,7 @@ describe('after the last day', () => {
     await scan(client).expect(200);
     await client
       .post('/api/customers/join')
-      .send({ shopId: shop.id, source: 'scan', name: 'Rahul', phone: '9000000001' })
+      .send({ shopId: shop.id, source: 'scan', name: 'Rahul', phone: '9000000001', code: '1234' })
       .expect(201);
     await Membership.update({ lastVisitAt: new Date(Date.now() - DAY) }, { where: {} });
     return client;
@@ -251,7 +251,7 @@ describe('after the last day', () => {
     await endPlan(6);
     await client
       .post('/api/customers/join')
-      .send({ shopId: shop.id, source: 'scan', name: 'Rahul', phone: '9000000001' })
+      .send({ shopId: shop.id, source: 'scan', name: 'Rahul', phone: '9000000001', code: '1234' })
       .expect(403);
     expect(await Membership.count()).toBe(0);
   });

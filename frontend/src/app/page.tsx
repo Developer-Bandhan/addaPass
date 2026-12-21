@@ -43,7 +43,7 @@ const FOR_OWNER = [
 
 const FOR_CUSTOMER = [
   "Nothing to pay, ever",
-  "Scan the QR, type name and number once",
+  "Scan the QR, then name, number and OTP once",
   "All their shop cards on one page",
   "A message when the free item is ready",
   "Works on Android and iPhone",
@@ -62,7 +62,7 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
   },
   {
     title: "Customers scan when they pay",
-    text: "The first time they type their name and number. After that, one scan counts the visit.",
+    text: "The first time they type their name and number, and the OTP we send. After that, one scan counts the visit.",
     screen: <ScanScreen />,
   },
   {
@@ -75,7 +75,8 @@ const STEPS: { title: string; text: string; screen: ReactNode }[] = [
 const SMALL_FEATURES: { icon: IconName; title: string; text: string }[] = [
   { icon: "chart", title: "Today's numbers", text: "Visits, new customers and free items given today." },
   { icon: "sheet", title: "Offer results", text: "How many got each offer, opened it and came back." },
-  { icon: "download", title: "Download as CSV", text: "Your full customer list, for Excel, any time." },
+  // Off for now, like the CSV download itself (user decision, 2026-12-21).
+  // { icon: "download", title: "Download as CSV", text: "Your full customer list, for Excel, any time." },
   { icon: "edit", title: "Fix a visit by hand", text: "Add or remove a stamp, with a reason." },
   { icon: "shop", title: "Wall poster", text: "Print a poster with your shop name, free item and three steps." },
   { icon: "people", title: "Staff can run it", text: "The counter phone works without the owner's login." },

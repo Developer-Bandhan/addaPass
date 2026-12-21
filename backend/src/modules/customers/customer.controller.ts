@@ -26,10 +26,12 @@ export const join: RequestHandler = async (req, res) => {
   await joinsPerIp.use(clientIp(req));
   await joinsPerPhone.use(input.phone);
 
-  const { deviceToken, ...result } = await customerService.joinAsNewCustomer({
+  const { deviceToken, ...result } = await customerService.joinWithOtp({
     shopId: input.shopId,
     name: input.name,
     phone: input.phone,
+    code: input.code,
+    ip: clientIp(req),
     source: joinSource(req, input.source),
     userAgent: userAgent(req),
   });

@@ -8,40 +8,40 @@ import { joinShop, type JoinSource, type VisitResult } from '../visits/visit.ser
 import { createDevice } from './customer-device.service';
 import { Customer } from './customer.model';
 
-const phoneExists = () =>
-  new AppError(
-    409,
-    'PHONE_EXISTS',
-    'This number is already registered. Verify with OTP, or check your number.',
-  );
-
 /**
- * Creates the account, device session, membership and first visit together, without OTP.
- * A number that is already registered must log in with OTP instead.
+ * Joins a shop from its QR or poster, always after a correct OTP (user decision, 2026-12-21:
+ * a number is only used by the person who owns it). A new number gets an account with `name`;
+ * a registered one is logged in and keeps its name and cards. Session, membership and first
+ * visit are made together.
  */
-export async function joinAsNewCustomer(input: {
+export async function joinWithOtp(input: {
   shopId: string;
   name: string;
   phone: string;
+  code: string;
+  ip: string;
   source: JoinSource;
   userAgent: string | null;
 }): Promise<VisitResult & { shop: Shop; deviceToken: string }> {
   const shop = await getShop(input.shopId);
-  if ((await Customer.count({ where: { phone: input.phone } })) > 0) throw phoneExists();
+  await verifyOtp(input.phone, input.code, input.ip);
 
-  try {
-    return await sequelize.transaction(async (transaction) => {
-      const customer = await Customer.create(
-        { phone: input.phone, name: input.name },
-        { transaction },
-      );
+  // All or nothing: a join that fails (an old scan, a paused shop) leaves no account behind.
+  const run = () =>
+    sequelize.transaction(async (transaction) => {
+      const customer =
+        (await Customer.findOne({ where: { phone: input.phone }, transaction })) ??
+        (await Customer.create({ phone: input.phone, name: input.name }, { transaction }));
       const deviceToken = await createDevice(customer.id, input.userAgent, transaction);
       const result = await joinShop(shop, customer.id, input.source, transaction);
       return { ...result, shop, deviceToken };
     });
+
+  try {
+    return await run();
   } catch (err) {
-    // Someone registered the same number between the check and the insert.
-    if (err instanceof UniqueConstraintError && 'phone' in err.fields) throw phoneExists();
+    // Another phone made this number's account at the same moment: now it is there to find.
+    if (err instanceof UniqueConstraintError) return run();
     throw err;
   }
 }

@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+// import { Icon } from "@/components/ui/icon"; // for the Export section, off for now
 import { LoadFailed } from "@/components/ui/load-failed";
 import { Reveal } from "@/components/ui/motion";
 import { errorMessage } from "@/lib/api";
 import {
-  exportUrl,
+  // exportUrl, // for the Export section, off for now
   getCustomers,
   type CustomerPage,
   type CustomerQuery,
@@ -148,6 +148,8 @@ export function CustomerList() {
         )}
       </div>
 
+      {/* CSV download is off for now (user decision, 2026-12-21), and the server route too
+          (backend dashboard.routes.ts). Remove this comment to show the Export section again.
       <section className="space-y-2.5 pt-2">
         <h2 className="px-0.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
           Export
@@ -168,7 +170,7 @@ export function CustomerList() {
           </div>
           <Icon name="download" className="h-4.5 w-4.5 shrink-0 text-stone-400" />
         </a>
-        {/* Hidden for now (owner decision). Remove this comment to show the button again.
+        Hidden for now (owner decision): the vCard button.
         <a
           href={exportUrl(shop.id, "vcf")}
           download
@@ -176,8 +178,8 @@ export function CustomerList() {
         >
           ...
         </a>
-        */}
       </section>
+      */}
     </div>
   );
 }
