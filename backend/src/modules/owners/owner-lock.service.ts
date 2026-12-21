@@ -11,6 +11,7 @@ import {
 import { QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
+import { getSettings } from '../settings/settings.service';
 import { OwnerPasskey } from './owner-passkey.model';
 import type { OwnerSession } from './owner-session.model';
 import type { Owner } from './owner.model';
@@ -18,9 +19,10 @@ import type { Owner } from './owner.model';
 /**
  * App lock (user decision, 2026-12-21): the owner can lock the app on a phone with its
  * fingerprint or Face ID, through passkeys (WebAuthn). Free, and works on iPhone and Android.
- * After an unlock the app stays open while it is used; 5 minutes without use locks it again.
+ * After an unlock the app stays open while it is used; N minutes without use lock it again
+ * (admin Settings, default 5). Leaving the app locks it at once (the app asks for that).
  */
-export const UNLOCK_MS = 5 * 60 * 1000;
+const unlockMs = async () => (await getSettings()).ownerLockMinutes * 60 * 1000;
 
 /** Move the end of the open time at most every 30 seconds, not on every request. */
 const EXTEND_AFTER_MS = 30 * 1000;
@@ -47,8 +49,9 @@ export async function checkAppLock(session: OwnerSession): Promise<void> {
   if (!isLockOn(session)) return;
   const now = Date.now();
   if (isLocked(session, now)) throw locked();
-  if (session.unlockedUntil!.getTime() < now + UNLOCK_MS - EXTEND_AFTER_MS) {
-    await session.update({ unlockedUntil: new Date(now + UNLOCK_MS) });
+  const open = await unlockMs();
+  if (session.unlockedUntil!.getTime() < now + open - EXTEND_AFTER_MS) {
+    await session.update({ unlockedUntil: new Date(now + open) });
   }
 }
 
@@ -117,7 +120,7 @@ export async function finishSetup(
       { transaction },
     );
     await session.update(
-      { lockPasskeyId: passkey.id, unlockedUntil: new Date(Date.now() + UNLOCK_MS) },
+      { lockPasskeyId: passkey.id, unlockedUntil: new Date(Date.now() + (await unlockMs())) },
       { transaction },
     );
   });
@@ -171,7 +174,7 @@ export async function unlock(
   if (!result?.verified) throw notChecked();
 
   await passkey.update({ counter: result.authenticationInfo.newCounter, lastUsedAt: new Date() });
-  await session.update({ unlockedUntil: new Date(Date.now() + UNLOCK_MS) });
+  await session.update({ unlockedUntil: new Date(Date.now() + (await unlockMs())) });
 }
 
 /** "Lock now": the next use asks for the fingerprint or face again. */

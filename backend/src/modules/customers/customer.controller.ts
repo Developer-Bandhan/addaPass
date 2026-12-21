@@ -41,8 +41,8 @@ export const join: RequestHandler = async (req, res) => {
 };
 
 export const requestOtp: RequestHandler = async (req, res) => {
-  const { phone } = requestOtpSchema.parse(req.body);
-  await sendOtp(phone, clientIp(req));
+  const { phone, shopId } = requestOtpSchema.parse(req.body);
+  await sendOtp(phone, clientIp(req), { purpose: 'customer', shopId: shopId ?? null });
   res.json({ ok: true });
 };
 

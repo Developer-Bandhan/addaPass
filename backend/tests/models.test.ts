@@ -13,8 +13,8 @@ beforeAll(clearDatabase);
 afterAll(() => sequelize.close());
 
 describe('models match the migrated tables', () => {
-  test('all 14 models are registered', () => {
-    expect(Object.keys(sequelize.models)).toHaveLength(14);
+  test('all 20 models are registered', () => {
+    expect(Object.keys(sequelize.models)).toHaveLength(20); // helpers.ts also loads the settings and billing models
   });
 
   test.each(Object.values(sequelize.models).map((m) => [m.name, m] as const))(

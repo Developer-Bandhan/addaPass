@@ -1,14 +1,15 @@
 import { Op } from 'sequelize';
 import { createToken, hashToken } from '../../utils/tokens';
+import { getSettings } from '../settings/settings.service';
 import { OwnerSession } from './owner-session.model';
 import { Owner } from './owner.model';
 
 /**
- * An owner stays logged in while using the app: each use moves the end to 30 days later
- * (user decision, 2026-12-21). A phone not used for 30 days, like a lost one, is logged out.
+ * An owner stays logged in while using the app: each use moves the end to N days later
+ * (user decision, 2026-12-21; N is set in admin Settings, default 30). A phone not used for N
+ * days, like a lost one, is logged out.
  */
-export const SESSION_DAYS = 30;
-const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+const sessionMs = async () => (await getSettings()).ownerLoginDays * 24 * 60 * 60 * 1000;
 
 /** Renew at most once an hour, not on every request. */
 const RENEW_AFTER_MS = 60 * 60 * 1000;
@@ -22,7 +23,7 @@ export async function createSession(ownerId: string): Promise<string> {
   await OwnerSession.create({
     ownerId,
     tokenHash: hashToken(token),
-    expiresAt: new Date(now.getTime() + SESSION_MS),
+    expiresAt: new Date(now.getTime() + (await sessionMs())),
   });
   return token;
 }
@@ -41,8 +42,10 @@ export async function findOwnerBySession(
   const owner = session && (await Owner.findByPk(session.ownerId));
   if (!owner) return null;
 
-  const isRenewed = session.expiresAt.getTime() < now + SESSION_MS - RENEW_AFTER_MS;
-  if (isRenewed) await session.update({ expiresAt: new Date(now + SESSION_MS) });
+  // Also when the admin made logins shorter: the end then moves closer.
+  const end = now + (await sessionMs());
+  const isRenewed = Math.abs(session.expiresAt.getTime() - end) > RENEW_AFTER_MS;
+  if (isRenewed) await session.update({ expiresAt: new Date(end) });
   return { owner, session, isRenewed };
 }
 

@@ -1,5 +1,6 @@
 import type { Transaction } from 'sequelize';
 import { createToken, hashToken } from '../../utils/tokens';
+import { getSettings } from '../settings/settings.service';
 import { CustomerDevice } from './customer-device.model';
 import { Customer } from './customer.model';
 
@@ -30,12 +31,22 @@ export async function createDevice(
   return token;
 }
 
-/** `isStale` is true about once an hour, when the cookie should be renewed. */
+/**
+ * `isStale` is true about once an hour, when the cookie should be renewed. A device not used for
+ * the customer login days (admin Settings, default 365) is logged out.
+ */
 export async function findCustomerByDevice(
   token: string,
 ): Promise<{ customer: Customer; deviceId: string; isStale: boolean } | null> {
   const device = await CustomerDevice.findOne({ where: { sessionTokenHash: hashToken(token) } });
-  const customer = device && (await Customer.findByPk(device.customerId));
+  if (!device) return null;
+  const { customerLoginDays } = await getSettings();
+  const lastUse = device.lastSeenAt?.getTime() ?? device.createdAt.getTime();
+  if (Date.now() - lastUse > customerLoginDays * 24 * 60 * 60 * 1000) {
+    await device.destroy();
+    return null;
+  }
+  const customer = await Customer.findByPk(device.customerId);
   if (!customer) return null;
 
   const isStale = Date.now() - (device.lastSeenAt?.getTime() ?? 0) > SEEN_UPDATE_MS;

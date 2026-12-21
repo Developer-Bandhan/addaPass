@@ -1,3 +1,6 @@
 import { createSessionCookie } from '../../utils/session-cookie';
 
-export const customerCookie = createSessionCookie('vc_customer', 365);
+import { settingsNow } from '../settings/settings.service';
+
+/** As long as the login (admin Settings, customer login days). */
+export const customerCookie = createSessionCookie('vc_customer', () => settingsNow().customerLoginDays);

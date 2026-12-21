@@ -11,22 +11,39 @@ export interface Limiter {
   reset(key: string): Promise<void>;
 }
 
-/** Allows `points` uses per key in each `minutes` window. Counters are kept in PostgreSQL. */
-export function createLimiter(name: string, points: number, minutes: number): Limiter {
-  const limiter = new RateLimiterPostgres({
-    storeClient: sequelize,
-    storeType: 'sequelize',
-    tableName: 'rate_limits',
-    tableCreated: true,
-    keyPrefix: name,
-    points,
-    duration: minutes * 60,
-  });
+/**
+ * Allows `points` uses per key in each `minutes` window. Counters are kept in PostgreSQL.
+ * `points` may be read each time (a rule the admin changes); the counts are kept when it changes.
+ */
+export function createLimiter(
+  name: string,
+  points: number | (() => Promise<number>),
+  minutes: number,
+): Limiter {
+  // One limiter per number of points. They share the counts, which are stored under `name`.
+  const limiters = new Map<number, RateLimiterPostgres>();
+  async function limiter(): Promise<RateLimiterPostgres> {
+    const max = typeof points === 'number' ? points : await points();
+    let found = limiters.get(max);
+    if (!found) {
+      found = new RateLimiterPostgres({
+        storeClient: sequelize,
+        storeType: 'sequelize',
+        tableName: 'rate_limits',
+        tableCreated: true,
+        keyPrefix: name,
+        points: max,
+        duration: minutes * 60,
+      });
+      limiters.set(max, found);
+    }
+    return found;
+  }
 
   return {
     async use(key) {
       try {
-        await limiter.consume(key);
+        await (await limiter()).consume(key);
       } catch (err) {
         if (!(err instanceof RateLimiterRes)) throw err;
         const wait = Math.max(1, Math.ceil(err.msBeforeNext / 60_000));
@@ -38,10 +55,10 @@ export function createLimiter(name: string, points: number, minutes: number): Li
       }
     },
     async refund(key) {
-      await limiter.reward(key);
+      await (await limiter()).reward(key);
     },
     async reset(key) {
-      await limiter.delete(key);
+      await (await limiter()).delete(key);
     },
   };
 }

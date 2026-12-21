@@ -1,4 +1,5 @@
 import { createSessionCookie } from '../../utils/session-cookie';
-import { SESSION_DAYS } from './owner-session.service';
+import { settingsNow } from '../settings/settings.service';
 
-export const ownerCookie = createSessionCookie('vc_owner', SESSION_DAYS);
+/** As long as the session (admin Settings, owner login days). */
+export const ownerCookie = createSessionCookie('vc_owner', () => settingsNow().ownerLoginDays);

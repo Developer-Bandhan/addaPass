@@ -24,6 +24,7 @@ const PAGES: Page[] = [
   { segment: "payments", href: "/admin/payments", label: "Payments", icon: "rupee", badge: "paymentsDue" },
   { segment: "activity", href: "/admin/activity", label: "Activity", icon: "clock" },
   { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", badge: "feedback" },
+  { segment: "settings", href: "/admin/settings", label: "Settings", icon: "settings" },
 ];
 
 const BADGE_TITLE: Record<keyof AdminBadges, string> = {

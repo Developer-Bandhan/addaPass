@@ -273,3 +273,43 @@ export interface OtpMode {
 
 export const saveOtpMode = (useTestCode: boolean) =>
   api<OtpMode>("/admin/otp", { method: "PUT", body: { useTestCode } });
+
+/** Rules the admin sets on the Settings page. */
+export interface AppSettings {
+  otpWrongTries: number;
+  smsPerPhoneDay: number;
+  smsPerDay: number;
+  ownerLoginDays: number;
+  customerLoginDays: number;
+  ownerLockMinutes: number;
+  offerInboxDays: number;
+}
+
+export type SettingRanges = Record<keyof AppSettings, [number, number]>;
+
+export const saveAppSettings = (settings: AppSettings) =>
+  api<{ settings: AppSettings; ranges: SettingRanges }>("/admin/settings", { method: "PUT", body: settings });
+
+/** Login codes sent today and in 30 days, per shop. */
+export interface SmsNumbers {
+  today: number;
+  month: number;
+  limitPerDay: number;
+  rows: {
+    shopId: string | null;
+    shopName: string | null;
+    /** For codes of no shop: owner = new owners signing up, customer = logins on My cards. */
+    without: "owner" | "customer" | null;
+    todayOwner: number;
+    todayCustomer: number;
+    monthOwner: number;
+    monthCustomer: number;
+  }[];
+}
+
+/** Room on the server. `disk` is null when the system cannot tell. */
+export interface ServerInfo {
+  disk: { totalBytes: number; freeBytes: number } | null;
+  uploads: { bytes: number; files: number };
+  databaseBytes: number;
+}

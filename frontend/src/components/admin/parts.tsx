@@ -76,10 +76,10 @@ function StatLink({ href, children }: { href: string; children: string }) {
   );
 }
 
-/** Numbers in one box with thin lines between them. Looks best with 4 or 8 numbers. */
-export function StatGrid({ stats }: { stats: Stat[] }) {
+/** Numbers in one box with thin lines between them. Looks best with 4 or 8 numbers, or 2 with `isPair`. */
+export function StatGrid({ stats, isPair = false }: { stats: Stat[]; isPair?: boolean }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 md:grid-cols-4">
+    <dl className={`grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 ${isPair ? "" : "md:grid-cols-4"}`}>
       {stats.map(({ label, value, note, href }) => (
         <div key={label} className={`relative flex flex-col bg-white px-4 py-3.5 sm:px-5 ${href ? "transition-colors hover:bg-stone-50" : ""}`}>
           <dt className="flex items-center justify-between gap-1 text-[13px] text-stone-500">

@@ -13,11 +13,13 @@ interface Props {
   onVerified: () => Promise<void>;
   /** Checks the code. Leave out to log in with it. */
   submitCode?: (code: string) => Promise<void>;
+  /** The shop being joined, sent with a new OTP. */
+  shopId?: string;
 }
 
 /** Enter the OTP that was just sent to `phone`. */
-export function OtpForm({ phone, onChangeNumber, onVerified, submitCode }: Props) {
-  const otp = useOtp({ phone, onVerified, startSeconds: 30, submitCode });
+export function OtpForm({ phone, onChangeNumber, onVerified, submitCode, shopId }: Props) {
+  const otp = useOtp({ phone, onVerified, startSeconds: 30, submitCode, shopId });
 
   function submit(event: FormEvent) {
     event.preventDefault();

@@ -3,6 +3,7 @@ import { adminBillingRoutes } from '../billing/billing.routes';
 import { adminFeedbackRoutes } from '../feedback/feedback.routes';
 import { adminOfferRoutes } from '../notifications/notification.routes';
 import { adminOtpRoutes } from '../otp/otp.routes';
+import { adminSettingsRoutes } from '../settings/settings.routes';
 import {
   checkGate,
   getActivity,
@@ -10,6 +11,7 @@ import {
   getMe,
   getBadges,
   getOverview,
+  getServer,
   getShop,
   listCustomers,
   listShopCustomers,
@@ -24,7 +26,7 @@ import {
   requireGate,
 } from './admin.controller';
 
-/** /api/admin: only /billing, /offers, /feedback and the logouts change something. The rest only reads data. */
+/** /api/admin: only /billing, /offers, /feedback, /otp, /settings and the logouts change something. The rest only reads data. */
 export const adminRoutes = Router();
 
 adminRoutes.use(neverCache);
@@ -51,3 +53,5 @@ adminRoutes.use('/billing', adminBillingRoutes);
 adminRoutes.use('/offers', adminOfferRoutes);
 adminRoutes.use('/feedback', adminFeedbackRoutes);
 adminRoutes.use('/otp', adminOtpRoutes);
+adminRoutes.use('/settings', adminSettingsRoutes);
+adminRoutes.get('/server', getServer);

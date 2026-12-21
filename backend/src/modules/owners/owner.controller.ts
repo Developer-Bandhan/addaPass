@@ -12,7 +12,7 @@ const toOwnerDto = (owner: Owner) => ({ id: owner.id, name: owner.name, phone: o
 
 export const requestOtp: RequestHandler = async (req, res) => {
   const { phone } = requestOtpSchema.parse(req.body);
-  await sendOtp(phone, clientIp(req));
+  await sendOtp(phone, clientIp(req), { purpose: 'owner' });
   res.json({ ok: true });
 };
 

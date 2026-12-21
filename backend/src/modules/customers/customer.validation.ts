@@ -9,6 +9,7 @@ export const joinSchema = joinTargetSchema.extend({
   code: otpCodeSchema,
 });
 
-export const requestOtpSchema = z.object({ phone: phoneSchema });
+/** shopId: the shop being joined, only for the SMS numbers in the admin panel. */
+export const requestOtpSchema = z.object({ phone: phoneSchema, shopId: z.uuid().optional() });
 
 export const loginSchema = z.object({ phone: phoneSchema, code: otpCodeSchema });

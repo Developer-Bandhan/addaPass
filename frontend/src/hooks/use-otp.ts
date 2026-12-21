@@ -16,10 +16,12 @@ interface Options {
   startSeconds?: number;
   /** Checks the code. Leave out to log in with it. */
   submitCode?: (code: string) => Promise<void>;
+  /** The shop being joined, sent with a new OTP. */
+  shopId?: string;
 }
 
 /** Sends an OTP to a customer's number and checks it. */
-export function useOtp({ phone, onVerified, startSeconds = 0, submitCode }: Options) {
+export function useOtp({ phone, onVerified, startSeconds = 0, submitCode, shopId }: Options) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
@@ -58,7 +60,7 @@ export function useOtp({ phone, onVerified, startSeconds = 0, submitCode }: Opti
     },
     send: () =>
       run(async () => {
-        await requestCustomerOtp(phone);
+        await requestCustomerOtp(phone, shopId);
         setCode("");
         setSecondsLeft(RESEND_SECONDS);
         showSuccess(`OTP sent to +91 ${formatPhone(phone)}.`);

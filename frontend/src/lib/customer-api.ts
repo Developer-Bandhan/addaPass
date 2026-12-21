@@ -84,7 +84,9 @@ export const joinWithOtp = (input: {
 export const joinShop = (shopId: string, source: JoinSource) =>
   api<VisitResult>("/cards", post({ shopId, source }));
 
-export const requestCustomerOtp = (phone: string) => api("/customers/otp", post({ phone }));
+/** shopId: the shop being joined, so the admin sees which shop the SMS was for. */
+export const requestCustomerOtp = (phone: string, shopId?: string) =>
+  api("/customers/otp", post({ phone, shopId }));
 
 export const customerLogin = (phone: string, code: string) =>
   api("/customers/login", post({ phone, code }));

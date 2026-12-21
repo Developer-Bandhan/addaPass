@@ -111,7 +111,7 @@ function JoinForm({ shop, source, onDone }: Omit<Props, "customerName">) {
 
     setBusy(true);
     try {
-      await requestCustomerOtp(phone);
+      await requestCustomerOtp(phone, shop.id);
       setStep("otp");
       showSuccess(`OTP sent to +91 ${formatPhone(phone)}.`);
     } catch (err) {
@@ -127,6 +127,7 @@ function JoinForm({ shop, source, onDone }: Omit<Props, "customerName">) {
     return (
       <OtpForm
         phone={phone}
+        shopId={shop.id}
         onChangeNumber={changeNumber}
         submitCode={async (code) => onDone(await joinWithOtp({ shopId: shop.id, source, name, phone, code }))}
         onVerified={async () => {}}

@@ -14,7 +14,6 @@ beforeAll(async () => {
   vi.resetModules();
   vi.stubEnv('OTP_PROVIDER', 'otpflow');
   vi.stubEnv('OTPFLOW_API_KEY', 'otpf_test');
-  vi.stubEnv('OTP_DAILY_LIMIT', '3');
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (url.endsWith('/balance')) return new Response('{"balance":4.3}', { status: 200 });
     sms.push(JSON.parse(init.body as string));
@@ -59,7 +58,7 @@ test('it starts on the test code: no SMS, the fixed code works', async () => {
     canSendSms: true,
     canUseTestCode: true,
     smsBalance: 4.3,
-    smsPerDay: 3,
+    smsPerDay: 300,
   });
   expect(JSON.stringify(body)).not.toContain('1234');
   await sendOtp('9811111111').expect(200);
@@ -93,10 +92,18 @@ test('only the admin can change it', async () => {
   await admin.put('/api/admin/otp').send({ useTestCode: 'no' }).expect(400);
 });
 
-test('the whole app sends at most OTP_DAILY_LIMIT SMS a day', async () => {
+test("the whole app sends at most the admin's SMS a day", async () => {
   await useSms();
+  const { body: current } = await admin.get('/api/admin/settings').expect(200);
+  await admin.put('/api/admin/settings').send({ ...current.settings, smsPerDay: 3 }).expect(200);
   for (const phone of ['9811111111', '9822222222', '9833333333']) await sendOtp(phone).expect(200);
   const { body } = await sendOtp('9844444444').expect(503);
   expect(body.error.code).toBe('OTP_PAUSED');
   expect(sms).toHaveLength(3);
+
+  // The admin sees them as real SMS, for new owners (no shop yet); a code that was not sent is not counted.
+  const numbers = (await admin.get('/api/admin/otp/sms').expect(200)).body;
+  expect(numbers).toMatchObject({ today: 3, month: 3, limitPerDay: 3 });
+  expect(numbers.rows).toEqual([expect.objectContaining({ shopId: null, without: 'owner', todayOwner: 3, monthOwner: 3 })]);
+  expect((await admin.get('/api/admin/otp/sms?kind=test').expect(200)).body.today).toBe(0);
 });

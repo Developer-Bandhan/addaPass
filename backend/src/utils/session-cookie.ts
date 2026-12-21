@@ -8,7 +8,7 @@ export interface SessionCookie {
 }
 
 /** A login cookie that page scripts cannot read. */
-export function createSessionCookie(name: string, days: number): SessionCookie {
+export function createSessionCookie(name: string, days: number | (() => number)): SessionCookie {
   const options: CookieOptions = {
     httpOnly: true,
     secure: env.isProduction,
@@ -17,7 +17,8 @@ export function createSessionCookie(name: string, days: number): SessionCookie {
   };
   return {
     set(res, token) {
-      res.cookie(name, token, { ...options, maxAge: days * 24 * 60 * 60 * 1000 });
+      const length = typeof days === 'number' ? days : days();
+      res.cookie(name, token, { ...options, maxAge: length * 24 * 60 * 60 * 1000 });
     },
     clear(res) {
       res.clearCookie(name, options);

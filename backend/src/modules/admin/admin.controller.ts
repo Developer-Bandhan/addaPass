@@ -14,6 +14,7 @@ import { adminCookie, gateCookie } from './admin-cookies';
 import * as customerService from './admin-customers.service';
 import * as shopService from './admin-shops.service';
 import * as statsService from './admin-stats.service';
+import { getServerInfo } from './server-info.service';
 import type { Admin } from './admin.model';
 import {
   activityQuerySchema,
@@ -111,6 +112,11 @@ export const logoutShopOwner: RequestHandler = async (req, res) => {
 export const getBadges: RequestHandler = async (_req, res) => {
   const [feedback, paymentsDue] = await Promise.all([countNewFeedback(), countDueShops()]);
   res.json({ feedback, paymentsDue });
+};
+
+/** Disk, uploads and database size, for the Settings page. */
+export const getServer: RequestHandler = async (_req, res) => {
+  res.json(await getServerInfo());
 };
 
 export const getOverview: RequestHandler = async (_req, res) => {

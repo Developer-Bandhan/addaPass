@@ -1,13 +1,13 @@
 import { QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../../database';
+import { getSettings } from '../settings/settings.service';
 import { membersSql, type Audience } from './audience.service';
 
 /**
  * Offers stay in the app (user request, 2026-12-21): a customer who swiped the phone notification
  * away can still see the offer on the shop's card. Only the owner's offers, not automatic alerts
- * or "We miss you", and only for 30 days.
+ * or "We miss you", and only for N days (admin Settings, default 30).
  */
-export const INBOX_DAYS = 30;
 
 export interface InboxOffer {
   id: string;
@@ -38,7 +38,7 @@ export async function saveRecipients(
 }
 
 /** The customer's offers of the last 30 days, newest first. A shop muted now is left out. */
-export const listInbox = (customerId: string): Promise<InboxOffer[]> =>
+export const listInbox = async (customerId: string): Promise<InboxOffer[]> =>
   sequelize.query<InboxOffer>(
     `SELECT n.id, n.shop_id AS "shopId", n.title, n.body, n.image_url AS "imageUrl",
             n.created_at AS "createdAt",
@@ -51,5 +51,8 @@ export const listInbox = (customerId: string): Promise<InboxOffer[]> =>
        AND n.created_at > now() - make_interval(days => :days)
      ORDER BY n.created_at DESC
      LIMIT 200`,
-    { replacements: { customerId, days: INBOX_DAYS }, type: QueryTypes.SELECT },
+    {
+      replacements: { customerId, days: (await getSettings()).offerInboxDays },
+      type: QueryTypes.SELECT,
+    },
   );

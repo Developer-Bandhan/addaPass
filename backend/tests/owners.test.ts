@@ -77,11 +77,11 @@ test.each(['12345', '123', 'abcd', ''])('OTP %j is not 4 digits', async (code) =
   expect(res.body.error.fields.code).toBeDefined();
 });
 
-test('five wrong tries block the number, even with the correct OTP', async () => {
+test('three wrong tries block the number, even with the correct OTP', async () => {
   // Sent together, to check that parallel guesses do not get extra tries.
   const tries = await Promise.all(Array.from({ length: 8 }, () => login('0000')));
   const statuses = tries.map((r) => r.status).sort();
-  expect(statuses).toEqual([400, 400, 400, 400, 400, 429, 429, 429]);
+  expect(statuses).toEqual([400, 400, 400, 429, 429, 429, 429, 429]);
   await login('1234').expect(429);
   await login('1234', '9822222222').expect(200);
 });

@@ -22,8 +22,6 @@ const schema = z
     OTP_PROVIDER: z.enum(['static', 'otpflow']).default('static'),
     STATIC_OTP: z.string().regex(/^\d{4}$/, 'Must be 4 digits'),
     OTPFLOW_API_KEY: optional(z.string().startsWith('otpf_', 'Starts with otpf_')),
-    // Most SMS codes sent in one day by the whole app, so a flood cannot empty the SMS wallet.
-    OTP_DAILY_LIMIT: z.coerce.number().int().min(1).default(300),
     ALLOW_STATIC_OTP: z.enum(['true', 'false']).default('false'),
     AUTH_SECRET: z.string().min(32, 'Must be at least 32 characters'),
     UPLOAD_DIR: z.string().min(1).default('uploads'),
@@ -96,7 +94,6 @@ export const env = {
     /** In production the fixed code works only with ALLOW_STATIC_OTP=true. */
     testCodeAllowed: values.NODE_ENV !== 'production' || values.ALLOW_STATIC_OTP === 'true',
     otpflowApiKey: values.OTPFLOW_API_KEY ?? '',
-    dailyLimit: values.OTP_DAILY_LIMIT,
   },
   authSecret: values.AUTH_SECRET,
   uploadDir: path.resolve(__dirname, '..', '..', values.UPLOAD_DIR),

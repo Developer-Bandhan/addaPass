@@ -2,7 +2,9 @@ import { afterAll, beforeEach, describe, expect, test } from 'vitest';
 import { sequelize } from '../src/database';
 import { OtpCode } from '../src/modules/otp/otp.model';
 import { createOtpFlowSender } from '../src/modules/otp/otpflow.sender';
-import { createSmsOtpProvider, OTP_WRONG_TRIES } from '../src/modules/otp/sms-otp.provider';
+import { createSmsOtpProvider } from '../src/modules/otp/sms-otp.provider';
+
+const OTP_WRONG_TRIES = 3; // the default in admin Settings
 import { clearDatabase } from './helpers';
 
 // No real SMS: the sender and the OTP Flow API are fakes here.
