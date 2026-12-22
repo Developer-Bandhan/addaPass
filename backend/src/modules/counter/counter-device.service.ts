@@ -61,7 +61,8 @@ export async function getCounterShop(token: string | null): Promise<Shop> {
   const device =
     token && (await CounterDevice.findOne({ where: { tokenHash: hashToken(token), revokedAt: null } }));
   const shop = device && (await Shop.findByPk(device.shopId));
-  if (!shop) {
+  // A shop the admin turned off shows no QR.
+  if (!shop || shop.turnedOffAt) {
     throw new AppError(401, 'COUNTER_OFF', 'Counter mode is off on this device.');
   }
   await device.update({ lastSeenAt: new Date() });

@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { getShop } from '../shops/shop.service';
+import { getAnyShop as getShop } from '../shops/shop.service';
 import { shopIdSchema } from '../shops/shop.validation';
 import * as billing from './admin-billing.service';
 import {

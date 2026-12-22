@@ -26,7 +26,9 @@ export async function api<T>(
     res = await fetch(`/api${path}`, {
       method,
       headers:
-        body === undefined ? undefined : { "Content-Type": isFile ? body.type : "application/json" },
+        body === undefined
+          ? undefined
+          : { "Content-Type": isFile ? body.type : "application/json" },
       body: body === undefined || isFile ? body : JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
@@ -39,6 +41,13 @@ export async function api<T>(
   if (!res.ok) {
     // The owner app lock closed the app: OwnerGate shows the lock screen.
     if (res.status === 423) window.dispatchEvent(new Event(APP_LOCKED_EVENT));
+    // The admin turned the shop off while the app was open: a new load shows the "turned off" page.
+    if (
+      data?.error?.code === "SHOP_TURNED_OFF" &&
+      window.location.pathname.startsWith("/owner")
+    ) {
+      window.location.reload();
+    }
     throw new ApiError(
       res.status,
       data?.error?.code ?? "SERVER_ERROR",
@@ -51,4 +60,6 @@ export async function api<T>(
 
 /** The message to show for any caught error. */
 export const errorMessage = (err: unknown): string =>
-  err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
+  err instanceof ApiError
+    ? err.message
+    : "Something went wrong. Please try again.";

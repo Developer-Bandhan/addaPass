@@ -57,6 +57,10 @@ export class Shop extends Model<
   /** The owner's reward alert settings. Null: the ready-made ones. See reward-alerts.service.ts. */
   declare rewardAlerts: CreationOptional<Partial<RewardAlerts> | null>;
   declare qrSecret: string;
+  /** Set when the admin turned the shop off: owner app, counter, scans and alerts stop. null: on. */
+  declare turnedOffAt: CreationOptional<Date | null>;
+  /** Why, for the admin only. */
+  declare turnedOffReason: CreationOptional<string | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -81,6 +85,8 @@ Shop.init(
     offersPerDay: DataTypes.INTEGER,
     extraOffers: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     offersStopped: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    turnedOffAt: DataTypes.DATE,
+    turnedOffReason: DataTypes.STRING,
     offersUnlimited: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     comebackDays: DataTypes.INTEGER,
     comebackTitle: DataTypes.STRING,

@@ -20,6 +20,8 @@ import {
   logout,
   logoutOtherDevices,
   logoutShopOwner,
+  turnOffShop,
+  turnOnShop,
   neverCache,
   openGate,
   requireAdmin,
@@ -46,6 +48,8 @@ adminRoutes.get('/shops', listShops);
 adminRoutes.get('/shops/:shopId', getShop);
 adminRoutes.get('/shops/:shopId/customers', listShopCustomers);
 adminRoutes.post('/shops/:shopId/logout-owner', logoutShopOwner);
+adminRoutes.post('/shops/:shopId/turn-off', turnOffShop);
+adminRoutes.post('/shops/:shopId/turn-on', turnOnShop);
 adminRoutes.get('/customers', listCustomers);
 adminRoutes.get('/customers/:customerId', getCustomer);
 adminRoutes.get('/activity', getActivity);

@@ -50,7 +50,8 @@ export async function redeem(
 
 const withDetails = {
   include: [
-    { model: Shop, as: 'shop', required: true },
+    // A ticket of a shop the admin turned off looks like it does not exist.
+    { model: Shop, as: 'shop', required: true, where: { turnedOffAt: null } },
     { model: Customer, as: 'customer', required: true },
   ],
 };

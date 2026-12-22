@@ -13,7 +13,8 @@ export type Card = Membership & { shop: Shop };
 export async function listCards(customerId: string): Promise<Card[]> {
   const cards = await Membership.findAll({
     where: { customerId },
-    include: [{ model: Shop, as: 'shop', required: true }],
+    // A shop the admin turned off is not shown.
+    include: [{ model: Shop, as: 'shop', required: true, where: { turnedOffAt: null } }],
     order: [[sequelize.literal('COALESCE("last_visit_at", "joined_at")'), 'DESC']],
   });
   return cards as Card[];

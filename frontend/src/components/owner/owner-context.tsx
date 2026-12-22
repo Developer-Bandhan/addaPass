@@ -1,12 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { ApiError, APP_LOCKED_EVENT, errorMessage } from "@/lib/api";
 import { getLockStatus, lockOnLeave } from "@/lib/app-lock";
 import { getMe, getShops, type Owner, type Shop } from "@/lib/owner-api";
 import { LockScreen } from "./lock-screen";
+import { TurnedOff } from "./turned-off";
 import { ShopForm } from "./shop-form";
 
 interface OwnerData {
@@ -56,10 +64,13 @@ export function OwnerGate({ children }: { children: ReactNode }) {
         if (lockOnLeave()) setIsLocked(true);
         return;
       }
-      getLockStatus().then((s) => {
-        if (s.isLocked) setIsLocked(true);
-        if (!s.isOn) clearInterval(timer); // no lock on this phone: checking when the app comes back is enough
-      }, () => {});
+      getLockStatus().then(
+        (s) => {
+          if (s.isLocked) setIsLocked(true);
+          if (!s.isOn) clearInterval(timer); // no lock on this phone: checking when the app comes back is enough
+        },
+        () => {},
+      );
     };
     document.addEventListener("visibilitychange", check);
     const timer = setInterval(check, 60_000);
@@ -83,9 +94,10 @@ export function OwnerGate({ children }: { children: ReactNode }) {
         if (err instanceof ApiError && err.status === 423) return; // the lock screen shows
         if (err instanceof ApiError && err.status === 401) {
           // The login page comes back here only for a scanned ticket and for paying.
-          router.replace(`/owner/login?next=${encodeURIComponent(window.location.pathname)}`);
-        }
-        else setError(errorMessage(err));
+          router.replace(
+            `/owner/login?next=${encodeURIComponent(window.location.pathname)}`,
+          );
+        } else setError(errorMessage(err));
       },
     );
     return () => {
@@ -95,7 +107,8 @@ export function OwnerGate({ children }: { children: ReactNode }) {
 
   function unlocked() {
     setIsLocked(false);
-    if (!owner) setAttempt(attempt + 1); // locked before the first load finished
+    if (!owner)
+      setAttempt(attempt + 1); // locked before the first load finished
     else if (missedRequest.current) setPageKey(pageKey + 1);
     missedRequest.current = false;
   }
@@ -137,11 +150,16 @@ export function OwnerGate({ children }: { children: ReactNode }) {
         <h1 className="text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl">
           Set up your shop
         </h1>
-        <p className="mt-1.5 mb-6 text-sm text-stone-500">You can change all of this later.</p>
+        <p className="mt-1.5 mb-6 text-sm text-stone-500">
+          You can change all of this later.
+        </p>
         <ShopForm defaultPhone={owner.phone} onSaved={setShop} />
       </>
     );
   }
+
+  // The admin turned the shop off: nothing else of the app can be used (the server refuses it too).
+  if (shop.isTurnedOff) return <TurnedOff shop={shop} />;
 
   // The page stays under the lock screen, so the owner comes back to the same place.
   return (

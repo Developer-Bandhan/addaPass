@@ -37,3 +37,8 @@ export const activityQuerySchema = z.object({
   type: z.enum(ACTIVITY_TYPES).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
+
+/** Why the admin turns a shop off. Only the admin sees it, in the shop page and in Activity. */
+export const turnOffSchema = z.object({
+  reason: z.string().trim().min(1, 'Enter a reason.').max(200, 'Please make this shorter.'),
+});

@@ -67,7 +67,8 @@ export async function countDue(shop: Shop, days: number): Promise<number> {
 export async function queueComebacks(): Promise<number> {
   const shops = await sequelize.query<{ id: string }>(
     `SELECT s.id FROM shops s
-     WHERE s.comeback_days IS NOT NULL AND NOT s.offers_stopped AND ${PLAN_STATUS_SQL} <> 'stopped'`,
+     WHERE s.comeback_days IS NOT NULL AND NOT s.offers_stopped AND s.turned_off_at IS NULL
+       AND ${PLAN_STATUS_SQL} <> 'stopped'`,
     { type: QueryTypes.SELECT },
   );
   let queued = 0;

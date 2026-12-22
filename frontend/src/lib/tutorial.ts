@@ -4,10 +4,10 @@
  * - a video file put in frontend/public, like "/home/tutorial.mp4" (keep it small: the server is small)
  * Leave it empty and the page shows "Video coming soon".
  */
-export const TUTORIAL_VIDEO = "";
+export const TUTORIAL_VIDEO = "/home/tutorial.mp4";
 
 /** A picture shown before the file plays, put in frontend/public. Not needed for YouTube. */
-export const TUTORIAL_POSTER = "";
+export const TUTORIAL_POSTER = "/home/tutorial-poster.jpg";
 
 export type Tutorial =
   | { kind: "youtube"; id: string }

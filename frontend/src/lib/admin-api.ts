@@ -8,18 +8,31 @@ type LoginResult =
   | { status: "code_needed"; setup: { secret: string; url: string } | null };
 
 export const adminLogin = (password: string, code: string | null) =>
-  api<LoginResult>("/admin/login", { method: "POST", body: { password, code } });
+  api<LoginResult>("/admin/login", {
+    method: "POST",
+    body: { password, code },
+  });
 
 export const adminLogout = () => api("/admin/logout", { method: "POST" });
 
-export const getAdminMe = () => api<{ ok: true; otherDevices: number }>("/admin/me");
+export const getAdminMe = () =>
+  api<{ ok: true; otherDevices: number }>("/admin/me");
 
 export const adminLogoutOthers = () =>
   api<{ count: number }>("/admin/logout-others", { method: "POST" });
 
+/** Turns a shop off: the owner app, counter, scans, cards and alerts stop. Nothing is deleted. */
+export const turnShopOff = (shopId: string, reason: string) =>
+  api(`/admin/shops/${shopId}/turn-off`, { method: "POST", body: { reason } });
+
+export const turnShopOn = (shopId: string) =>
+  api(`/admin/shops/${shopId}/turn-on`, { method: "POST" });
+
 /** Ends the shop owner's login on every phone, for a lost phone. */
 export const logoutShopOwner = (shopId: string) =>
-  api<{ count: number }>(`/admin/shops/${shopId}/logout-owner`, { method: "POST" });
+  api<{ count: number }>(`/admin/shops/${shopId}/logout-owner`, {
+    method: "POST",
+  });
 
 interface Count {
   total: number;
@@ -50,6 +63,8 @@ export interface AdminShop {
   lastVisitAt: string | null;
   planStatus: PlanStatus;
   planEndsAt: string;
+  /** When the admin turned the shop off; null: on */
+  turnedOffAt: string | null;
 }
 
 export interface AdminShopDetails extends AdminShop {
@@ -68,6 +83,7 @@ export interface AdminShopDetails extends AdminShop {
   countChanges: number;
   /** Phones where the owner is logged in */
   ownerLogins: number;
+  turnedOffReason: string | null;
 }
 
 export interface ShopPage {
@@ -226,8 +242,11 @@ export interface AdminPaymentPage {
 }
 
 /** Changes something in prices, offers, rules or payments. */
-export const saveBilling = <T = unknown>(method: "POST" | "PUT" | "DELETE", path: string, body?: object) =>
-  api<T>(`/admin/billing${path}`, { method, body });
+export const saveBilling = <T = unknown>(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  body?: object,
+) => api<T>(`/admin/billing${path}`, { method, body });
 
 /** Offers per 30 days and per day. */
 export interface OfferLimits {
@@ -248,7 +267,13 @@ export interface ShopOffers {
     nextAt: string | null;
   };
   /** perMonth and perDay: null means the limits for all shops. */
-  own: { perMonth: number | null; perDay: number | null; extra: number; stopped: boolean; unlimited: boolean };
+  own: {
+    perMonth: number | null;
+    perDay: number | null;
+    extra: number;
+    stopped: boolean;
+    unlimited: boolean;
+  };
   defaults: OfferLimits;
 }
 
@@ -256,7 +281,10 @@ export const saveOfferLimits = (path: string, body: object) =>
   api(`/admin/offers${path}`, { method: "PUT", body });
 
 /** The address of a list, without the empty parts of the query. */
-export const withQuery = (path: string, query: Record<string, string | number | undefined>) =>
+export const withQuery = (
+  path: string,
+  query: Record<string, string | number | undefined>,
+) =>
   `${path}?${new URLSearchParams(
     Object.entries(query).flatMap(([key, value]) =>
       value === undefined || value === "" ? [] : [[key, String(value)]],
@@ -292,7 +320,10 @@ export interface AppSettings {
 export type SettingRanges = Record<keyof AppSettings, [number, number]>;
 
 export const saveAppSettings = (settings: AppSettings) =>
-  api<{ settings: AppSettings; ranges: SettingRanges }>("/admin/settings", { method: "PUT", body: settings });
+  api<{ settings: AppSettings; ranges: SettingRanges }>("/admin/settings", {
+    method: "PUT",
+    body: settings,
+  });
 
 /** Login codes sent today and in 30 days, per shop. */
 export interface SmsNumbers {

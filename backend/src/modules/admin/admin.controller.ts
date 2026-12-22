@@ -23,6 +23,7 @@ import {
   gateSchema,
   loginSchema,
   shopQuerySchema,
+  turnOffSchema,
 } from './admin.validation';
 
 const admins = new WeakMap<Request, Admin>();
@@ -100,6 +101,21 @@ export const logoutOtherDevices: RequestHandler = async (req, res) => {
 };
 
 /** When an owner lost a phone: the owner is logged out everywhere and logs in again with OTP. */
+export const turnOffShop: RequestHandler = async (req, res) => {
+  const { shopId } = shopIdSchema.parse(req.params);
+  const { reason } = turnOffSchema.parse(req.body);
+  await shopService.setTurnedOff(shopId, reason);
+  await logAction(shopId, `Turned the shop off: ${reason}`);
+  res.json({ shop: await shopService.getShopDetails(shopId) });
+};
+
+export const turnOnShop: RequestHandler = async (req, res) => {
+  const { shopId } = shopIdSchema.parse(req.params);
+  await shopService.setTurnedOff(shopId, null);
+  await logAction(shopId, 'Turned the shop on again');
+  res.json({ shop: await shopService.getShopDetails(shopId) });
+};
+
 export const logoutShopOwner: RequestHandler = async (req, res) => {
   const { shopId } = shopIdSchema.parse(req.params);
   const shop = await shopService.getShopDetails(shopId);

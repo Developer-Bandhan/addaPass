@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { currentOwner } from '../../middleware/require-owner';
-import { getPlan } from '../billing/subscription.service';
+import { getPlan, getSettings } from '../billing/subscription.service';
 import type { Shop } from './shop.model';
 import * as shopService from './shop.service';
 import { createShopSchema, shopIdSchema, updateShopSchema } from './shop.validation';
@@ -18,6 +18,10 @@ const toShopDto = async (shop: Shop) => ({
   extraRewards: shop.extraRewards,
   visitGapMinutes: shop.visitGapMinutes,
   redeemMode: shop.redeemMode,
+  /** The admin turned the shop off: the owner app shows only that. */
+  isTurnedOff: shop.turnedOffAt !== null,
+  /** The admin's help number, shown on that page. Only for a shop that is off. */
+  helpPhone: shop.turnedOffAt ? (await getSettings()).supportPhone : null,
   plan: await getPlan(shop),
 });
 

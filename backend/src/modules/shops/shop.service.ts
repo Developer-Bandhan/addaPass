@@ -26,10 +26,18 @@ const createQrSecret = () => randomBytes(32).toString('hex');
 export const listShops = (ownerId: string): Promise<Shop[]> =>
   Shop.findAll({ where: { ownerId }, order: [['createdAt', 'ASC']] });
 
-/** Finds a shop only if it belongs to this owner. Other shops look like they do not exist. */
+/** The owner's answer for a shop the admin turned off. The owner app shows its own page for it. */
+export const turnedOffError = () =>
+  new AppError(403, 'SHOP_TURNED_OFF', 'AddaPass turned this shop off. Please contact AddaPass.');
+
+/**
+ * Finds a shop only if it belongs to this owner. Other shops look like they do not exist.
+ * A shop the admin turned off cannot be used.
+ */
 export async function getOwnedShop(ownerId: string, shopId: string): Promise<Shop> {
   const shop = await Shop.findOne({ where: { id: shopId, ownerId } });
   if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+  if (shop.turnedOffAt) throw turnedOffError();
   return shop;
 }
 
@@ -82,8 +90,15 @@ export async function replaceQrSecret(ownerId: string, shopId: string): Promise<
   await shop.update({ qrSecret: createQrSecret() });
 }
 
-/** Finds any shop, for customers. */
+/** Finds a shop for customers. A shop the admin turned off looks like it does not exist. */
 export async function getShop(shopId: string): Promise<Shop> {
+  const shop = await Shop.findByPk(shopId);
+  if (!shop || shop.turnedOffAt) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+  return shop;
+}
+
+/** Finds any shop, also one that is turned off. For the admin. */
+export async function getAnyShop(shopId: string): Promise<Shop> {
   const shop = await Shop.findByPk(shopId);
   if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
   return shop;

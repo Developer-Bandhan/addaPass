@@ -3,6 +3,7 @@ import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { containsPattern } from '../../utils/like';
 import { PLAN_STATUS_SQL, type PlanStatus } from '../billing/subscription.service';
+import { Shop } from '../shops/shop.model';
 import { REWARD_READY_SQL, type RewardStep } from '../visits/reward-steps';
 
 export interface ShopSummary {
@@ -19,6 +20,8 @@ export interface ShopSummary {
   lastVisitAt: Date | null;
   planStatus: PlanStatus;
   planEndsAt: Date;
+  /** When the admin turned the shop off; null: on */
+  turnedOffAt: Date | null;
 }
 
 export interface ShopDetails extends ShopSummary {
@@ -40,13 +43,14 @@ export interface ShopDetails extends ShopSummary {
   ownerId: string;
   /** Phones where the owner is logged in */
   ownerLogins: number;
+  turnedOffReason: string | null;
 }
 
 export const SHOPS_PER_PAGE = 20;
 /** Also written on the page: "No visit in 7 days". */
 const QUIET = "(v.last_visit_at IS NULL OR v.last_visit_at < now() - interval '7 days')";
 
-export const SHOP_FILTERS = ['all', 'active', 'quiet', 'trial', 'paid', 'due', 'stopped'] as const;
+export const SHOP_FILTERS = ['all', 'active', 'quiet', 'trial', 'paid', 'due', 'stopped', 'off'] as const;
 export const SHOP_SORTS = ['newest', 'members', 'visits', 'given', 'recent', 'name'] as const;
 
 const FILTER_SQL: Record<(typeof SHOP_FILTERS)[number], string> = {
@@ -57,6 +61,7 @@ const FILTER_SQL: Record<(typeof SHOP_FILTERS)[number], string> = {
   paid: `AND ${PLAN_STATUS_SQL} = 'active'`,
   due: `AND ${PLAN_STATUS_SQL} = 'due'`,
   stopped: `AND ${PLAN_STATUS_SQL} = 'stopped'`,
+  off: 'AND s.turned_off_at IS NOT NULL',
 };
 
 const ORDER_SQL: Record<(typeof SHOP_SORTS)[number], string> = {
@@ -93,7 +98,7 @@ const COLUMNS = `
   o.name AS "ownerName", o.phone AS "ownerPhone",
   COALESCE(m.member_count, 0) AS members, COALESCE(v.visit_count, 0) AS visits,
   COALESCE(r.given_count, 0) AS given, v.last_visit_at AS "lastVisitAt",
-  ${PLAN_STATUS_SQL} AS "planStatus", s.plan_ends_at AS "planEndsAt"`;
+  ${PLAN_STATUS_SQL} AS "planStatus", s.plan_ends_at AS "planEndsAt", s.turned_off_at AS "turnedOffAt"`;
 
 export interface ShopQuery {
   search: string;
@@ -138,7 +143,7 @@ export async function getShopDetails(shopId: string): Promise<ShopDetails> {
             (SELECT count(*)::int FROM counter_devices d
              WHERE d.shop_id = s.id AND d.revoked_at IS NULL) AS "counterPhones",
             (SELECT count(*)::int FROM count_adjustments a WHERE a.shop_id = s.id) AS "countChanges",
-            o.id AS "ownerId",
+            o.id AS "ownerId", s.turned_off_reason AS "turnedOffReason",
             (SELECT count(*)::int FROM owner_sessions os
              WHERE os.owner_id = o.id AND os.expires_at > now()) AS "ownerLogins"
      ${FROM} WHERE s.id = :shopId`,
@@ -146,4 +151,20 @@ export async function getShopDetails(shopId: string): Promise<ShopDetails> {
   );
   if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
   return shop;
+}
+
+/**
+ * Turns a shop off or on again (user request, 2026-12-22: a shop that should not be on AddaPass).
+ * Nothing is deleted. While it is off, the owner app shows only that, the counter shows no QR,
+ * scans, joining, tickets and the customers' cards of this shop act as if it did not exist, and no
+ * alert or offer goes out.
+ */
+export async function setTurnedOff(shopId: string, reason: string | null): Promise<void> {
+  const [changed] = await Shop.update(
+    reason === null
+      ? { turnedOffAt: null, turnedOffReason: null }
+      : { turnedOffAt: new Date(), turnedOffReason: reason },
+    { where: { id: shopId } },
+  );
+  if (changed === 0) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
 }

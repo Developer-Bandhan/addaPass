@@ -24,10 +24,12 @@ const CONDITION: Record<Audience['audience'], string> = {
 
 // Starting from memberships means that only members of this shop can ever be found.
 // Members who muted this shop are left out, for offers and automatic alerts alike.
+// A shop the admin turned off reaches nobody.
 const members = (audience: Audience) => `
   FROM memberships m
   JOIN shops s ON s.id = m.shop_id
-  WHERE m.shop_id = :shopId AND NOT m.notifications_off AND ${CONDITION[audience.audience]}`;
+  WHERE m.shop_id = :shopId AND s.turned_off_at IS NULL AND NOT m.notifications_off
+    AND ${CONDITION[audience.audience]}`;
 
 export const HAS_PUSH = `EXISTS (
   SELECT 1 FROM push_subscriptions p

@@ -16,11 +16,14 @@ import { PaymentList } from "./payment-list";
 import { ShopMembers } from "./shop-members";
 import { ShopOffers } from "./shop-offers";
 import { ShopPlan } from "./shop-plan";
+import { ShopSwitch } from "./shop-switch";
 import { VisitsChart } from "./visits-chart";
 
 export function ShopDetails() {
   const { shopId } = useParams<{ shopId: string }>();
-  const { data, error, retry } = useAdminData<ShopDetailsData>(`/shops/${shopId}`);
+  const { data, error, retry } = useAdminData<ShopDetailsData>(
+    `/shops/${shopId}`,
+  );
   const shop = data?.shop;
   /** Goes up when the plan changed, so the lists below load again. */
   const [changes, setChanges] = useState(0);
@@ -38,18 +41,42 @@ export function ShopDetails() {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 items-center gap-3">
               <BackButton href="/admin/shops" label="All shops" />
-              <ShopLogo name={shop.name} url={shop.logoUrl} className="h-12 w-12" />
+              <ShopLogo
+                name={shop.name}
+                url={shop.logoUrl}
+                className="h-12 w-12"
+              />
               <div className="min-w-0">
                 <h1 className="text-xl font-bold tracking-tight break-words text-stone-900">
                   {shop.name}
                 </h1>
-                <p className="text-[13px] text-stone-500">Since {formatFullDate(shop.createdAt)}</p>
+                <p className="text-[13px] text-stone-500">
+                  Since {formatFullDate(shop.createdAt)}
+                  {shop.turnedOffAt !== null && (
+                    <span className="font-semibold text-red-700">
+                      {" "}
+                      · Turned off
+                    </span>
+                  )}
+                </p>
               </div>
             </div>
-            <ContactLinks phone={shop.ownerPhone} />
+            <div className="flex flex-wrap items-center gap-2">
+              <ContactLinks phone={shop.ownerPhone} />
+              {shop.turnedOffAt === null && (
+                <ShopSwitch shop={shop} onChanged={reload} />
+              )}
+            </div>
           </div>
+          {shop.turnedOffAt !== null && (
+            <ShopSwitch shop={shop} onChanged={reload} />
+          )}
           <ShopPlan shop={shop} onChanged={reload} />
-          <ShopOffers key={`offers-${changes}`} shopId={shop.id} onChanged={reload} />
+          <ShopOffers
+            key={`offers-${changes}`}
+            shopId={shop.id}
+            onChanged={reload}
+          />
           <StatGrid
             stats={[
               { label: "Members", value: shop.members, href: "#members" },
@@ -70,17 +97,36 @@ export function ShopDetails() {
           <div id="members" className="scroll-mt-28 md:scroll-mt-4">
             <ShopMembers shop={shop} />
           </div>
-          <PaymentList key={`payments-${changes}`} shopId={shop.id} onChanged={reload} />
-          <ActivityList key={`activity-${changes}`} title="Activity" shopId={shop.id} />
+          <PaymentList
+            key={`payments-${changes}`}
+            shopId={shop.id}
+            onChanged={reload}
+          />
+          <ActivityList
+            key={`activity-${changes}`}
+            title="Activity"
+            shopId={shop.id}
+          />
         </div>
       )}
     </div>
   );
 }
 
-function Facts({ shop, onChanged }: { shop: AdminShopDetails; onChanged: () => void }) {
+function Facts({
+  shop,
+  onChanged,
+}: {
+  shop: AdminShopDetails;
+  onChanged: () => void;
+}) {
   const map = shop.mapsUrl && (
-    <a href={shop.mapsUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+    <a
+      href={shop.mapsUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="underline underline-offset-2"
+    >
       Open
     </a>
   );
@@ -110,7 +156,10 @@ function Facts({ shop, onChanged }: { shop: AdminShopDetails; onChanged: () => v
         : "None",
     ],
     ["Gap between visits", formatVisitGap(shop.visitGapMinutes)],
-    ["Free items given by", shop.redeemMode === "scan" ? "Scanning the ticket" : "Tapping a button"],
+    [
+      "Free items given by",
+      shop.redeemMode === "scan" ? "Scanning the ticket" : "Tapping a button",
+    ],
     ["Map", map || "Not given"],
   ];
   return (
@@ -119,7 +168,9 @@ function Facts({ shop, onChanged }: { shop: AdminShopDetails; onChanged: () => v
         {facts.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 py-1.5">
             <dt className="shrink-0 text-stone-500">{label}</dt>
-            <dd className="min-w-0 text-right font-medium break-words text-stone-900">{value}</dd>
+            <dd className="min-w-0 text-right font-medium break-words text-stone-900">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

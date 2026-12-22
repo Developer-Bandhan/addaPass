@@ -32,14 +32,20 @@ export type RedeemMode = "scan" | "tap";
 export interface Shop extends ShopInput {
   id: string;
   redeemMode: RedeemMode;
+  /** The admin turned the shop off: the app shows only that. */
+  isTurnedOff: boolean;
+  /** The admin's help number, only while the shop is off. */
+  helpPhone: string | null;
   plan: ShopPlan;
 }
 
-type LoginResult = { isNew: false; owner: Owner } | { isNew: true; signupToken: string };
+type LoginResult =
+  { isNew: false; owner: Owner } | { isNew: true; signupToken: string };
 
 const post = (body?: unknown) => ({ method: "POST", body });
 
-export const requestOtp = (phone: string) => api("/owners/otp", post({ phone }));
+export const requestOtp = (phone: string) =>
+  api("/owners/otp", post({ phone }));
 
 export const login = (phone: string, code: string) =>
   api<LoginResult>("/owners/login", post({ phone, code }));
@@ -49,15 +55,22 @@ export const signup = (signupToken: string, name: string) =>
 
 export const logout = () => api("/owners/logout", post());
 
-export const getMe = () => api<{ owner: Owner }>("/owners/me").then((r) => r.owner);
+export const getMe = () =>
+  api<{ owner: Owner }>("/owners/me").then((r) => r.owner);
 
-export const getShops = () => api<{ shops: Shop[] }>("/shops").then((r) => r.shops);
+export const getShops = () =>
+  api<{ shops: Shop[] }>("/shops").then((r) => r.shops);
 
 export const createShop = (input: ShopInput) =>
   api<{ shop: Shop }>("/shops", post(input)).then((r) => r.shop);
 
-export const updateShop = (id: string, input: Partial<Omit<Shop, "id" | "plan">>) =>
-  api<{ shop: Shop }>(`/shops/${id}`, { method: "PATCH", body: input }).then((r) => r.shop);
+export const updateShop = (
+  id: string,
+  input: Partial<Omit<Shop, "id" | "plan">>,
+) =>
+  api<{ shop: Shop }>(`/shops/${id}`, { method: "PATCH", body: input }).then(
+    (r) => r.shop,
+  );
 
 export interface CounterDevice {
   id: string;
@@ -71,7 +84,9 @@ export const startCounter = (shopId: string, name: string) =>
   api(`/shops/${shopId}/counter-devices`, post({ name }));
 
 export const getCounterDevices = (shopId: string) =>
-  api<{ devices: CounterDevice[] }>(`/shops/${shopId}/counter-devices`).then((r) => r.devices);
+  api<{ devices: CounterDevice[] }>(`/shops/${shopId}/counter-devices`).then(
+    (r) => r.devices,
+  );
 
 export const revokeCounterDevice = (shopId: string, deviceId: string) =>
   api(`/shops/${shopId}/counter-devices/${deviceId}/revoke`, post());
@@ -102,10 +117,18 @@ export interface AudienceCount {
 }
 
 export const getOfferQuota = (shopId: string) =>
-  api<{ quota: OfferQuota }>(`/shops/${shopId}/notifications/quota`).then((r) => r.quota);
+  api<{ quota: OfferQuota }>(`/shops/${shopId}/notifications/quota`).then(
+    (r) => r.quota,
+  );
 
-export const getAudience = (shopId: string, audience: OfferAudience, days: number) =>
-  api<AudienceCount>(`/shops/${shopId}/notifications/audience?audience=${audience}&days=${days}`);
+export const getAudience = (
+  shopId: string,
+  audience: OfferAudience,
+  days: number,
+) =>
+  api<AudienceCount>(
+    `/shops/${shopId}/notifications/audience?audience=${audience}&days=${days}`,
+  );
 
 export const sendOffer = (
   shopId: string,
@@ -117,7 +140,10 @@ export const sendOffer = (
     days: number;
   },
 ) =>
-  api<{ quota: OfferQuota }>(`/shops/${shopId}/notifications`, post(offer)).then((r) => r.quota);
+  api<{ quota: OfferQuota }>(
+    `/shops/${shopId}/notifications`,
+    post(offer),
+  ).then((r) => r.quota);
 
 /** Numbers since midnight in India. */
 export interface TodayStats {
@@ -127,7 +153,9 @@ export interface TodayStats {
 }
 
 export const getToday = (shopId: string) =>
-  api<{ today: TodayStats }>(`/shops/${shopId}/dashboard/today`).then((r) => r.today);
+  api<{ today: TodayStats }>(`/shops/${shopId}/dashboard/today`).then(
+    (r) => r.today,
+  );
 
 export interface PeriodNumbers extends TodayStats {
   /** Customers who joined before this time and visited in it. */
@@ -184,14 +212,22 @@ export interface CustomerQuery {
   page: number;
 }
 
-export const getCustomers = (shopId: string, { search, filter, sort, page }: CustomerQuery) =>
+export const getCustomers = (
+  shopId: string,
+  { search, filter, sort, page }: CustomerQuery,
+) =>
   api<CustomerPage>(
     `/shops/${shopId}/dashboard/customers?` +
       new URLSearchParams({ search, filter, sort, page: String(page) }),
   );
 
 /** Returns the new count. */
-export const adjustCount = (shopId: string, customerId: string, delta: 1 | -1, reason: string) =>
+export const adjustCount = (
+  shopId: string,
+  customerId: string,
+  delta: 1 | -1,
+  reason: string,
+) =>
   api<{ count: number }>(
     `/shops/${shopId}/dashboard/customers/${customerId}/adjust`,
     post({ delta, reason }),
@@ -250,13 +286,18 @@ export interface RewardAlert {
 export type RewardAlerts = Record<RewardAlertKey, RewardAlert>;
 
 export const getRewardAlerts = (shopId: string) =>
-  api<{ alerts: RewardAlerts }>(`/shops/${shopId}/notifications/reward-alerts`).then((r) => r.alerts);
+  api<{ alerts: RewardAlerts }>(
+    `/shops/${shopId}/notifications/reward-alerts`,
+  ).then((r) => r.alerts);
 
 export const saveRewardAlerts = (shopId: string, alerts: RewardAlerts) =>
-  api<{ alerts: RewardAlerts }>(`/shops/${shopId}/notifications/reward-alerts`, {
-    method: "PUT",
-    body: alerts,
-  }).then((r) => r.alerts);
+  api<{ alerts: RewardAlerts }>(
+    `/shops/${shopId}/notifications/reward-alerts`,
+    {
+      method: "PUT",
+      body: alerts,
+    },
+  ).then((r) => r.alerts);
 
 export const saveComeback = (shopId: string, comeback: Comeback) =>
   api<{ comeback: Comeback }>(`/shops/${shopId}/notifications/comeback`, {
@@ -269,14 +310,16 @@ export const getOfferHistory = (shopId: string) =>
 
 /** The ticket whose QR the owner scanned. */
 export const getShopTicket = (shopId: string, ticketId: string) =>
-  api<{ redemption: Redemption }>(`/shops/${shopId}/redemptions/${ticketId}`).then(
-    (r) => r.redemption,
-  );
+  api<{ redemption: Redemption }>(
+    `/shops/${shopId}/redemptions/${ticketId}`,
+  ).then((r) => r.redemption);
 
 export const giveShopTicket = (shopId: string, ticketId: string) =>
-  api<{ redemption: Redemption }>(`/shops/${shopId}/redemptions/${ticketId}/give`, post()).then(
-    (r) => r.redemption,
-  );
+  api<{ redemption: Redemption }>(
+    `/shops/${shopId}/redemptions/${ticketId}/give`,
+    post(),
+  ).then((r) => r.redemption);
 
 /** Makes all QRs shown until now stop working. */
-export const replaceQrSecret = (shopId: string) => api(`/shops/${shopId}/new-qr-secret`, post());
+export const replaceQrSecret = (shopId: string) =>
+  api(`/shops/${shopId}/new-qr-secret`, post());

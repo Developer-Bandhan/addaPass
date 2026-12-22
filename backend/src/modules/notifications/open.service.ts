@@ -19,7 +19,11 @@ export async function openNotification(
   const membership =
     isForCustomer &&
     (await Membership.findOne({ where: { shopId: notification.shopId, customerId } }));
-  if (!membership) throw new AppError(404, 'OFFER_NOT_FOUND', 'This offer was not found.');
+  // An offer of a shop the admin turned off looks like it does not exist.
+  const shop = membership && (await Shop.findByPk(notification.shopId));
+  if (!membership || !shop || shop.turnedOffAt) {
+    throw new AppError(404, 'OFFER_NOT_FOUND', 'This offer was not found.');
+  }
 
   await sequelize.transaction(async (transaction) => {
     await NotificationOpen.bulkCreate([{ notificationId, customerId }], {
@@ -36,7 +40,6 @@ export async function openNotification(
     );
   });
 
-  const shop = await Shop.findByPk(notification.shopId, { rejectOnEmpty: true });
   return { notification, shop, membership };
 }
 
