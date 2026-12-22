@@ -88,6 +88,23 @@ export async function listPrices(shopId: string | null) {
   }));
 }
 
+const planName = ({ months, price }: Plan) => `${months} ${months === 1 ? 'month' : 'months'} (₹${price})`;
+
+/**
+ * Names the plans a code works on (user request, 2026-12-22), so the owner knows which one to pick:
+ * "This code works only on the 1 month (₹99) plan."
+ */
+async function notForPlanText(planIds: string[], transaction?: Transaction): Promise<string> {
+  const plans = await Plan.findAll({
+    where: { id: planIds, isActive: true },
+    order: [['months', 'ASC'], ['price', 'ASC']],
+    transaction,
+  });
+  if (plans.length === 0) return 'This code does not work on any plan now.';
+  if (plans.length === 1) return `This code works only on the ${planName(plans[0]!)} plan.`;
+  return `This code works only on these plans: ${plans.map(planName).join(', ')}.`;
+}
+
 /** The price of one plan for one shop. Always worked out here, never taken from the browser. */
 export async function getPrice(
   shopId: string,
@@ -103,7 +120,7 @@ export async function getPrice(
     throw new AppError(400, 'WRONG_CODE', 'This code does not work, or you have used it already.');
   }
   if (withCode && !isForPlan(plan, withCode)) {
-    throw new AppError(400, 'CODE_NOT_FOR_PLAN', 'This code does not work for this plan. Choose another plan.');
+    throw new AppError(400, 'CODE_NOT_FOR_PLAN', await notForPlanText(withCode.planIds!, transaction));
   }
   return priceWith(plan, discounts);
 }

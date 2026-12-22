@@ -205,6 +205,7 @@ describe('discounts', () => {
     expect((await quote('FREE1').expect(200)).body.price.amount).toBe(0);
     const refused = await owner.post(planUrl('/quote')).send({ planId: three.id, code: 'FREE1' }).expect(400);
     expect(refused.body.error.code).toBe('CODE_NOT_FOR_PLAN');
+    expect(refused.body.error.message).toBe('This code works only on the 1 month (₹99) plan.');
     await start('FREE1', three.id).expect(400);
     expect(await Payment.count()).toBe(0);
 
