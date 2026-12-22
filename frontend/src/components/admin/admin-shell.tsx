@@ -23,6 +23,7 @@ const PAGES: Page[] = [
   { segment: "customers", href: "/admin/customers", label: "Customers", icon: "people" },
   { segment: "payments", href: "/admin/payments", label: "Payments", icon: "rupee", badge: "paymentsDue" },
   { segment: "activity", href: "/admin/activity", label: "Activity", icon: "clock" },
+  { segment: "analytics", href: "/admin/analytics", label: "Traffic", icon: "chart" },
   { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", badge: "feedback" },
   { segment: "settings", href: "/admin/settings", label: "Settings", icon: "settings" },
 ];
@@ -136,7 +137,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Icon name="logout" className="h-5 w-5" />
           </AdminLogout>
         </div>
-        {/* Six tabs: they scroll sideways on the smallest phones. */}
+        {/* The tabs can scroll sideways on phones. */}
         <nav aria-label="Admin" className="flex justify-between gap-3 overflow-x-auto px-3 [scrollbar-width:none]">
           <Suspense fallback={<TabLinks />}>
             <OpenPage links={TabLinks} />

@@ -45,6 +45,53 @@ async function adminClient() {
   return client;
 }
 
+test('traffic reports count views and distinct browsers by page and share source', async () => {
+  const report = '/api/admin/analytics';
+  await request(app).get(report).expect(404);
+  await (await knownDevice()).get(report).expect(401);
+  const admin = await adminClient();
+  const empty = await admin.get(report).expect(200);
+  expect(empty.body).toEqual({ total: { views: 0, visitors: 0 }, pages: [], sources: [] });
+
+  const browserId = 'a'.repeat(32);
+  const record = (page: string, source: string, id = browserId) =>
+    request(app).post('/api/analytics/view').send({ page, source, browserId: id });
+  await record('/c/offer/private-id', 'share').expect(400);
+  await record('/', 'unrecognised').expect(400);
+  await record('/', 'share').set('Sec-Fetch-Site', 'cross-site').expect(403);
+
+  await Promise.all([
+    record('/', 'share').expect(204),
+    record('/', 'share').expect(204),
+    record('/owner/login', 'share').expect(204),
+    record('/c/offer/[id]', 'untagged', 'b'.repeat(32)).expect(204),
+  ]);
+  await sequelize.query(`
+    INSERT INTO page_analytics (day, page, source, browser_id)
+    VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date - 8, '/', 'share', :browserId)
+  `, { replacements: { browserId } });
+
+  const today = await admin.get(`${report}?period=today`).expect(200);
+  expect(today.body.total).toEqual({ views: 4, visitors: 2 });
+  expect(today.body.pages).toEqual([
+    { name: '/', views: 2, visitors: 1 },
+    { name: '/c/offer/[id]', views: 1, visitors: 1 },
+    { name: '/owner/login', views: 1, visitors: 1 },
+  ]);
+  expect(today.body.sources).toEqual([
+    { name: 'share', views: 3, visitors: 1 },
+    { name: 'untagged', views: 1, visitors: 1 },
+  ]);
+  const lastWeek = await admin.get(report).expect(200);
+  expect(lastWeek.body.total).toEqual(today.body.total);
+  const shared = await admin.get(`${report}?period=all&source=share`).expect(200);
+  expect(shared.body.total).toEqual({ views: 4, visitors: 1 });
+  expect(shared.body.pages).toEqual([
+    { name: '/', views: 3, visitors: 1 },
+    { name: '/owner/login', views: 1, visitors: 1 },
+  ]);
+});
+
 test('codes are the same as in authenticator apps', () => {
   // Example from RFC 6238, with the key "12345678901234567890"
   const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';

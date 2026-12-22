@@ -7,7 +7,7 @@ import { forgetSettings } from '../src/modules/settings/settings.service';
 export async function clearDatabase(): Promise<void> {
   if (process.env.NODE_ENV !== 'test') throw new Error('Tests only');
   await sequelize.query(
-    'TRUNCATE admins, admin_actions, discounts, owners, shops, customers, notifications, rate_limits, otp_codes, otp_sends RESTART IDENTITY CASCADE',
+    'TRUNCATE admins, admin_actions, discounts, owners, shops, customers, notifications, rate_limits, otp_codes, otp_sends, page_analytics RESTART IDENTITY CASCADE',
   );
   await sequelize.query(
     'UPDATE app_settings SET otp_wrong_tries = 3, sms_per_phone_day = 10, sms_per_day = 300, owner_login_days = 30, customer_login_days = 365, owner_lock_minutes = 5, offer_inbox_days = 30',

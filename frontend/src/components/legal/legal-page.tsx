@@ -16,11 +16,13 @@ export const LEGAL_LINKS = [
 export function LegalPage({
   title,
   isPolicy = true,
+  updated = BUSINESS.updated,
   children,
 }: {
   title: string;
   /** Policies show when they last changed; the Contact page does not. */
   isPolicy?: boolean;
+  updated?: string;
   children: ReactNode;
 }) {
   return (
@@ -32,7 +34,7 @@ export function LegalPage({
       </header>
       <main className={`${WIDTH} flex-1 pt-6 pb-16 lg:pt-10`}>
         <h1 className="text-[28px] leading-tight font-bold tracking-tight text-stone-900 lg:text-4xl">{title}</h1>
-        {isPolicy && <p className="mt-2 text-sm text-stone-500">Last updated: {BUSINESS.updated}</p>}
+        {isPolicy && <p className="mt-2 text-sm text-stone-500">Last updated: {updated}</p>}
         <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-stone-700">{children}</div>
       </main>
       <LegalFooter />

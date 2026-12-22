@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getAnalytics } from '../analytics/analytics.routes';
 import { adminBillingRoutes } from '../billing/billing.routes';
 import { adminFeedbackRoutes } from '../feedback/feedback.routes';
 import { adminOfferRoutes } from '../notifications/notification.routes';
@@ -53,6 +54,7 @@ adminRoutes.post('/shops/:shopId/turn-on', turnOnShop);
 adminRoutes.get('/customers', listCustomers);
 adminRoutes.get('/customers/:customerId', getCustomer);
 adminRoutes.get('/activity', getActivity);
+adminRoutes.get('/analytics', getAnalytics);
 adminRoutes.use('/billing', adminBillingRoutes);
 adminRoutes.use('/offers', adminOfferRoutes);
 adminRoutes.use('/feedback', adminFeedbackRoutes);

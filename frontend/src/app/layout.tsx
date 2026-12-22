@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { PageAnalytics } from "@/components/page-analytics";
 import { MotionProvider } from "@/components/ui/motion";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
@@ -30,6 +32,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <MotionProvider>{children}</MotionProvider>
         <Toaster />
+        <Suspense fallback={null}>
+          <PageAnalytics />
+        </Suspense>
       </body>
     </html>
   );

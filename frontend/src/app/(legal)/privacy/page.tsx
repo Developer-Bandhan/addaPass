@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Privacy Policy · AddaPass" };
 export default function PrivacyPage() {
   const { brand, owner, email } = BUSINESS;
   return (
-    <LegalPage title="Privacy Policy">
+    <LegalPage title="Privacy Policy" updated="23 December 2026">
       <Part title="1. In short">
         <p>
           We collect only what {brand} needs to work: mostly names, mobile numbers and visits. We do not sell your
@@ -36,6 +36,11 @@ export default function PrivacyPage() {
             <strong>Feedback:</strong> what you write to us, the page you were on and your browser type.
           </li>
           <li>
+            <strong>Page traffic:</strong> which type of page was opened, on which day, and any supported share
+            tag. We store a random ID in your browser to estimate repeat visits. Traffic records are separate
+            from your account and contain no names, phone numbers, or private links.
+          </li>
+          <li>
             <strong>Technical:</strong> your IP address, to stop abuse such as too many login tries, and cookies
             that keep you logged in.
           </li>
@@ -48,6 +53,7 @@ export default function PrivacyPage() {
           <li>To count visits, show cards and give free items.</li>
           <li>To send the notifications you allowed: offers from shops you joined, and reward alerts.</li>
           <li>To take payments for plans, and to help when something goes wrong.</li>
+          <li>To see which pages and shared links people use. Only the site admin can see the totals.</li>
           <li>To keep {brand} safe and to make it better.</li>
         </ul>
       </Part>
@@ -81,6 +87,7 @@ export default function PrivacyPage() {
       <Part title="6. Your choices and rights">
         <ul>
           <li>You can turn notifications off in your browser, or mute a shop, at any time.</li>
+          <li>Clearing site data resets the browser ID used for page traffic.</li>
           <li>You can ask to see, correct or delete your data.</li>
           <li>
             Write to us at <a href={`mailto:${email}`} className="font-medium text-stone-900 underline underline-offset-2">{email}</a>.

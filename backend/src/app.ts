@@ -5,6 +5,7 @@ import { env } from './config/env';
 import { setupAssociations } from './database/associations';
 import { errorHandler, notFound } from './middleware/error-handler';
 import { adminRoutes } from './modules/admin/admin.routes';
+import { analyticsRoutes } from './modules/analytics/analytics.routes';
 import { gatewayRoutes, priceRoutes, shopPlanRoutes } from './modules/billing/billing.routes';
 import { counterDeviceRoutes, counterRoutes } from './modules/counter/counter.routes';
 import { customerRoutes } from './modules/customers/customer.routes';
@@ -59,6 +60,7 @@ export function createApp(): Express {
   app.use('/api/notifications', customerNotificationRoutes);
   app.use('/api/uploads', uploadRoutes);
   app.use('/api/feedback', feedbackRoutes);
+  app.use('/api/analytics', analyticsRoutes);
   app.use('/api/admin', adminRoutes);
 
   app.use(notFound);
