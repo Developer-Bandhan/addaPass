@@ -170,8 +170,7 @@ function Hero() {
             </span>
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-pretty text-stone-600 sm:text-lg">
-            Turn first-time buyers into faces you see every week. One quick scan at the counter, a free treat after 5
-            visits, and they keep coming back to you.
+            Give your customers a reason to come back. They scan at your counter, earn rewards with every visit and get a free item when they reach their goal.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/owner/login" className={`${BUTTON} bg-brand text-white shadow-[0_12px_24px_-10px_rgba(194,65,12,0.7)] hover:bg-[#a8360a]`}>
@@ -302,7 +301,7 @@ function WhatItIs() {
       <SectionTitle
         eyebrow="What is AddaPass?"
         title="A loyalty card that lives on the phone"
-        text="Give your customers a reason to come back. They scan at your counter, earn rewards with every visit and get a free item when they reach their goal."
+        text="Your customers scan at the counter, collect visits and win free items. It cannot be lost or faked. You get regulars who keep coming back."
       />
       <div className="mt-12 grid gap-4 lg:mt-16 lg:grid-cols-2">
         <div className="rise-in-view relative overflow-hidden rounded-[32px] bg-[#2a1a12] p-7 text-white sm:p-10">
