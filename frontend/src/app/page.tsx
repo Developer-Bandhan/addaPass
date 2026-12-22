@@ -302,7 +302,7 @@ function WhatItIs() {
       <SectionTitle
         eyebrow="What is AddaPass?"
         title="A loyalty card that lives on the phone"
-        text="Your customers scan at the counter, collect visits and win free items. It cannot be lost or faked. You get regulars who keep coming back."
+        text="Give your customers a reason to come back. They scan at your counter, earn rewards with every visit and get a free item when they reach their goal."
       />
       <div className="mt-12 grid gap-4 lg:mt-16 lg:grid-cols-2">
         <div className="rise-in-view relative overflow-hidden rounded-[32px] bg-[#2a1a12] p-7 text-white sm:p-10">
