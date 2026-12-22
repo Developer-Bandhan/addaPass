@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -68,8 +67,10 @@ const LINKS: MenuLink[] = [
 ];
 
 export function OwnerHeader() {
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // The page the owner is on, read when the menu opens. Not usePathname: in this layout, outside a Suspense
+  // boundary, it stops the build on pages with a [param] such as /owner/free/[ticketId].
+  const [pathname, setPathname] = useState("");
   const button = useRef<HTMLButtonElement>(null);
 
   // Escape closes the menu and puts the focus back on the menu button.
@@ -115,7 +116,10 @@ export function OwnerHeader() {
           <button
             ref={button}
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => {
+              setPathname(window.location.pathname);
+              setOpen((v) => !v);
+            }}
             aria-expanded={open}
             aria-controls="owner-menu"
             aria-label={open ? "Close menu" : "Open menu"}
