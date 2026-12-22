@@ -33,20 +33,23 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-linear-to-b from-[#2d2521] to-[#120e0c] px-6 text-center text-white">
+    <div className="fixed inset-0 z-50 flex flex-col items-center overflow-hidden bg-linear-to-b from-[#2d2521] to-[#120e0c] px-6 pt-[env(safe-area-inset-top)] text-center text-white">
       <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-brand/25 blur-3xl" aria-hidden="true" />
 
-      <LogoMark className="relative h-12 w-12" />
-      <h1 className="relative mt-5 text-xl font-bold tracking-tight">AddaPass is locked</h1>
-      <p className="relative mt-1.5 max-w-64 text-sm text-stone-400">
-        Use your fingerprint or face to open your shop.
-      </p>
+      {/* Title sits in the upper part; the unlock button sits low, where the thumb rests. */}
+      <div className="relative flex flex-1 flex-col items-center justify-center">
+        <LogoMark className="h-12 w-12" />
+        <h1 className="mt-5 text-xl font-bold tracking-tight">AddaPass is locked</h1>
+        <p className="mt-1.5 max-w-64 text-sm text-stone-400">
+          Use your fingerprint or face to open your shop.
+        </p>
+      </div>
 
       <button
         type="button"
         onClick={unlock}
         disabled={busy}
-        className="group relative mt-9 flex h-24 w-24 cursor-pointer items-center justify-center rounded-full bg-white/8 ring-1 ring-white/20 transition hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:cursor-wait"
+        className="group relative flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/8 ring-1 ring-white/20 transition hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:cursor-wait"
         aria-label="Unlock"
       >
         <span className="absolute inset-0 rounded-full ring-2 ring-brand/60 transition-opacity group-disabled:animate-pulse" aria-hidden="true" />
@@ -54,11 +57,11 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
       </button>
       <p className="relative mt-3 text-sm font-semibold">{busy ? "Checking…" : "Tap to unlock"}</p>
 
-      <p role="alert" className="relative mt-4 min-h-5 text-sm text-red-300">
+      <p role="alert" className="relative mt-2 min-h-5 text-sm text-red-300">
         {error}
       </p>
 
-      <div className="absolute inset-x-0 bottom-0 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative mt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <p className="text-xs text-stone-500">Can&apos;t unlock?</p>
         <button
           type="button"

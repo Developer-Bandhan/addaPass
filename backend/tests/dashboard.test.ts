@@ -121,13 +121,14 @@ describe('numbers for any time', () => {
     expect(week.current.visits).toBe(4);
     expect(week.previous.visits).toBe(2);
     expect(week.perDay.map((d: { visits: number }) => d.visits)).toEqual([1, 0, 0, 1, 0, 0, 2]);
+    expect((await stats('?last=14')).current.visits).toBe(6);
     expect((await stats('?last=30')).perDay).toHaveLength(30);
   });
 
   test('refuses a day in the future, a wrong date or length, and other shops', async () => {
     await owner.get(`${url}/stats?date=${indiaDate(-1)}`).expect(400);
     await owner.get(`${url}/stats?date=2026-13-40`).expect(400);
-    await owner.get(`${url}/stats?last=14`).expect(400);
+    await owner.get(`${url}/stats?last=15`).expect(400);
     const other = await otherShop();
     await other.client.get(`${url}/stats`).expect(404);
   });

@@ -27,6 +27,8 @@ export interface Price {
 export interface PlanPrice extends Price {
   oldPrice: number | null;
   label: string | null;
+  /** The plan the admin marked "Most popular". */
+  isPopular: boolean;
 }
 
 export type PaymentMethod = "online" | "cash" | "upi" | "bank";

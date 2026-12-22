@@ -9,6 +9,8 @@ interface UsableDiscount {
   code: string | null;
   kind: DiscountKind;
   value: number;
+  /** null: every plan */
+  planIds: string[] | null;
 }
 
 /**
@@ -21,7 +23,7 @@ const findDiscounts = (
   transaction?: Transaction,
 ): Promise<UsableDiscount[]> =>
   sequelize.query<UsableDiscount>(
-    `SELECT d.id, d.title, d.code, d.kind, d.value
+    `SELECT d.id, d.title, d.code, d.kind, d.value, d.plan_ids AS "planIds"
      FROM discounts d
      WHERE d.is_active AND (d.code IS NULL OR d.code = :code)
        AND (d.ends_on IS NULL OR d.ends_on >= (now() AT TIME ZONE 'Asia/Kolkata')::date)
@@ -50,9 +52,14 @@ export interface Price {
   discountTitle: string | null;
 }
 
-/** The price with the discount that saves the most. */
+/** Whether an offer works for this plan. */
+const isForPlan = (plan: Plan, discount: UsableDiscount) =>
+  discount.planIds === null || discount.planIds.includes(plan.id);
+
+/** The price with the discount that saves the most, among the ones for this plan. */
 function priceWith(plan: Plan, discounts: UsableDiscount[]): Price {
   const best = discounts
+    .filter((d) => isForPlan(plan, d))
     .map((d) => ({ ...d, off: moneyOff(plan.price, d) }))
     .sort((a, b) => b.off - a.off)[0];
   const discount = best?.off ?? 0;
@@ -77,6 +84,7 @@ export async function listPrices(shopId: string | null) {
     ...priceWith(plan, discounts),
     oldPrice: plan.oldPrice,
     label: plan.label,
+    isPopular: plan.isPopular,
   }));
 }
 
@@ -90,8 +98,12 @@ export async function getPrice(
   const plan = await Plan.findOne({ where: { id: planId, isActive: true }, transaction });
   if (!plan) throw new AppError(404, 'PLAN_NOT_FOUND', 'This plan is not available any more.');
   const discounts = await findDiscounts(shopId, code, transaction);
-  if (code && !discounts.some((d) => d.code === code)) {
+  const withCode = code ? discounts.find((d) => d.code === code) : undefined;
+  if (code && !withCode) {
     throw new AppError(400, 'WRONG_CODE', 'This code does not work, or you have used it already.');
+  }
+  if (withCode && !isForPlan(plan, withCode)) {
+    throw new AppError(400, 'CODE_NOT_FOR_PLAN', 'This code does not work for this plan. Choose another plan.');
   }
   return priceWith(plan, discounts);
 }

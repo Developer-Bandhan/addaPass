@@ -47,6 +47,7 @@ export const planSchema = z
     oldPrice: price.nullable(),
     label: z.string().trim().min(1).max(30, 'Please make this shorter.').nullable(),
     isActive: z.boolean(),
+    isPopular: z.boolean().default(false),
   })
   .refine((plan) => plan.oldPrice === null || plan.oldPrice > plan.price, {
     path: ['oldPrice'],
@@ -63,6 +64,14 @@ export const discountSchema = z
     maxUses: whole(1, MAX_RUPEES, 'Enter a number from 1.').nullable(),
     isFirstOnly: z.boolean(),
     isActive: z.boolean(),
+    /** null: every plan. Otherwise the plans it works for. */
+    planIds: z
+      .array(z.uuid())
+      .min(1, 'Choose at least one plan.')
+      .max(50)
+      .transform((ids) => [...new Set(ids)])
+      .nullable()
+      .default(null),
   })
   .refine((discount) => discount.kind !== 'percent' || discount.value <= 100, {
     path: ['value'],

@@ -42,6 +42,8 @@ export class Plan extends Model<InferAttributes<Plan>, InferCreationAttributes<P
   /** A short text like "Best value". */
   declare label: CreationOptional<string | null>;
   declare isActive: CreationOptional<boolean>;
+  /** Shown as "Most popular": the dark card on the website, picked first on the plan page. One plan at most. */
+  declare isPopular: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
 }
 
@@ -53,6 +55,7 @@ Plan.init(
     oldPrice: DataTypes.INTEGER,
     label: DataTypes.STRING,
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    isPopular: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     createdAt: DataTypes.DATE,
   },
   { sequelize, tableName: 'plans', updatedAt: false },
@@ -75,6 +78,8 @@ export class Discount extends Model<InferAttributes<Discount>, InferCreationAttr
   /** Only for shops that have never paid. */
   declare isFirstOnly: CreationOptional<boolean>;
   declare isActive: CreationOptional<boolean>;
+  /** The plans it works for. null: every plan. */
+  declare planIds: CreationOptional<string[] | null>;
   declare createdAt: CreationOptional<Date>;
 }
 
@@ -89,6 +94,7 @@ Discount.init(
     maxUses: DataTypes.INTEGER,
     isFirstOnly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    planIds: DataTypes.ARRAY(DataTypes.UUID),
     createdAt: DataTypes.DATE,
   },
   { sequelize, tableName: 'discounts', updatedAt: false },

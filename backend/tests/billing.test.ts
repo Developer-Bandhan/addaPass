@@ -195,6 +195,48 @@ describe('discounts', () => {
     expect(body).toMatchObject({ window: null, payment: { status: 'paid', amount: 0 } });
     expect(body.plan.status).toBe('active');
   });
+
+  test('an offer for some plans works only on them, also with a code, on the website and when paying', async () => {
+    const three = await Plan.create({ months: 3, price: 269 });
+    await discount({ code: 'FREE1', value: 100, planIds: [month.id] });
+    await discount({ title: 'Big', value: 10, planIds: [three.id] });
+
+    // The 100% code gives the 1 month plan free, and is refused for 3 months.
+    expect((await quote('FREE1').expect(200)).body.price.amount).toBe(0);
+    const refused = await owner.post(planUrl('/quote')).send({ planId: three.id, code: 'FREE1' }).expect(400);
+    expect(refused.body.error.code).toBe('CODE_NOT_FOR_PLAN');
+    await start('FREE1', three.id).expect(400);
+    expect(await Payment.count()).toBe(0);
+
+    // The offer for everyone with a plan list: only the 3 month plan gets 10% off.
+    const site = await request(app).get('/api/prices').expect(200);
+    expect(site.body.plans).toMatchObject([
+      { months: 1, amount: 99, discount: 0 },
+      { months: 3, amount: 242, discountTitle: 'Big' },
+    ]);
+  });
+
+  test('the admin saves the plans of an offer; none chosen or a deleted plan is refused', async () => {
+    const admin = await adminClient();
+    const offer = {
+      title: 'Try free',
+      code: 'TRY',
+      kind: 'percent',
+      value: 100,
+      endsOn: null,
+      maxUses: null,
+      isFirstOnly: true,
+      isActive: true,
+    };
+    const base = '/api/admin/billing/discounts';
+    await admin.post(base).send({ ...offer, planIds: [] }).expect(400);
+    await admin.post(base).send({ ...offer, planIds: ['00000000-0000-4000-8000-000000000000'] }).expect(400);
+    await admin.post(base).send({ ...offer, planIds: [month.id, month.id] }).expect(201);
+    expect((await Discount.findOne({ where: { code: 'TRY' } }))?.planIds).toEqual([month.id]);
+    // Without planIds it is for every plan, as before.
+    await admin.post(base).send({ ...offer, code: 'ALL' }).expect(201);
+    expect((await Discount.findOne({ where: { code: 'ALL' } }))?.planIds).toBeNull();
+  });
 });
 
 describe('after the last day', () => {
@@ -321,6 +363,36 @@ describe('admin', () => {
     const activity = await admin.get('/api/admin/activity?type=admin').expect(200);
     expect(activity.body.items).toHaveLength(6);
   }, 30_000);
+
+  test('one plan at most is most popular, and the website shows which', async () => {
+    const admin = await adminClient();
+    const plan = { months: 3, price: 269, oldPrice: null, label: null, isActive: true };
+    await admin.post(`${base}/plans`).send({ ...plan, isPopular: true }).expect(201);
+    const three = await Plan.findOne({ where: { months: 3 } });
+    expect(three?.isPopular).toBe(true);
+
+    // Marking the 1 month plan takes the mark from the 3 month plan.
+    await admin
+      .put(`${base}/plans/${month.id}`)
+      .send({ months: 1, price: 99, oldPrice: null, label: null, isActive: true, isPopular: true })
+      .expect(200);
+    const { body } = await admin.get(`${base}/setup`).expect(200);
+    expect(body.plans).toMatchObject([
+      { months: 1, isPopular: true },
+      { months: 3, isPopular: false },
+    ]);
+    const site = await request(app).get('/api/prices').expect(200);
+    expect(site.body.plans).toMatchObject([
+      { months: 1, isPopular: true },
+      { months: 3, isPopular: false },
+    ]);
+
+    // Saving without the field leaves no plan popular there; the database refuses two.
+    await admin.put(`${base}/plans/${month.id}`).send({ ...plan, months: 1, price: 99 }).expect(200);
+    expect(await Plan.count({ where: { isPopular: true } })).toBe(0);
+    await Plan.update({ isPopular: true }, { where: { id: month.id } });
+    await expect(Plan.update({ isPopular: true }, { where: { months: 3 } })).rejects.toThrow();
+  });
 
   test('enters a payment, cancels it and sets a date', async () => {
     const admin = await adminClient();

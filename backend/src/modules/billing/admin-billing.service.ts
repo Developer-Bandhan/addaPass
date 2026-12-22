@@ -1,4 +1,4 @@
-import { QueryTypes, UniqueConstraintError } from 'sequelize';
+import { Op, QueryTypes, UniqueConstraintError } from 'sequelize';
 import { sequelize } from '../../database';
 import { env } from '../../config/env';
 import { AppError } from '../../utils/app-error';
@@ -43,13 +43,14 @@ export async function getSetup() {
       graceDays: settings.graceDays,
       supportPhone: settings.supportPhone,
     },
-    plans: plans.map(({ id, months, price, oldPrice, label, isActive }) => ({
+    plans: plans.map(({ id, months, price, oldPrice, label, isActive, isPopular }) => ({
       id,
       months,
       price,
       oldPrice,
       label,
       isActive,
+      isPopular,
     })),
     discounts: discounts.map((d) => ({ ...d.toJSON(), uses: usesOf.get(d.id) ?? 0 })),
     /** The name of the payment gateway, or null when owners cannot pay online. */
@@ -70,16 +71,43 @@ export async function saveSettings(input: SettingsInput): Promise<void> {
 const notFound = () => new AppError(404, 'NOT_THERE', 'This was deleted already.');
 
 const planText = (plan: PlanInput) =>
-  `${plan.months} months for ₹${plan.price}${plan.isActive ? '' : ' (off)'}`;
+  `${plan.months} months for ₹${plan.price}${plan.isActive ? '' : ' (off)'}${plan.isPopular ? ', most popular' : ''}`;
+
+/** Saves a plan. A plan marked popular takes the mark from the plan that had it, in the same transaction. */
+async function writePlan(id: string | null, input: PlanInput): Promise<void> {
+  // Two saves at the same moment that both mark a plan: the index lets only one through.
+  try {
+    await writePlanOnce(id, input);
+  } catch (err) {
+    if (!(err instanceof UniqueConstraintError)) throw err;
+    throw new AppError(409, 'POPULAR_TAKEN', 'Another plan was just marked as most popular. Please try again.');
+  }
+}
+
+async function writePlanOnce(id: string | null, input: PlanInput): Promise<void> {
+  await sequelize.transaction(async (transaction) => {
+    if (input.isPopular) {
+      await Plan.update(
+        { isPopular: false },
+        { where: { isPopular: true, ...(id ? { id: { [Op.ne]: id } } : {}) }, transaction },
+      );
+    }
+    if (!id) {
+      await Plan.create(input, { transaction });
+      return;
+    }
+    const [changed] = await Plan.update(input, { where: { id }, transaction });
+    if (changed === 0) throw notFound();
+  });
+}
 
 export async function addPlan(input: PlanInput): Promise<void> {
-  await Plan.create(input);
+  await writePlan(null, input);
   await logAction(null, `Added the plan ${planText(input)}`);
 }
 
 export async function savePlan(id: string, input: PlanInput): Promise<void> {
-  const [changed] = await Plan.update(input, { where: { id } });
-  if (changed === 0) throw notFound();
+  await writePlan(id, input);
   await logAction(null, `Changed a plan to ${planText(input)}`);
 }
 
@@ -101,14 +129,27 @@ async function withFreeCode<T>(save: () => Promise<T>): Promise<T> {
 }
 
 const discountText = (d: DiscountInput) =>
-  `"${d.title}", ${d.kind === 'percent' ? `${d.value}%` : `₹${d.value}`} off${d.isActive ? '' : ' (off)'}`;
+  `"${d.title}", ${d.kind === 'percent' ? `${d.value}%` : `₹${d.value}`} off${
+    d.planIds ? `, ${d.planIds.length} ${d.planIds.length === 1 ? 'plan' : 'plans'}` : ''
+  }${d.isActive ? '' : ' (off)'}`;
+
+/** The plans an offer is for must exist, so a typing mistake cannot make an offer for no plan. */
+async function checkPlans({ planIds }: DiscountInput): Promise<void> {
+  if (planIds === null) return;
+  const found = await Plan.count({ where: { id: planIds } });
+  if (found !== planIds.length) {
+    throw new AppError(400, 'PLAN_NOT_FOUND', 'One of these plans was deleted. Please choose again.');
+  }
+}
 
 export async function addDiscount(input: DiscountInput): Promise<void> {
+  await checkPlans(input);
   await withFreeCode(() => Discount.create(input));
   await logAction(null, `Added the offer ${discountText(input)}`);
 }
 
 export async function saveDiscount(id: string, input: DiscountInput): Promise<void> {
+  await checkPlans(input);
   const [changed] = await withFreeCode(() => Discount.update(input, { where: { id } }));
   if (changed === 0) throw notFound();
   await logAction(null, `Changed the offer ${discountText(input)}`);

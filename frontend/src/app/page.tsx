@@ -17,6 +17,7 @@ import {
 import { TicketPreview } from "@/components/home/live-previews";
 import { CardsPreview, CustomersPreview, OfferPreview } from "@/components/home/previews";
 import { Pricing } from "@/components/home/pricing";
+import { StartLabel, TrialTick } from "@/components/home/trial";
 import { Eyebrow, SectionTitle, Squiggle, WIDTH } from "@/components/home/section";
 import { TutorialVideo } from "@/components/home/tutorial-video";
 import { LegalFooter } from "@/components/legal/legal-page";
@@ -174,7 +175,7 @@ function Hero() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/owner/login" className={`${BUTTON} bg-brand text-white shadow-[0_12px_24px_-10px_rgba(194,65,12,0.7)] hover:bg-[#a8360a]`}>
-              Start your shop now
+              <StartLabel />
               <Icon name="arrow" className="h-4 w-4" />
             </Link>
             <a href="#video" className={`${BUTTON} bg-white text-stone-900 ring-1 ring-stone-200 hover:ring-stone-300`}>
@@ -185,6 +186,7 @@ function Hero() {
             </a>
           </div>
           <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-stone-600">
+            <TrialTick />
             {["Free for customers", "Just scan to join", "Android and iPhone"].map((item) => (
               <li key={item} className="flex items-center gap-1.5">
                 <Icon name="check" className="h-4 w-4 text-green-600" />
@@ -423,7 +425,7 @@ function VideoSection() {
 
           <div className="mt-10 flex justify-center">
             <Link href="/owner/login" className={`${BUTTON} bg-brand text-white hover:bg-[#d9531a] focus-visible:outline-white`}>
-              Start your shop now
+              <StartLabel />
               <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </div>
@@ -568,7 +570,7 @@ function Benefits() {
             text="Made for momo, chai and roll counters that want more regulars without spending on ads."
           />
           <Link href="/owner/login" className={`${BUTTON} mt-8 bg-[#2a1a12] text-white hover:bg-brand`}>
-            Start your shop now
+            <StartLabel />
             <Icon name="arrow" className="h-4 w-4" />
           </Link>
         </div>
@@ -671,7 +673,7 @@ function FinalCall() {
             </ol>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/owner/login" className={`${BUTTON} bg-brand text-white hover:bg-[#d9531a] focus-visible:outline-white`}>
-                Start your shop now
+                <StartLabel />
               </Link>
               <Link href="/c" className={`${BUTTON} bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15 focus-visible:outline-white`}>
                 See my cards

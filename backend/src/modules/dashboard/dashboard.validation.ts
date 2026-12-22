@@ -10,15 +10,15 @@ export const customerQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
 });
 
-/** ?last=7 or 30, or ?date=YYYY-MM-DD for one day. Nothing: today. */
+/** ?last=7, 14 or 30, or ?date=YYYY-MM-DD for one day. Nothing: today. */
 export const statsQuerySchema = z
   .object({
-    last: z.enum(['7', '30']).optional(),
+    last: z.enum(['7', '14', '30']).optional(),
     date: z.iso.date('Choose a correct date.').optional(),
   })
   .transform(({ last, date }): StatsPeriod =>
     last
-      ? { kind: 'last', days: last === '7' ? 7 : 30 }
+      ? { kind: 'last', days: Number(last) as 7 | 14 | 30 }
       : { kind: 'day', date: date ?? indiaToday() },
   );
 

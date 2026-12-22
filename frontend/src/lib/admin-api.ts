@@ -164,6 +164,8 @@ export interface PlanInput {
   oldPrice: number | null;
   label: string | null;
   isActive: boolean;
+  /** Shown as "Most popular" on the website. Marking one plan takes the mark from the others. */
+  isPopular: boolean;
 }
 
 export interface DiscountInput {
@@ -177,6 +179,8 @@ export interface DiscountInput {
   maxUses: number | null;
   isFirstOnly: boolean;
   isActive: boolean;
+  /** The plans it works for. null: every plan. */
+  planIds: string[] | null;
 }
 
 export type AdminPlan = PlanInput & { id: string };

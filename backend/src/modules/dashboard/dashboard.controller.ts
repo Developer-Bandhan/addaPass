@@ -17,7 +17,7 @@ export const getToday: RequestHandler = async (req, res) => {
   res.json({ today: await dashboardService.getToday(shop.id) });
 };
 
-/** Numbers for today, one past day, or the last 7 or 30 days. */
+/** Numbers for today, one past day, or the last 7, 14 or 30 days. */
 export const getStats: RequestHandler = async (req, res) => {
   const period = statsQuerySchema.parse(req.query);
   const shop = await ownedShop(req);

@@ -134,7 +134,7 @@ export interface PeriodNumbers extends TodayStats {
   cameBack: number;
 }
 
-/** The shop's numbers for one day or the last 7 or 30 days. Dates are India dates. */
+/** The shop's numbers for one day or the last 7, 14 or 30 days. Dates are India dates. */
 export interface ShopStats {
   from: string;
   to: string;
@@ -148,7 +148,7 @@ export interface ShopStats {
   perDay: { day: string; visits: number }[];
 }
 
-export type StatsChoice = { date: string } | { last: 7 | 30 };
+export type StatsChoice = { date: string } | { last: 7 | 14 | 30 };
 
 export const getStats = (shopId: string, choice: StatsChoice) =>
   api<{ stats: ShopStats }>(

@@ -2,7 +2,6 @@
 
 import { ShopLogo } from "@/components/shop-logo";
 import { formatVisitGap } from "@/lib/time";
-import { AppLockSetting } from "./app-lock-setting";
 import { CounterPhones } from "./counter-phones";
 import { useOwner } from "./owner-context";
 import { QrSecurity } from "./qr-security";
@@ -48,7 +47,6 @@ export function ShopSettings() {
       <RedeemModeSwitch />
       <CounterPhones />
       <QrSecurity />
-      <AppLockSetting />
     </div>
   );
 }

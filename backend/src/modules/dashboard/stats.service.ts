@@ -4,9 +4,9 @@ import { AppError } from '../../utils/app-error';
 
 /**
  * The owner's numbers for any time (user request, 2026-12-21): today, one past day, or the last
- * 7 or 30 days, next to the same length of time just before. Days start at midnight in India.
+ * 7, 14 or 30 days, next to the same length of time just before. Days start at midnight in India.
  */
-export type StatsPeriod = { kind: 'day'; date: string } | { kind: 'last'; days: 7 | 30 };
+export type StatsPeriod = { kind: 'day'; date: string } | { kind: 'last'; days: 7 | 14 | 30 };
 
 export interface PeriodNumbers {
   visits: number;
