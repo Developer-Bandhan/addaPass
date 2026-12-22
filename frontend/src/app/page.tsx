@@ -39,7 +39,7 @@ const FOR_OWNER = [
   "A list of your regulars with names and numbers",
   "Send offers to their phones, with no SMS cost",
   "See which offers really bring people back",
-  "No paper cards to print, lose or fake",
+  "Nothing to print, and nothing to lose or fake",
 ];
 
 const FOR_CUSTOMER = [
@@ -170,8 +170,8 @@ function Hero() {
             </span>
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-pretty text-stone-600 sm:text-lg">
-            AddaPass replaces paper stamp cards. Customers scan a QR at your counter on every visit, and after 5
-            visits they get a free item. Just a scan for them. No paper for you.
+            Turn first-time buyers into faces you see every week. One quick scan at the counter, a free treat after 5
+            visits, and they keep coming back to you.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/owner/login" className={`${BUTTON} bg-brand text-white shadow-[0_12px_24px_-10px_rgba(194,65,12,0.7)] hover:bg-[#a8360a]`}>
@@ -301,8 +301,8 @@ function WhatItIs() {
     <section className={`${WIDTH} py-20 lg:py-32`}>
       <SectionTitle
         eyebrow="What is AddaPass?"
-        title="A stamp card that lives on the phone"
-        text="Like the paper card you stamp at the counter, but it cannot be lost or faked. Your customers collect visits and win free items. You get regulars who keep coming back."
+        title="A loyalty card that lives on the phone"
+        text="Your customers scan at the counter, collect visits and win free items. It cannot be lost or faked. You get regulars who keep coming back."
       />
       <div className="mt-12 grid gap-4 lg:mt-16 lg:grid-cols-2">
         <div className="rise-in-view relative overflow-hidden rounded-[32px] bg-[#2a1a12] p-7 text-white sm:p-10">
