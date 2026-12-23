@@ -3,7 +3,10 @@ import Link from "next/link";
 import { LegalPage, Part } from "@/components/legal/legal-page";
 import { BUSINESS } from "@/lib/business";
 
-export const metadata: Metadata = { title: "Privacy Policy · AddaPass" };
+export const metadata: Metadata = {
+  title: "Privacy Policy · AddaPass",
+  alternates: { canonical: "/privacy" },
+};
 
 export default function PrivacyPage() {
   const { brand, owner, email } = BUSINESS;

@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { PageAnalytics } from "@/components/page-analytics";
 import { MotionProvider } from "@/components/ui/motion";
 import { Toaster } from "@/components/ui/toaster";
+import { BUSINESS } from "@/lib/business";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,6 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(BUSINESS.website),
   title: "AddaPass",
   description: "Digital loyalty card for your favourite food shops",
 };

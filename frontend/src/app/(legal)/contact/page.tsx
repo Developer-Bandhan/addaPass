@@ -3,7 +3,10 @@ import { LegalPage } from "@/components/legal/legal-page";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { BUSINESS } from "@/lib/business";
 
-export const metadata: Metadata = { title: "Contact · AddaPass" };
+export const metadata: Metadata = {
+  title: "Contact · AddaPass",
+  alternates: { canonical: "/contact" },
+};
 
 export default function ContactPage() {
   const { brand, owner, email, phone, city, state } = BUSINESS;

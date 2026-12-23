@@ -14,6 +14,9 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];
 
+// Pages that are only for shops, customers and the admin: Google must not list them.
+const privatePages = ["/admin", "/c", "/counter", "/owner", "/s", "/status", "/v"];
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   // Do not tell visitors which framework runs the site.
@@ -31,7 +34,13 @@ const nextConfig: NextConfig = {
   },
   // The browser only talks to this server, so login cookies stay first-party.
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      ...privatePages.map((page) => ({
+        source: `${page}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
+    ];
   },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];

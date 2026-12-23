@@ -3,7 +3,10 @@ import Link from "next/link";
 import { LegalPage, Part } from "@/components/legal/legal-page";
 import { BUSINESS } from "@/lib/business";
 
-export const metadata: Metadata = { title: "Refund and Cancellation Policy · AddaPass" };
+export const metadata: Metadata = {
+  title: "Refund and Cancellation Policy · AddaPass",
+  alternates: { canonical: "/refund" },
+};
 
 export default function RefundPage() {
   const { brand, email, phone } = BUSINESS;

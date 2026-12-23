@@ -3,7 +3,10 @@ import Link from "next/link";
 import { LegalPage, Part } from "@/components/legal/legal-page";
 import { BUSINESS } from "@/lib/business";
 
-export const metadata: Metadata = { title: "Terms of Service · AddaPass" };
+export const metadata: Metadata = {
+  title: "Terms of Service · AddaPass",
+  alternates: { canonical: "/terms" },
+};
 
 export default function TermsPage() {
   const { brand, owner, city, state, website } = BUSINESS;

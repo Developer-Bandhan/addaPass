@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CardDemo } from "@/components/home/card-demo";
@@ -22,11 +23,28 @@ import { Eyebrow, SectionTitle, Squiggle, WIDTH } from "@/components/home/sectio
 import { TutorialVideo } from "@/components/home/tutorial-video";
 import { LegalFooter } from "@/components/legal/legal-page";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { BUSINESS } from "@/lib/business";
 
 /*
  * The home page. Every fact on it comes from docs/SPEC.md; names and numbers in the
  * pictures are examples. Prices come from the server (Pricing).
  */
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+/** Tells Google the name of the site and who runs it. Not visible on the page. */
+const SITE_DATA = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: BUSINESS.brand,
+  url: `${BUSINESS.website}/`,
+  publisher: {
+    "@type": "Organization",
+    name: BUSINESS.brand,
+    url: `${BUSINESS.website}/`,
+    logo: `${BUSINESS.website}/icons/icon-512.png`,
+  },
+};
 
 const INK = "text-[#2a1a12]";
 const BUTTON =
@@ -116,6 +134,10 @@ const TRUST: { icon: IconName; title: string; text: string }[] = [
 export default function Home() {
   return (
     <div className={`${displayFont.variable} flex-1 overflow-x-clip bg-[#f7f0e6]`}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_DATA).replace(/</g, "\\u003c") }}
+      />
       <LandingNav />
 
       <main>
