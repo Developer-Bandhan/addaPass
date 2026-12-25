@@ -18,6 +18,7 @@ const toShopDto = async (shop: Shop) => ({
   extraRewards: shop.extraRewards,
   visitGapMinutes: shop.visitGapMinutes,
   redeemMode: shop.redeemMode,
+  poster: shop.poster,
   /** The admin turned the shop off: the owner app shows only that. */
   isTurnedOff: shop.turnedOffAt !== null,
   /** The admin's help number, shown on that page. Only for a shop that is off. */

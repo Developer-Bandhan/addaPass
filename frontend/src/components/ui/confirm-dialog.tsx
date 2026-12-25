@@ -13,6 +13,8 @@ interface Props {
   confirmVariant?: "primary" | "dark" | "danger";
   /** The action is running: the dialog stays open and cannot be closed. */
   busy?: boolean;
+  /** The action cannot be done yet. Cancel still works. */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   confirmLabel,
   confirmVariant = "primary",
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onClose,
 }: Props) {
@@ -70,7 +73,7 @@ export function ConfirmDialog({
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
-          <Button variant={confirmVariant} busy={busy} onClick={onConfirm} className="px-2!">
+          <Button variant={confirmVariant} busy={busy} disabled={confirmDisabled} onClick={onConfirm} className="px-2!">
             {confirmLabel}
           </Button>
         </div>

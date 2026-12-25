@@ -147,3 +147,62 @@ test('reward pictures: saved on the shop; a replaced one is deleted unless still
 
   await client.patch(shopUrl).send({ rewardImageUrl: 'https://evil.example/x.jpg' }).expect(400);
 });
+
+test('owner saves own words and a photo on the wall poster', async () => {
+  const client = await ownerClient(app, '9811111111');
+  const { body } = await client.post('/api/shops').send(shopInput).expect(201);
+  expect(body.shop.poster).toBeNull();
+  const url = `/api/shops/${body.shop.id}`;
+  const upload = async (): Promise<string> =>
+    (await client.post('/api/uploads').set('Content-Type', 'image/jpeg').send(jpg).expect(201)).body.url;
+
+  const first = await upload();
+  const poster = { texts: { offerTop: ' Visit 5 times ', about: '' }, photoUrl: first, photoX: 20, photoSize: 150 };
+  const saved = await client.patch(url).send({ poster }).expect(200);
+  // An empty text stays (it hides the text); the others are ready-made, so they are not saved.
+  expect(saved.body.shop.poster).toEqual({
+    design: 'classic',
+    texts: { offerTop: 'Visit 5 times', about: '' },
+    photoUrl: first,
+    photoX: 20,
+    photoSize: 150,
+  });
+
+  const bold = await client.patch(url).send({ poster: { ...poster, design: 'bold' } }).expect(200);
+  expect(bold.body.shop.poster).toMatchObject({ design: 'bold', photoUrl: first });
+
+  for (const [design, texts] of [
+    ['bite', { biteSide: 'Momo' }],
+    ['stripe', { stripeMain: 'Hungry' }],
+    ['royal', { royalTop: 'Come and get' }],
+  ] as const) {
+    const other = await client.patch(url).send({ poster: { ...poster, design, texts } }).expect(200);
+    expect(other.body.shop.poster).toMatchObject({ design, texts });
+  }
+
+  // Other changes to the shop leave the poster and its photo alone.
+  const renamed = await client.patch(url).send({ name: 'New' }).expect(200);
+  expect(renamed.body.shop.poster.photoUrl).toBe(first);
+  await request(app).get(first).expect(200);
+
+  // A new photo deletes the old one, and so does going back to the ready-made poster.
+  const second = await upload();
+  await client.patch(url).send({ poster: { ...poster, photoUrl: second } }).expect(200);
+  await request(app).get(first).expect(404);
+  const reset = await client.patch(url).send({ poster: null }).expect(200);
+  expect(reset.body.shop.poster).toBeNull();
+  await request(app).get(second).expect(404);
+
+  for (const wrong of [
+    { ...poster, photoUrl: 'https://example.com/a.jpg' },
+    { ...poster, photoUrl: null, design: 'other' },
+    { ...poster, photoUrl: null, photoX: 101 },
+    { ...poster, photoUrl: null, photoSize: 301 },
+    { ...poster, photoUrl: null, texts: { offerFree: 'x'.repeat(13) } },
+  ]) {
+    await client.patch(url).send({ poster: wrong }).expect(400);
+  }
+
+  const other = await ownerClient(app, '9822222222');
+  await other.patch(url).send({ poster: null }).expect(404);
+});

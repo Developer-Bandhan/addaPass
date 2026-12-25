@@ -10,6 +10,7 @@ import {
 import { phoneSchema } from '../../utils/phone';
 import { uploadUrlPattern } from '../uploads/upload.service';
 import { MAX_EXTRA_REWARDS } from '../visits/reward-steps';
+import { PHOTO_SIZE, POSTER_DESIGNS, POSTER_TEXTS, type PosterText } from './poster';
 import { REDEEM_MODES } from './shop.model';
 
 const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_REQUIRED} visits.`;
@@ -61,7 +62,24 @@ export const createShopSchema = z.object({
   visitGapMinutes: fields.visitGapMinutes.default(DEFAULT_VISIT_GAP_MINUTES),
 });
 
-export const updateShopSchema = z.object({ ...fields, redeemMode: z.enum(REDEEM_MODES) }).partial();
+const posterText = (max: number) =>
+  z.string().trim().max(max, `A text on the poster is too long (${max} letters at most).`).optional();
+
+const posterSchema = z.object({
+  design: z.enum(POSTER_DESIGNS).default('classic'),
+  texts: z.object(
+    Object.fromEntries(
+      Object.entries(POSTER_TEXTS).map(([key, max]) => [key, posterText(max)]),
+    ) as Record<PosterText, ReturnType<typeof posterText>>,
+  ),
+  photoUrl: z.string().regex(uploadUrlPattern, 'Please upload the photo again.').nullable(),
+  photoX: z.number().int().min(0).max(100),
+  photoSize: z.number().int().min(PHOTO_SIZE.min).max(PHOTO_SIZE.max).default(100),
+});
+
+export const updateShopSchema = z
+  .object({ ...fields, redeemMode: z.enum(REDEEM_MODES), poster: posterSchema.nullable() })
+  .partial();
 
 export const shopIdSchema = z.object({ shopId: z.uuid() });
 

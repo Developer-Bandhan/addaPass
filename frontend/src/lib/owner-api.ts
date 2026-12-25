@@ -1,6 +1,7 @@
 import { api } from "./api";
 import type { ShopPlan } from "./billing-api";
 import type { Redemption } from "./customer-api";
+import type { PosterSettings } from "./poster";
 import type { RewardStep } from "./rewards";
 
 export interface Owner {
@@ -32,6 +33,8 @@ export type RedeemMode = "scan" | "tap";
 export interface Shop extends ShopInput {
   id: string;
   redeemMode: RedeemMode;
+  /** The owner's own words and photo on the wall poster. Null: the ready-made poster. */
+  poster: PosterSettings | null;
   /** The admin turned the shop off: the app shows only that. */
   isTurnedOff: boolean;
   /** The admin's help number, only while the shop is off. */

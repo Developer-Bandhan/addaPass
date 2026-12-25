@@ -26,6 +26,9 @@ function InstallHelp() {
           Turn on <strong>Notifications</strong>
         </li>
       </ol>
+      <p className="text-xs text-stone-500">
+        Already have the AddaPass icon? Do not add it again, just open it.
+      </p>
     </div>
   );
 }

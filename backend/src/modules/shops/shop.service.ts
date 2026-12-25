@@ -72,17 +72,20 @@ export async function updateShop(
   );
   const before = shopImages(shop);
   await shop.update({ ...input, extraRewards });
-  // A logo or reward picture that was changed or taken out is deleted, so the disk does not fill.
+  // A logo, reward picture or poster photo that was changed or taken out is deleted, so the disk does not fill.
   const after = shopImages(shop);
   await deleteUnusedImages(before.filter((url) => !after.includes(url)));
   return shop;
 }
 
-/** The pictures a shop uses: logo, free item and smaller gifts. */
+/** The pictures a shop uses: logo, free item, smaller gifts and the poster photo. */
 const shopImages = (shop: Shop): string[] =>
-  [shop.logoUrl, shop.rewardImageUrl, ...shop.extraRewards.map((gift) => gift.imageUrl)].filter(
-    (url): url is string => !!url,
-  );
+  [
+    shop.logoUrl,
+    shop.rewardImageUrl,
+    shop.poster?.photoUrl,
+    ...shop.extraRewards.map((gift) => gift.imageUrl),
+  ].filter((url): url is string => !!url);
 
 /** Makes every QR shown or photographed so far useless. Counter screens get a new one by themselves. */
 export async function replaceQrSecret(ownerId: string, shopId: string): Promise<void> {

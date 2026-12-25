@@ -9,6 +9,7 @@ import {
 import { DEFAULT_VISITS_REQUIRED, DEFAULT_VISIT_GAP_MINUTES } from '../../config/constants';
 import { sequelize } from '../../database';
 import type { RewardStep } from '../visits/reward-steps';
+import type { PosterSettings } from './poster';
 
 /**
  * How the shop confirms that it gave a free item.
@@ -56,6 +57,8 @@ export class Shop extends Model<
   declare comebackBody: CreationOptional<string | null>;
   /** The owner's reward alert settings. Null: the ready-made ones. See reward-alerts.service.ts. */
   declare rewardAlerts: CreationOptional<Partial<RewardAlerts> | null>;
+  /** The owner's own words and photo on the wall poster. Null: the ready-made poster. */
+  declare poster: CreationOptional<PosterSettings | null>;
   declare qrSecret: string;
   /** Set when the admin turned the shop off: owner app, counter, scans and alerts stop. null: on. */
   declare turnedOffAt: CreationOptional<Date | null>;
@@ -92,6 +95,7 @@ Shop.init(
     comebackTitle: DataTypes.STRING,
     comebackBody: DataTypes.STRING,
     rewardAlerts: DataTypes.JSONB,
+    poster: DataTypes.JSONB,
     qrSecret: { type: DataTypes.STRING, allowNull: false },
     createdAt: DataTypes.DATE,
     updatedAt: DataTypes.DATE,

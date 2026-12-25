@@ -40,5 +40,8 @@ export const uploadLogo = (file: File) => upload(file, 512);
 /** Uploads a photo for an offer and returns its URL. */
 export const uploadOfferImage = (file: File) => upload(file, 1200);
 
+/** Uploads a photo for the wall poster and returns its URL. Larger, because it is printed. */
+export const uploadPosterPhoto = (file: File) => upload(file, 1600);
+
 /** Uploads a picture of a reward and returns its URL. */
 export const uploadRewardImage = (file: File) => upload(file, 800);

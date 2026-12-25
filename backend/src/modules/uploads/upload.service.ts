@@ -31,11 +31,11 @@ export async function saveImage(data: unknown): Promise<string> {
   return `${UPLOAD_URL}/${name}`;
 }
 
-/** Is this picture still used by a shop (logo, free item, gift) or by an offer? */
+/** Is this picture still used by a shop (logo, free item, gift, poster) or by an offer? */
 async function isUsed(url: string): Promise<boolean> {
   const rows = await sequelize.query(
     `SELECT 1 FROM shops
-      WHERE logo_url = :url OR reward_image_url = :url
+      WHERE logo_url = :url OR reward_image_url = :url OR poster->>'photoUrl' = :url
          OR extra_rewards @> jsonb_build_array(jsonb_build_object('imageUrl', :url::text))
      UNION ALL
      SELECT 1 FROM notifications WHERE image_url = :url

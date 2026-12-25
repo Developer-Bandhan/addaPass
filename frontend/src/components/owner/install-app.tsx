@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { getInstallWay, onInstallChange, promptInstall, type InstallWay } from "@/lib/install";
+import { getInstallWay, markInstalled, onInstallChange, promptInstall, type InstallWay } from "@/lib/install";
 import { showSuccess } from "@/lib/notify";
 
 const HIDDEN_KEY = "addapass-owner-install-hidden";
@@ -56,30 +56,43 @@ export function InstallApp() {
         </svg>
       </button>
 
-      <ConfirmDialog
-        isOpen={isHelpOpen}
-        title="Add to your home screen"
-        confirmLabel="Got it"
-        confirmVariant="dark"
-        onConfirm={() => setIsHelpOpen(false)}
-        onClose={() => setIsHelpOpen(false)}
-      >
-        <ol className="mt-1 space-y-2.5">
-          <Step number={1}>
-            Tap <strong className="font-semibold text-stone-900">Share</strong>{" "}
-            <ShareIcon /> at the bottom of Safari (in Chrome: at the top).
-          </Step>
-          <Step number={2}>
-            Choose <strong className="font-semibold text-stone-900">Add to Home Screen</strong>. You
-            may need to scroll down.
-          </Step>
-          <Step number={3}>
-            Tap <strong className="font-semibold text-stone-900">Add</strong>. AddaPass Shop is now
-            on your home screen.
-          </Step>
-        </ol>
-      </ConfirmDialog>
+      <InstallSteps isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </section>
+  );
+}
+
+/** iPhone: how to add the app from the Share menu. */
+export function InstallSteps({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      isOpen={isOpen}
+      title="Add to your home screen"
+      confirmLabel="I added it"
+      confirmVariant="dark"
+      onConfirm={() => {
+        onClose();
+        markInstalled(); // an iPhone never tells us, so the owner does
+      }}
+      onClose={onClose}
+    >
+      <ol className="mt-1 space-y-2.5">
+        <Step number={1}>
+          Tap <strong className="font-semibold text-stone-900">Share</strong>{" "}
+          <ShareIcon /> at the bottom of Safari (in Chrome: at the top).
+        </Step>
+        <Step number={2}>
+          Choose <strong className="font-semibold text-stone-900">Add to Home Screen</strong>. You
+          may need to scroll down.
+        </Step>
+        <Step number={3}>
+          Tap <strong className="font-semibold text-stone-900">Add</strong>. AddaPass Shop is now
+          on your home screen.
+        </Step>
+      </ol>
+      <p className="mt-3 text-xs text-stone-500">
+        Already have the AddaPass Shop icon? Do not add it again, just tap &quot;I added it&quot;.
+      </p>
+    </ConfirmDialog>
   );
 }
 
