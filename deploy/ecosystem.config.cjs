@@ -19,7 +19,9 @@ module.exports = {
       name: 'addapass-frontend',
       cwd: `${APP}/frontend`,
       script: 'node_modules/next/dist/bin/next',
-      args: 'start -H 127.0.0.1 -p 3001',
+      // "localhost", not 127.0.0.1: Next.js calls itself localhost inside src/proxy.ts, and with
+      // another name here /admin without the secret link gives a 500 instead of a 404.
+      args: 'start -H localhost -p 3001',
       env: { NODE_ENV: 'production', BACKEND_URL: 'http://127.0.0.1:4000' },
       max_memory_restart: '450M',
       exec_mode: 'fork',
