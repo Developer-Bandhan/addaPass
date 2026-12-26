@@ -8,6 +8,7 @@ import { InstallApp } from "./install-app";
 import { OpenCounter } from "./open-counter";
 import { useOwner } from "./owner-context";
 import { needsPayment, PlanNotice, PlanRow } from "./plan-notice";
+import { RequestsLinks } from "./requests-links";
 import { TodayNumbers } from "./today-numbers";
 
 export function DashboardHome() {
@@ -98,7 +99,8 @@ export function DashboardHome() {
           </div>
         </div>
 
-        <OpenCounter />
+        {shop.visitMode === "counter" && <OpenCounter />}
+        <RequestsLinks />
       </section>
 
       <TodayNumbers />

@@ -18,6 +18,11 @@ const toShopDto = async (shop: Shop) => ({
   extraRewards: shop.extraRewards,
   visitGapMinutes: shop.visitGapMinutes,
   redeemMode: shop.redeemMode,
+  visitMode: shop.visitMode,
+  location:
+    shop.latitude === null || shop.longitude === null
+      ? null
+      : { latitude: shop.latitude, longitude: shop.longitude },
   poster: shop.poster,
   /** The admin turned the shop off: the owner app shows only that. */
   isTurnedOff: shop.turnedOffAt !== null,

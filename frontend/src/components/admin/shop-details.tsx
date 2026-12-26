@@ -156,9 +156,10 @@ function Facts({
         : "None",
     ],
     ["Gap between visits", formatVisitGap(shop.visitGapMinutes)],
+    ["Visits counted by", shop.visitMode === "approve" ? "Printed QR, the shop accepts" : "Changing QR on a screen"],
     [
       "Free items given by",
-      shop.redeemMode === "scan" ? "Scanning the ticket" : "Tapping a button",
+      shop.visitMode === "approve" ? "The Requests list" : shop.redeemMode === "scan" ? "Scanning the ticket" : "Tapping a button",
     ],
     ["Map", map || "Not given"],
   ];

@@ -13,8 +13,15 @@ const MAX_FULL_CARDS = 2;
 /** From this many cards on there is a search box. */
 const MIN_CARDS_FOR_SEARCH = 6;
 
+interface CardListProps {
+  cards: Card[];
+  offers?: InboxOffer[];
+  /** Shops that have not accepted the last visit yet */
+  waitingShopIds?: string[];
+}
+
 /** All cards of a customer. The server sends the last visited shop first. */
-export function CardList({ cards, offers = [] }: { cards: Card[]; offers?: InboxOffer[] }) {
+export function CardList({ cards, offers = [], waitingShopIds = [] }: CardListProps) {
   const offersOf = (shopId: string) => offers.filter((o) => o.shopId === shopId);
 
   const [search, setSearch] = useState("");
@@ -23,7 +30,12 @@ export function CardList({ cards, offers = [] }: { cards: Card[]; offers?: Inbox
     return (
       <div className="stagger space-y-4">
         {readyFirst(cards).map((card) => (
-          <StampCard key={card.shop.id} card={card} offers={offersOf(card.shop.id)} />
+          <StampCard
+            key={card.shop.id}
+            card={card}
+            isWaiting={waitingShopIds.includes(card.shop.id)}
+            offers={offersOf(card.shop.id)}
+          />
         ))}
       </div>
     );
@@ -52,7 +64,12 @@ export function CardList({ cards, offers = [] }: { cards: Card[]; offers?: Inbox
         </div>
       )}
       {found.map((card) => (
-        <CardRow key={card.shop.id} card={card} offers={offersOf(card.shop.id)} />
+        <CardRow
+          key={card.shop.id}
+          card={card}
+          isWaiting={waitingShopIds.includes(card.shop.id)}
+          offers={offersOf(card.shop.id)}
+        />
       ))}
       {found.length === 0 && (
         <p className="py-6 text-center text-stone-600">No shop found with this name.</p>
@@ -74,7 +91,7 @@ const MORPH = "duration-400 ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:tran
 const COLOUR = "duration-150 ease-linear motion-reduce:transition-none";
 
 /** One short row. A tap makes the row itself grow into the full card, and back. */
-function CardRow({ card, offers }: { card: Card; offers: InboxOffer[] }) {
+function CardRow({ card, isWaiting, offers }: { card: Card; isWaiting: boolean; offers: InboxOffer[] }) {
   const hasNewOffer = offers.some((o) => o.isNew);
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
@@ -128,7 +145,9 @@ function CardRow({ card, offers }: { card: Card; offers: InboxOffer[] }) {
             <span aria-hidden={isOpen} className={`truncate text-stone-600 ${swap(!isOpen)}`}>
               {isRewardReady
                 ? `${reward.text} is ready`
-                : `${left} more ${left === 1 ? "visit" : "visits"}: ${reward.text}`}
+                : isWaiting
+                  ? "1 visit is waiting for the shop"
+                  : `${left} more ${left === 1 ? "visit" : "visits"}: ${reward.text}`}
             </span>
             <span aria-hidden={!isOpen} className={`truncate text-stone-400 ${swap(isOpen)}`}>
               {lastVisitText(card)}
@@ -163,7 +182,7 @@ function CardRow({ card, offers }: { card: Card; offers: InboxOffer[] }) {
 
       <Reveal isOpen={isOpen}>
         <div className="text-white">
-          <CardDetails card={card} offers={offers} />
+          <CardDetails card={card} isWaiting={isWaiting} offers={offers} />
         </div>
       </Reveal>
     </article>

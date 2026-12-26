@@ -19,6 +19,14 @@ import type { PosterSettings } from './poster';
 export const REDEEM_MODES = ['scan', 'tap'] as const;
 export type RedeemMode = (typeof REDEEM_MODES)[number];
 
+/**
+ * How visits are counted.
+ * counter: a screen shows a QR that changes every 30 seconds, and a scan counts at once.
+ * approve: a printed QR, the customer must be at the shop, and the shop accepts each visit.
+ */
+export const VISIT_MODES = ['counter', 'approve'] as const;
+export type VisitMode = (typeof VISIT_MODES)[number];
+
 export class Shop extends Model<
   InferAttributes<Shop>,
   InferCreationAttributes<Shop>
@@ -37,6 +45,10 @@ export class Shop extends Model<
   declare extraRewards: CreationOptional<RewardStep[]>;
   declare visitGapMinutes: CreationOptional<number>;
   declare redeemMode: CreationOptional<RedeemMode>;
+  declare visitMode: CreationOptional<VisitMode>;
+  /** Where the shop is. Needed for the visit mode 'approve'. */
+  declare latitude: CreationOptional<number | null>;
+  declare longitude: CreationOptional<number | null>;
   /** The end of the free trial or of the paid months. See the billing module. */
   declare planEndsAt: CreationOptional<Date>;
   /** True until the first payment. */
@@ -82,6 +94,9 @@ Shop.init(
     extraRewards: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
     visitGapMinutes: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISIT_GAP_MINUTES },
     redeemMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'scan' },
+    visitMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'counter' },
+    latitude: DataTypes.DOUBLE,
+    longitude: DataTypes.DOUBLE,
     planEndsAt: DataTypes.DATE,
     isTrial: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     offersPerMonth: DataTypes.INTEGER,

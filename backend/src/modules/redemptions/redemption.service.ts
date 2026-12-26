@@ -2,10 +2,10 @@ import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { isQrTokenValid } from '../counter/qr-token.service';
 import { Customer } from '../customers/customer.model';
-import { Shop, type RedeemMode } from '../shops/shop.model';
+import { Shop } from '../shops/shop.model';
 import { getShop } from '../shops/shop.service';
 import { lockCard, takeReward } from '../visits/membership.service';
-import { Redemption } from './redemption.model';
+import { Redemption, type GivenMode } from './redemption.model';
 
 export type RedemptionDetails = Redemption & { shop: Shop; customer: Customer };
 
@@ -13,17 +13,18 @@ export type RedemptionDetails = Redemption & { shop: Shop; customer: Customer };
 type TicketKey = { id: string; customerId: string } | { id: string; shopId: string };
 
 /**
- * Takes a free item. The counter QR proves that the customer is at the shop.
+ * Takes a free item. The counter QR proves that the customer is at the shop. A shop with the
+ * printed QR needs no proof: the ticket waits in its list until it hands over the item.
  * If the customer still has an unused ticket here, that one is returned first. A double tap or a
  * lost connection therefore neither gives two items nor loses one. The next gift comes after.
  */
 export async function redeem(
   customer: Customer,
   shopId: string,
-  qrToken: string,
+  qrToken: string | undefined,
 ): Promise<RedemptionDetails> {
   const shop = await getShop(shopId);
-  if (!isQrTokenValid(shop, qrToken)) {
+  if (shop.visitMode === 'counter' && !isQrTokenValid(shop, qrToken ?? '')) {
     throw new AppError(
       400,
       'QR_EXPIRED',
@@ -70,8 +71,17 @@ export const listActive = (customerId: string): Promise<RedemptionDetails[]> =>
     order: [['createdAt', 'DESC']],
   }) as Promise<RedemptionDetails[]>;
 
+/** The tickets a shop still has to give an item for, the newest first. */
+export const listForShop = (shopId: string): Promise<RedemptionDetails[]> =>
+  Redemption.findAll({
+    where: { shopId, status: 'active' },
+    ...withDetails,
+    order: [['createdAt', 'DESC']],
+    limit: 100,
+  }) as Promise<RedemptionDetails[]>;
+
 /** Marks the item as given. Of two people who do this at the same moment, only one succeeds. */
-export async function give(key: TicketKey, mode: RedeemMode): Promise<RedemptionDetails> {
+export async function give(key: TicketKey, mode: GivenMode): Promise<RedemptionDetails> {
   const [changed] = await Redemption.update(
     { status: 'given', givenAt: new Date(), givenMode: mode },
     { where: { ...key, status: 'active' } },
@@ -88,6 +98,9 @@ export async function give(key: TicketKey, mode: RedeemMode): Promise<Redemption
 /** Only when the shop chose this mode: in scan mode the customer's phone must not decide it. */
 export async function giveByTap(key: TicketKey): Promise<RedemptionDetails> {
   const { shop } = await getRedemption(key);
+  if (shop.visitMode === 'approve') {
+    throw new AppError(409, 'SHOP_CONFIRMS', 'The shop confirms this item on its own phone.');
+  }
   if (shop.redeemMode !== 'tap') {
     throw new AppError(409, 'SCAN_NEEDED', 'The shop must scan the QR on this ticket.');
   }

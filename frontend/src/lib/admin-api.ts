@@ -75,6 +75,7 @@ export interface AdminShopDetails extends AdminShop {
   extraRewards: RewardStep[];
   visitGapMinutes: number;
   redeemMode: "scan" | "tap";
+  visitMode: "counter" | "approve";
   ownerSince: string;
   ready: number;
   waiting: number;

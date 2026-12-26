@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   const { brand, owner, email } = BUSINESS;
   return (
-    <LegalPage title="Privacy Policy" updated="23 December 2026">
+    <LegalPage title="Privacy Policy" updated="27 December 2026">
       <Part title="1. In short">
         <p>
           We collect only what {brand} needs to work: mostly names, mobile numbers and visits. We do not sell your
@@ -27,6 +27,11 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Customers:</strong> name, mobile number, the shops you joined, your visits and free items.
+          </li>
+          <li>
+            <strong>Location:</strong> some shops have a printed QR. When you send a visit there, we ask your
+            phone where it is, only to check that you are at the shop. We do not save it. Of a shop that uses
+            this, we save where the shop is.
           </li>
           <li>
             <strong>Payments by shop owners:</strong> the amount, the date and Razorpay&apos;s payment number. Your

@@ -11,6 +11,9 @@ import type { RedeemMode } from '../shops/shop.model';
 /** active: the customer can still get the item. given: the shop gave it. expired: an old ticket. */
 export type RedemptionStatus = 'active' | 'given' | 'expired';
 
+/** list: from the owner's list of free items to give. */
+export type GivenMode = RedeemMode | 'list';
+
 export class Redemption extends Model<
   InferAttributes<Redemption>,
   InferCreationAttributes<Redemption>
@@ -25,7 +28,7 @@ export class Redemption extends Model<
   declare expiresAt: CreationOptional<Date | null>;
   declare givenAt: CreationOptional<Date | null>;
   /** How the shop confirmed it. Shows which mode works better. */
-  declare givenMode: CreationOptional<RedeemMode | null>;
+  declare givenMode: CreationOptional<GivenMode | null>;
   declare createdAt: CreationOptional<Date>;
 }
 

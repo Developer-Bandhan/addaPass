@@ -2,7 +2,6 @@ import { toPublicShopDto } from '../shops/shop.dto';
 import type { Shop } from '../shops/shop.model';
 import type { Membership } from './membership.model';
 import { readyReward } from './reward-steps';
-import type { VisitResult } from './visit.service';
 
 export const toCardDto = (membership: Membership, shop: Shop) => ({
   shop: toPublicShopDto(shop),
@@ -17,7 +16,7 @@ export const toCardDto = (membership: Membership, shop: Shop) => ({
   notificationsOn: !membership.notificationsOff,
 });
 
-export const toVisitDto = (result: VisitResult & { shop: Shop }) => ({
+export const toVisitDto = (result: { status: string; membership: Membership; shop: Shop }) => ({
   status: result.status,
   card: toCardDto(result.membership, result.shop),
   // The shop's fixed gap, not the time left: people would wait in the shop for another visit.

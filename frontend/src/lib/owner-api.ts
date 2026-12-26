@@ -30,8 +30,14 @@ export interface ShopInput {
  */
 export type RedeemMode = "scan" | "tap";
 
+/** counter: a QR on a screen that changes. approve: a printed QR, and the shop accepts each visit. */
+export type VisitMode = "counter" | "approve";
+
 export interface Shop extends ShopInput {
   id: string;
+  visitMode: VisitMode;
+  /** Where the shop is. Needed for "approve". */
+  location: { latitude: number; longitude: number } | null;
   redeemMode: RedeemMode;
   /** The owner's own words and photo on the wall poster. Null: the ready-made poster. */
   poster: PosterSettings | null;
@@ -322,6 +328,34 @@ export const giveShopTicket = (shopId: string, ticketId: string) =>
     `/shops/${shopId}/redemptions/${ticketId}/give`,
     post(),
   ).then((r) => r.redemption);
+
+export interface VisitRequest {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  /** The time of the scan */
+  createdAt: string;
+}
+
+/** Visits that wait for the shop's answer. */
+export const getVisitRequests = (shopId: string) =>
+  api<{ requests: VisitRequest[] }>(`/shops/${shopId}/visit-requests`).then((r) => r.requests);
+
+/** "rejected" after accept: the customer already has a visit for that time. */
+export const answerVisit = (shopId: string, requestId: string, answer: "accept" | "reject") =>
+  api<{ status: "accepted" | "rejected" }>(
+    `/shops/${shopId}/visit-requests/${requestId}/${answer}`,
+    post(),
+  );
+
+export type ShopTicket = Redemption & { customerPhone: string };
+
+/** Tickets the shop still has to give an item for. */
+export const getShopTickets = (shopId: string) =>
+  api<{ redemptions: ShopTicket[] }>(`/shops/${shopId}/redemptions`).then((r) => r.redemptions);
+
+export const giveFromList = (shopId: string, ticketId: string) =>
+  api(`/shops/${shopId}/redemptions/${ticketId}/give-from-list`, post());
 
 /** Makes all QRs shown until now stop working. */
 export const replaceQrSecret = (shopId: string) =>

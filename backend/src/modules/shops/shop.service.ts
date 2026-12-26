@@ -63,15 +63,19 @@ export const createShop = (ownerId: string, input: CreateShopInput): Promise<Sho
 export async function updateShop(
   ownerId: string,
   shopId: string,
-  input: UpdateShopInput,
+  { location, ...input }: UpdateShopInput,
 ): Promise<Shop> {
   const shop = await getOwnedShop(ownerId, shopId);
   const extraRewards = checkGifts(
     input.extraRewards ?? shop.extraRewards,
     input.visitsRequired ?? shop.visitsRequired,
   );
+  // Without it nobody could be checked, and no visit could be counted.
+  if (input.visitMode === 'approve' && !location && shop.latitude === null) {
+    throw new AppError(400, 'NO_SHOP_LOCATION', 'Set the location of your shop first.');
+  }
   const before = shopImages(shop);
-  await shop.update({ ...input, extraRewards });
+  await shop.update({ ...input, ...location, extraRewards });
   // A logo, reward picture or poster photo that was changed or taken out is deleted, so the disk does not fill.
   const after = shopImages(shop);
   await deleteUnusedImages(before.filter((url) => !after.includes(url)));

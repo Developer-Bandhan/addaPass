@@ -11,4 +11,5 @@ export const toPublicShopDto = (shop: Shop) => ({
   extraRewards: shop.extraRewards,
   phone: shop.phone,
   mapsUrl: shop.mapsUrl,
+  visitMode: shop.visitMode,
 });

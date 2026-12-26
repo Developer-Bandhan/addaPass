@@ -7,11 +7,15 @@ import { buttonClass } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
 import { getShopCard, type PublicShop, type Card, type VisitResult } from "@/lib/customer-api";
 import { JoinFlow } from "./join-flow";
+import { RequestVisit } from "./request-visit";
 import { Problem } from "./problem";
 import { StampCard } from "./stamp-card";
 import { VisitResultView } from "./visit-result";
 
-/** Opened by the wall poster. Shows the card or lets the visitor join. Never adds a visit. */
+/**
+ * Opened by the printed QR. Shows the card or lets the visitor join. At a shop that accepts visits
+ * itself, a member can then send a visit. At other shops (old wall posters) it never adds one.
+ */
 export function PosterPage() {
   const { shopId } = useParams<{ shopId: string }>();
   const [data, setData] = useState<{
@@ -41,6 +45,8 @@ export function PosterPage() {
     };
     return <Problem message={error} onRetry={retry} />;
   }
+  const card = joined?.card ?? data?.card;
+  if (card?.shop.visitMode === "approve") return <RequestVisit card={card} />;
   if (joined) return <VisitResultView result={joined} />;
   if (!data) return <p className="text-stone-600">Please wait…</p>;
   if (!data.card) {

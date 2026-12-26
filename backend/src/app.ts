@@ -21,6 +21,7 @@ import { ownerRoutes } from './modules/owners/owner.routes';
 import { redemptionRoutes, shopRedemptionRoutes } from './modules/redemptions/redemption.routes';
 import { shopRoutes } from './modules/shops/shop.routes';
 import { uploadRoutes } from './modules/uploads/upload.routes';
+import { shopVisitRequestRoutes, visitRequestRoutes } from './modules/visit-requests/visit-request.routes';
 import { cardRoutes, visitRoutes } from './modules/visits/visit.routes';
 
 export function createApp(): Express {
@@ -48,12 +49,14 @@ export function createApp(): Express {
   app.use('/api/shops/:shopId/notifications', shopNotificationRoutes);
   app.use('/api/shops/:shopId/dashboard', dashboardRoutes);
   app.use('/api/shops/:shopId/redemptions', shopRedemptionRoutes);
+  app.use('/api/shops/:shopId/visit-requests', shopVisitRequestRoutes);
   app.use('/api/shops/:shopId/plan', shopPlanRoutes);
   app.use('/api/shops', shopRoutes);
   app.use('/api/prices', priceRoutes);
   app.use('/api/counter', counterRoutes);
   app.use('/api/customers', customerRoutes);
   app.use('/api/visits', visitRoutes);
+  app.use('/api/visit-requests', visitRequestRoutes);
   app.use('/api/cards', cardRoutes);
   app.use('/api/redemptions', redemptionRoutes);
   app.use('/api/push', pushRoutes);

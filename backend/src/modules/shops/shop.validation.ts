@@ -11,7 +11,7 @@ import { phoneSchema } from '../../utils/phone';
 import { uploadUrlPattern } from '../uploads/upload.service';
 import { MAX_EXTRA_REWARDS } from '../visits/reward-steps';
 import { PHOTO_SIZE, POSTER_DESIGNS, POSTER_TEXTS, type PosterText } from './poster';
-import { REDEEM_MODES } from './shop.model';
+import { REDEEM_MODES, VISIT_MODES } from './shop.model';
 
 const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_REQUIRED} visits.`;
 const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_MINUTES} minutes.`;
@@ -78,7 +78,16 @@ const posterSchema = z.object({
 });
 
 export const updateShopSchema = z
-  .object({ ...fields, redeemMode: z.enum(REDEEM_MODES), poster: posterSchema.nullable() })
+  .object({
+    ...fields,
+    redeemMode: z.enum(REDEEM_MODES),
+    visitMode: z.enum(VISIT_MODES),
+    location: z.object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+    }),
+    poster: posterSchema.nullable(),
+  })
   .partial();
 
 export const shopIdSchema = z.object({ shopId: z.uuid() });

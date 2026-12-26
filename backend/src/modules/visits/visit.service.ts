@@ -1,4 +1,4 @@
-import type { Transaction } from 'sequelize';
+import { Op, type Transaction } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { isStopped, requireOpenCard } from '../billing/subscription.service';
@@ -23,15 +23,23 @@ export type ScanResult =
   | { status: 'join_needed'; shop: Shop; pendingToken: string }
   | (VisitResult & { shop: Shop });
 
+/** True when a visit at `at` comes within the shop's gap after the last one. */
+export const isTooSoon = (shop: Shop, { lastVisitAt }: Membership, at: Date): boolean =>
+  lastVisitAt !== null &&
+  lastVisitAt !== undefined &&
+  at.getTime() < lastVisitAt.getTime() + shop.visitGapMinutes * 60_000;
+
 /**
- * Adds one visit, unless the last one was too recent.
+ * Adds one visit, unless the last one was too recent. `at` is earlier than now for a visit that
+ * the shop accepted later.
  * The membership row stays locked until the transaction ends, so scans at the same moment
  * are handled one after another and only the first one counts.
  */
-async function addVisit(
+export async function addVisit(
   shop: Shop,
   customerId: string,
   transaction: Transaction,
+  at = new Date(),
 ): Promise<VisitResult> {
   const membership = await Membership.findOne({
     where: { shopId: shop.id, customerId },
@@ -40,13 +48,22 @@ async function addVisit(
     rejectOnEmpty: true,
   });
 
-  const now = new Date();
-  if (membership.lastVisitAt) {
-    const nextVisitAt = new Date(
-      membership.lastVisitAt.getTime() + shop.visitGapMinutes * 60_000,
-    );
-    if (now < nextVisitAt) return { status: 'already_counted', membership };
-  }
+  // A visit accepted late can be older than the last one. Then it is compared with the visits
+  // around its own time.
+  const { lastVisitAt } = membership;
+  const isLate = !!lastVisitAt && at < lastVisitAt;
+  const gap = shop.visitGapMinutes * 60_000;
+  const isSameVisit = isLate
+    ? (await Visit.count({
+        where: {
+          shopId: shop.id,
+          customerId,
+          createdAt: { [Op.gt]: new Date(at.getTime() - gap), [Op.lt]: new Date(at.getTime() + gap) },
+        },
+        transaction,
+      })) > 0
+    : isTooSoon(shop, membership, at);
+  if (isSameVisit) return { status: 'already_counted', membership };
 
   // A full card stays full until the free item is taken.
   const isFull = membership.currentCount >= shop.visitsRequired;
@@ -54,13 +71,13 @@ async function addVisit(
     {
       currentCount: isFull ? membership.currentCount : membership.currentCount + 1,
       totalVisits: membership.totalVisits + 1,
-      lastVisitAt: now,
+      lastVisitAt: isLate ? lastVisitAt : at,
     },
     { transaction },
   );
   const notificationId = await findRecentOpen(shop.id, customerId, transaction);
   await Visit.create(
-    { shopId: shop.id, customerId, notificationId, createdAt: now },
+    { shopId: shop.id, customerId, notificationId, createdAt: at },
     { transaction },
   );
   if (!isFull) await queueCardAlert(shop, membership, transaction);
@@ -98,6 +115,10 @@ export async function scan(input: {
   const { shopId, qrToken, customerId, pendingToken } = input;
   const shop = await getShop(shopId);
 
+  // A shop counts visits in one way only. Its counter screens change to the other QR by themselves.
+  if (shop.visitMode === 'approve') {
+    throw new AppError(409, 'USE_PRINTED_QR', 'This QR is old. Please scan the printed QR at the shop.');
+  }
   if (!isQrTokenValid(shop, qrToken)) {
     // The phone may have reloaded the page while the customer was filling in the form.
     if (pendingToken && (await hasPendingVisit(shopId, pendingToken))) {

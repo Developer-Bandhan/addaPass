@@ -9,13 +9,14 @@ import { hideMessage, showError } from "@/lib/notify";
 
 /**
  * Redeems with the counter QR that was scanned a moment ago, so no second scan is needed.
+ * At a shop with a printed QR no scan is needed at all.
  * The button is made for the dark card.
  */
 interface Props {
   shop: PublicShop;
   /** The gift that is ready */
   rewardText: string;
-  qrToken: string;
+  qrToken?: string;
 }
 
 export function RedeemNow({ shop, rewardText, qrToken }: Props) {
@@ -57,7 +58,9 @@ export function RedeemNow({ shop, rewardText, qrToken }: Props) {
         onConfirm={takeItem}
         onClose={() => setIsAsking(false)}
       >
-        You get a ticket to show at the shop. It stays in My cards until you get your item.
+        {shop.visitMode === "approve"
+          ? "The shop sees your ticket in its list. It stays in My cards until you get your item."
+          : "You get a ticket to show at the shop. It stays in My cards until you get your item."}
       </ConfirmDialog>
     </>
   );

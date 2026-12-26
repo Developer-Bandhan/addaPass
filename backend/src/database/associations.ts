@@ -11,6 +11,7 @@ import { Shop } from '../modules/shops/shop.model';
 import { CountAdjustment } from '../modules/visits/count-adjustment.model';
 import { Membership } from '../modules/visits/membership.model';
 import { PendingVisit } from '../modules/visits/pending-visit.model';
+import { VisitRequest } from '../modules/visit-requests/visit-request.model';
 import { Visit } from '../modules/visits/visit.model';
 
 let done = false;
@@ -52,6 +53,10 @@ export function setupAssociations(): void {
 
   Shop.hasMany(PendingVisit, { foreignKey: 'shopId', as: 'pendingVisits' });
   PendingVisit.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });
+
+  Shop.hasMany(VisitRequest, { foreignKey: 'shopId', as: 'visitRequests' });
+  VisitRequest.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });
+  VisitRequest.belongsTo(Customer, { foreignKey: 'customerId', as: 'customer' });
 
   Shop.hasMany(CountAdjustment, { foreignKey: 'shopId', as: 'countAdjustments' });
   CountAdjustment.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });

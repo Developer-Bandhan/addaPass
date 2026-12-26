@@ -44,9 +44,10 @@ export function ShopSettings() {
       </section>
 
       <ShopForm shop={shop} onSaved={setShop} />
-      <RedeemModeSwitch />
+      {/* A shop with the printed QR gives free items from its Requests list, and its QR never changes. */}
+      {shop.visitMode === "counter" && <RedeemModeSwitch />}
       <CounterPhones />
-      <QrSecurity />
+      {shop.visitMode === "counter" && <QrSecurity />}
     </div>
   );
 }

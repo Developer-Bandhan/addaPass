@@ -51,7 +51,8 @@ export const getCounterQr: RequestHandler = async (req, res) => {
 
   const { token, refreshInMs } = createQrToken(shop);
   res.set('Cache-Control', 'no-store').json({
-    path: `/v/${shop.id}?t=${token}`,
+    // A shop that accepts visits itself has one QR that never changes.
+    path: shop.visitMode === 'approve' ? `/s/${shop.id}` : `/v/${shop.id}?t=${token}`,
     refreshInMs,
     shop: {
       name: shop.name,

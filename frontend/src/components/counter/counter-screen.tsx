@@ -173,7 +173,7 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
         <p className="mt-0.5 line-clamp-2 text-base leading-snug font-bold tracking-tight break-words text-brand sm:text-lg">
           {shop.rewardText} FREE 🎉
         </p>
-        <p className="mt-1 text-[11px] text-stone-500 short:hidden">Loyalty Counter • Refreshes every 30s</p>
+        <p className="mt-1 text-[11px] text-stone-500 short:hidden">{path.startsWith("/v/") ? "Loyalty Counter • Refreshes every 30s" : "Loyalty Counter"}</p>
       </div>
 
       {!screenStaysOn && (

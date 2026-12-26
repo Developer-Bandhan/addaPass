@@ -7,6 +7,7 @@ import { setShopNotifications, type Card, type InboxOffer, type PublicShop } fro
 import { showError, showSuccess } from "@/lib/notify";
 import { cardStatus, rewardSteps, type RewardStep } from "@/lib/rewards";
 import { formatDate } from "@/lib/time";
+import { RedeemNow } from "./redeem-now";
 import { RewardDialog } from "./reward-dialog";
 import { ShopOffers } from "./shop-offers";
 
@@ -14,7 +15,7 @@ import { ShopOffers } from "./shop-offers";
  * A card made like a paper ticket. Only white on dark, so that the one orange thing is the note
  * on a card with a free item.
  */
-export function StampCard({ card, hasNewStamp, footer, offers }: CardDetailsProps) {
+export function StampCard({ card, hasNewStamp, isWaiting, footer, offers }: CardDetailsProps) {
   const { shop, count } = card;
   return (
     <article className="overflow-hidden rounded-3xl bg-gradient-to-b from-[#2d2521] to-[#1a1512] text-white shadow-[0_18px_34px_-18px_rgba(28,25,23,0.7)]">
@@ -36,7 +37,7 @@ export function StampCard({ card, hasNewStamp, footer, offers }: CardDetailsProp
           <span className="text-stone-400"> / {shop.visitsRequired}</span>
         </p>
       </div>
-      <CardDetails card={card} hasNewStamp={hasNewStamp} footer={footer} offers={offers} />
+      <CardDetails card={card} hasNewStamp={hasNewStamp} isWaiting={isWaiting} footer={footer} offers={offers} />
     </article>
   );
 }
@@ -85,6 +86,8 @@ interface CardDetailsProps {
   card: Card;
   /** The last stamp was given just now, so it pops up. */
   hasNewStamp?: boolean;
+  /** A visit was sent, and the shop has not accepted it yet. */
+  isWaiting?: boolean;
   /** Shown under the tear line instead of the shop's links. `null`: nothing under the stamps. */
   footer?: ReactNode;
   /** The shop's offers of the last 30 days. Only on My cards. */
@@ -92,7 +95,7 @@ interface CardDetailsProps {
 }
 
 /** The part of a card under the shop name. Made for a dark background. */
-export function CardDetails({ card, hasNewStamp = false, footer, offers = [] }: CardDetailsProps) {
+export function CardDetails({ card, hasNewStamp = false, isWaiting = false, footer, offers = [] }: CardDetailsProps) {
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
   // The gift circle the customer tapped, shown in a dialog.
@@ -129,7 +132,19 @@ export function CardDetails({ card, hasNewStamp = false, footer, offers = [] }: 
           onClose={() => setPicked((old) => ({ ...old, isOpen: false }))}
         />
 
-        {isRewardReady && footer === undefined && (
+        {isWaiting && (
+          <p className="mt-4 flex items-center gap-2 rounded-xl bg-white/8 px-3 py-2.5 text-[13px] leading-snug text-stone-200">
+            <Icon name="clock" className="h-4.5 w-4.5 shrink-0 text-amber-300" />1 visit is waiting for the shop
+          </p>
+        )}
+
+        {isRewardReady && footer === undefined && shop.visitMode === "approve" && (
+          <div className="mt-4">
+            <RedeemNow shop={shop} rewardText={reward.text} />
+          </div>
+        )}
+
+        {isRewardReady && footer === undefined && shop.visitMode !== "approve" && (
           <div className="mt-4 flex items-center gap-3 rounded-xl bg-white/8 p-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand">
               <Icon name="qr" className="h-5 w-5" />

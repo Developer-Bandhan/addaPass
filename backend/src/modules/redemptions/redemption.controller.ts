@@ -3,10 +3,9 @@ import { currentCustomer } from '../../middleware/customer-session';
 import { currentOwner } from '../../middleware/require-owner';
 import { getOwnedShop } from '../shops/shop.service';
 import { shopIdSchema } from '../shops/shop.validation';
-import { scanSchema } from '../visits/visit.validation';
 import * as redemptionService from './redemption.service';
 import type { RedemptionDetails } from './redemption.service';
-import { redemptionIdSchema } from './redemption.validation';
+import { redeemSchema, redemptionIdSchema } from './redemption.validation';
 
 const toDto = (redemption: RedemptionDetails) => ({
   id: redemption.id,
@@ -17,6 +16,7 @@ const toDto = (redemption: RedemptionDetails) => ({
   status: redemption.status,
   givenAt: redemption.givenAt,
   redeemMode: redemption.shop.redeemMode,
+  visitMode: redemption.shop.visitMode,
   createdAt: redemption.createdAt,
   // Lets the phone show the right time even if its own clock is wrong.
   serverTime: new Date(),
@@ -26,7 +26,7 @@ const redemptionId = (req: Request) => redemptionIdSchema.parse(req.params).rede
 
 export const redeem: RequestHandler = async (req, res) => {
   const customer = currentCustomer(req);
-  const { shopId, token } = scanSchema.parse(req.body);
+  const { shopId, token } = redeemSchema.parse(req.body);
   const redemption = await redemptionService.redeem(customer, shopId, token);
   res.json({ redemption: toDto(redemption) });
 };
@@ -53,6 +53,22 @@ export const giveByTap: RequestHandler = async (req, res) => {
 const shopTicket = async (req: Request) => {
   const shop = await getOwnedShop(currentOwner(req).id, shopIdSchema.parse(req.params).shopId);
   return { id: redemptionId(req), shopId: shop.id };
+};
+
+export const listForShop: RequestHandler = async (req, res) => {
+  const shop = await getOwnedShop(currentOwner(req).id, shopIdSchema.parse(req.params).shopId);
+  const redemptions = await redemptionService.listForShop(shop.id);
+  res.json({
+    redemptions: redemptions.map((redemption) => ({
+      ...toDto(redemption),
+      customerPhone: redemption.customer.phone,
+    })),
+  });
+};
+
+export const giveFromList: RequestHandler = async (req, res) => {
+  const redemption = await redemptionService.give(await shopTicket(req), 'list');
+  res.json({ redemption: toDto(redemption) });
 };
 
 export const getShopRedemption: RequestHandler = async (req, res) => {

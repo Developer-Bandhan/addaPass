@@ -1,4 +1,5 @@
 import { api } from "./api";
+import type { Position } from "./location";
 import type { RewardStep } from "./rewards";
 
 export interface PublicShop {
@@ -13,6 +14,11 @@ export interface PublicShop {
   extraRewards: RewardStep[];
   phone: string | null;
   mapsUrl: string | null;
+  /**
+   * approve: a printed QR, and the shop accepts each visit. counter: the changing QR on a screen.
+   * Missing on the home page's example card.
+   */
+  visitMode?: "counter" | "approve";
 }
 
 export interface Card {
@@ -98,7 +104,27 @@ export const setShopNotifications = (shopId: string, on: boolean) =>
   api<{ on: boolean }>(`/cards/${shopId}/notifications`, { method: "PUT", body: { on } });
 
 export const getCards = () =>
-  api<{ customer: { name: string; phone: string }; cards: Card[] }>("/cards");
+  api<{
+    customer: { name: string; phone: string };
+    cards: Card[];
+    /** Shops that have not accepted this customer's last visit yet */
+    waitingShopIds: string[];
+  }>("/cards");
+
+export type VisitRequestStatus = "waiting" | "accepted" | "rejected";
+
+/** Sends a visit to a shop with a printed QR. The location is only checked, not saved. */
+export const requestVisit = (shopId: string, position: Position) =>
+  api<Omit<VisitResult, "status"> & { status: "waiting" | "already_counted" | "paused" }>(
+    "/visit-requests",
+    post({ shopId, position }),
+  );
+
+/** The last visit sent to this shop. `status` is null when there is none. */
+export const getVisitRequest = (shopId: string) =>
+  api<Omit<VisitResult, "status"> & { status: VisitRequestStatus | null }>(
+    `/visit-requests/${shopId}`,
+  );
 
 export const getShopCard = (shopId: string) =>
   api<{ shop: PublicShop; customerName: string | null; card: Card | null }>(`/cards/${shopId}`);
@@ -113,12 +139,13 @@ export interface Redemption {
   status: "active" | "given" | "expired";
   givenAt: string | null;
   redeemMode: "scan" | "tap";
+  visitMode: "counter" | "approve";
   createdAt: string;
   serverTime: string;
 }
 
-/** Takes the free item. `token` comes from the counter QR. */
-export const redeem = (shopId: string, token: string) =>
+/** Takes the free item. `token` comes from the counter QR. Shops with a printed QR need none. */
+export const redeem = (shopId: string, token?: string) =>
   api<{ redemption: Redemption }>("/redemptions", post({ shopId, token })).then(
     (r) => r.redemption,
   );

@@ -25,12 +25,29 @@ type State =
   | { view: "loading" }
   | { view: "login" }
   | { view: "error"; message: string }
-  | { view: "cards"; name: string; cards: Card[]; active: Redemption[]; offers: InboxOffer[] };
+  | {
+      view: "cards";
+      name: string;
+      cards: Card[];
+      waitingShopIds: string[];
+      active: Redemption[];
+      offers: InboxOffer[];
+    };
+
+/** How often a visit that waits for the shop is checked. */
+const CHECK_MS = 5000;
 
 const loadState = (): Promise<State> =>
   // Offers are extra: the cards still show when they fail to load.
   Promise.all([getCards(), getActiveRedemptions(), getOffers().catch(() => [])]).then(
-    ([{ customer, cards }, active, offers]) => ({ view: "cards", name: customer.name, cards, active, offers }),
+    ([{ customer, cards, waitingShopIds }, active, offers]) => ({
+      view: "cards",
+      name: customer.name,
+      cards,
+      waitingShopIds,
+      active,
+      offers,
+    }),
     (err) =>
       err instanceof ApiError && err.status === 401
         ? { view: "login" }
@@ -48,6 +65,23 @@ export function MyCards() {
       active = false;
     };
   }, []);
+
+  // The new stamp appears by itself when the shop accepts the visit.
+  const isWaiting = state.view === "cards" && state.waitingShopIds.length > 0;
+  useEffect(() => {
+    if (!isWaiting) return;
+    let active = true;
+    const check = async () => {
+      if (document.hidden) return;
+      const next = await loadState();
+      if (active && next.view === "cards") setState(next);
+    };
+    const timer = setInterval(check, CHECK_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [isWaiting]);
 
   if (state.view !== "cards") {
     return (
@@ -106,7 +140,9 @@ export function MyCards() {
           </Link>
         ))}
 
-        {state.cards.length === 0 ? <NoCards /> : <CardList cards={state.cards} offers={state.offers} />}
+        {state.cards.length === 0 ? <NoCards /> : (
+          <CardList cards={state.cards} offers={state.offers} waitingShopIds={state.waitingShopIds} />
+        )}
 
         <FeedbackBox from="customer" />
       </div>

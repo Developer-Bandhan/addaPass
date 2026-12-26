@@ -6,6 +6,7 @@ import { requireOpenCard } from '../billing/subscription.service';
 import { toPublicShopDto } from '../shops/shop.dto';
 import { getShop } from '../shops/shop.service';
 import { shopIdSchema } from '../shops/shop.validation';
+import { listWaitingShops } from '../visit-requests/visit-request.service';
 import * as membershipService from './membership.service';
 import { joinSource, pendingCookie } from './pending-cookie';
 import { toCardDto, toVisitDto } from './visit.dto';
@@ -40,10 +41,15 @@ export const scan: RequestHandler = async (req, res) => {
 
 export const listCards: RequestHandler = async (req, res) => {
   const customer = currentCustomer(req);
-  const cards = await membershipService.listCards(customer.id);
+  const [cards, waitingShopIds] = await Promise.all([
+    membershipService.listCards(customer.id),
+    listWaitingShops(customer.id),
+  ]);
   res.json({
     customer: { name: customer.name, phone: customer.phone },
     cards: cards.map((card) => toCardDto(card, card.shop)),
+    /** Shops that have not accepted this customer's last visit yet. */
+    waitingShopIds,
   });
 };
 

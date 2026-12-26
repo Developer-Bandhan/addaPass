@@ -32,6 +32,7 @@ export interface ShopDetails extends ShopSummary {
   extraRewards: RewardStep[];
   visitGapMinutes: number;
   redeemMode: string;
+  visitMode: string;
   ownerSince: Date;
   /** Customers whose card is full */
   ready: number;
@@ -134,7 +135,7 @@ export async function getShopDetails(shopId: string): Promise<ShopDetails> {
     `SELECT ${COLUMNS}, s.phone, s.maps_url AS "mapsUrl", s.reward_text AS "rewardText",
             s.visits_required AS "visitsRequired", s.extra_rewards AS "extraRewards",
             s.visit_gap_minutes AS "visitGapMinutes",
-            s.redeem_mode AS "redeemMode", o.created_at AS "ownerSince",
+            s.redeem_mode AS "redeemMode", s.visit_mode AS "visitMode", o.created_at AS "ownerSince",
             COALESCE(r.waiting_count, 0) AS waiting,
             (SELECT count(*)::int FROM memberships m
              WHERE m.shop_id = s.id AND ${REWARD_READY_SQL}) AS ready,

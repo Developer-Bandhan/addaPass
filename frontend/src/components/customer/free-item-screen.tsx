@@ -96,6 +96,21 @@ function Screen({ ticket, onChange }: ScreenProps) {
     );
   }
 
+  if (ticket.visitMode === "approve") {
+    return (
+      <Frame title="Ask the shop for your item" note="This ticket stays in My cards until you get your item.">
+        <Ticket ticket={ticket}>
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-800">
+            <Icon name="clock" className="h-8 w-8" />
+          </span>
+          <p className="mt-4 text-sm text-stone-600">
+            The shop sees your name in its list. It gives you the item and completes the ticket.
+          </p>
+        </Ticket>
+      </Frame>
+    );
+  }
+
   const isTap = ticket.redeemMode === "tap";
   return (
     <Frame

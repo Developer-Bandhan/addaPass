@@ -57,7 +57,7 @@ export function VisitResultView({ result, qrToken }: Props) {
           card={card}
           hasNewStamp={status === "counted"}
           footer={
-            ready && qrToken ? <RedeemNow shop={card.shop} rewardText={ready.text} qrToken={qrToken} /> : null
+            ready && (qrToken || card.shop.visitMode === "approve") ? <RedeemNow shop={card.shop} rewardText={ready.text} qrToken={qrToken} /> : null
           }
         />
       </div>
