@@ -19,7 +19,7 @@ APP=$ROOT/app
 RELEASES=$ROOT/releases
 CURRENT=$ROOT/current
 ENV_FILE=$ROOT/backend.env       # kept outside the code, so a deploy never touches it
-SITE=https://addapass.renolds.in
+SITE=https://addapass.in
 KEEP=3                           # versions kept on disk, the live one included
 
 step() { echo; echo "==> $*"; }
