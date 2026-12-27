@@ -5,7 +5,6 @@ import { formatVisitGap } from "@/lib/time";
 import { CounterPhones } from "./counter-phones";
 import { useOwner } from "./owner-context";
 import { QrSecurity } from "./qr-security";
-import { RedeemModeSwitch } from "./redeem-mode-switch";
 import { ShopForm } from "./shop-form";
 import { PageHeader } from "./page-header";
 
@@ -44,7 +43,6 @@ export function ShopSettings() {
       </section>
 
       <ShopForm shop={shop} onSaved={setShop} />
-      <RedeemModeSwitch />
       <CounterPhones />
       <QrSecurity />
     </div>

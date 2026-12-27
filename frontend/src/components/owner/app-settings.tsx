@@ -3,12 +3,14 @@
 import { AppLockSetting } from "./app-lock-setting";
 import { InstallSetting } from "./install-setting";
 import { PageHeader } from "./page-header";
+import { RedeemModeSwitch } from "./redeem-mode-switch";
 
-/** Settings for the owner app on this phone, such as the fingerprint lock. Opened from the menu. */
+/** Settings from the menu: how free items are given, and the owner app on this phone. */
 export function AppSettings() {
   return (
     <div className="stagger space-y-5">
       <PageHeader title="Settings" />
+      <RedeemModeSwitch />
       <AppLockSetting />
       <InstallSetting />
     </div>
