@@ -1,8 +1,7 @@
 import type { Transaction } from 'sequelize';
 import { sequelize } from '../../database';
-import { AppError } from '../../utils/app-error';
 import { isStopped, requireOpenCard } from '../billing/subscription.service';
-import { isQrTokenValid } from '../counter/qr-token.service';
+import { acceptQr, qrError, useBillQr, type QrScan } from '../counter/bill-qr.service';
 import { queueCardAlert } from '../notifications/automatic.service';
 import { findRecentOpen } from '../notifications/open.service';
 import type { Shop } from '../shops/shop.model';
@@ -91,34 +90,37 @@ export async function joinShop(
 /** Handles a scan of the counter QR. */
 export async function scan(input: {
   shopId: string;
-  qrToken: string;
+  qr: QrScan;
   customerId: string | null;
   pendingToken: string | null;
 }): Promise<ScanResult> {
-  const { shopId, qrToken, customerId, pendingToken } = input;
+  const { shopId, qr, customerId, pendingToken } = input;
   const shop = await getShop(shopId);
 
-  if (!isQrTokenValid(shop, qrToken)) {
+  const { isValid, billQr } = await acceptQr(shop, qr);
+  if (!isValid) {
     // The phone may have reloaded the page while the customer was filling in the form.
     if (pendingToken && (await hasPendingVisit(shopId, pendingToken))) {
       return { status: 'join_needed', shop, pendingToken };
     }
-    throw new AppError(
-      400,
-      'QR_EXPIRED',
-      'This QR is expired. Please scan the QR on the counter.',
-    );
+    throw qrError(shop);
   }
 
   const membership =
     customerId && (await Membership.findOne({ where: { shopId, customerId } }));
   if (!membership) {
     await requireOpenCard(shop);
-    return { status: 'join_needed', shop, pendingToken: await createPendingVisit(shopId) };
+    if (billQr?.usedAt) throw qrError(shop);
+    const newToken = await createPendingVisit(shopId, billQr?.id);
+    return { status: 'join_needed', shop, pendingToken: newToken };
   }
   if (await isStopped(shop)) return { status: 'paused', membership, shop };
-  const result = await sequelize.transaction((transaction) =>
-    addVisit(shop, membership.customerId, transaction),
-  );
+  const result = await sequelize.transaction(async (transaction): Promise<VisitResult> => {
+    // The visit of this bill is already on the card: the customer opened the page again.
+    if (billQr && !(await useBillQr(billQr.id, transaction))) {
+      return { status: 'already_counted', membership };
+    }
+    return addVisit(shop, membership.customerId, transaction);
+  });
   return { ...result, shop };
 }

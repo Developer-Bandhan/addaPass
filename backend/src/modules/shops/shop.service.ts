@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { trialEnd } from '../billing/subscription.service';
+import { BillQr } from '../counter/bill-qr.model';
 import { deleteUnusedImages } from '../uploads/upload.service';
 import { Owner } from '../owners/owner.model';
 import { Shop } from './shop.model';
@@ -91,6 +92,7 @@ const shopImages = (shop: Shop): string[] =>
 export async function replaceQrSecret(ownerId: string, shopId: string): Promise<void> {
   const shop = await getOwnedShop(ownerId, shopId);
   await shop.update({ qrSecret: createQrSecret() });
+  await BillQr.destroy({ where: { shopId: shop.id } });
 }
 
 /** Finds a shop for customers. A shop the admin turned off looks like it does not exist. */

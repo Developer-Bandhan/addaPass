@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 
 export interface CounterData {
-  /** Path and token to put in the QR. */
-  path: string;
+  /** Path and token to put in the QR. Null: the cashier opens a QR for each bill (use-bill-qr.ts). */
+  path: string | null;
+  /** Only a bill of this many rupees gives a visit. Null: every scan. */
+  minBill: number | null;
   refreshInMs: number;
   shop: { name: string; logoUrl: string | null; rewardText: string; visitsRequired: number };
 }

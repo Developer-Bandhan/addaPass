@@ -33,6 +33,8 @@ export type RedeemMode = "scan" | "tap";
 export interface Shop extends ShopInput {
   id: string;
   redeemMode: RedeemMode;
+  /** Only a bill of this many rupees gives a visit. Null: every scan. */
+  minBill: number | null;
   /** The owner's own words and photo on the wall poster. Null: the ready-made poster. */
   poster: PosterSettings | null;
   /** The admin turned the shop off: the app shows only that. */

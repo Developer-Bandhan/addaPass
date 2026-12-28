@@ -1,6 +1,6 @@
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
-import { isQrTokenValid } from '../counter/qr-token.service';
+import { isAtCounter, qrError, type QrScan } from '../counter/bill-qr.service';
 import { Customer } from '../customers/customer.model';
 import { Shop, type RedeemMode } from '../shops/shop.model';
 import { getShop } from '../shops/shop.service';
@@ -20,16 +20,10 @@ type TicketKey = { id: string; customerId: string } | { id: string; shopId: stri
 export async function redeem(
   customer: Customer,
   shopId: string,
-  qrToken: string,
+  qr: QrScan,
 ): Promise<RedemptionDetails> {
   const shop = await getShop(shopId);
-  if (!isQrTokenValid(shop, qrToken)) {
-    throw new AppError(
-      400,
-      'QR_EXPIRED',
-      'This QR is expired. Please scan the QR on the counter.',
-    );
-  }
+  if (!(await isAtCounter(shop, qr))) throw qrError(shop);
 
   const ids = { shopId, customerId: customer.id };
   const redemption = await sequelize.transaction(async (transaction) => {

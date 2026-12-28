@@ -1,3 +1,4 @@
+import { BillQr } from '../modules/counter/bill-qr.model';
 import { CounterDevice } from '../modules/counter/counter-device.model';
 import { CustomerDevice } from '../modules/customers/customer-device.model';
 import { Customer } from '../modules/customers/customer.model';
@@ -28,6 +29,9 @@ export function setupAssociations(): void {
 
   Shop.hasMany(CounterDevice, { foreignKey: 'shopId', as: 'counterDevices' });
   CounterDevice.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });
+
+  Shop.hasMany(BillQr, { foreignKey: 'shopId', as: 'billQrs' });
+  BillQr.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });
 
   Customer.hasMany(CustomerDevice, { foreignKey: 'customerId', as: 'devices' });
   CustomerDevice.belongsTo(Customer, { foreignKey: 'customerId', as: 'customer' });

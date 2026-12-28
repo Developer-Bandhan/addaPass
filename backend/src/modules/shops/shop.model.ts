@@ -37,6 +37,8 @@ export class Shop extends Model<
   declare extraRewards: CreationOptional<RewardStep[]>;
   declare visitGapMinutes: CreationOptional<number>;
   declare redeemMode: CreationOptional<RedeemMode>;
+  /** Only a bill of this many rupees gives a visit. Null: every scan. See counter/bill-qr.service.ts. */
+  declare minBill: CreationOptional<number | null>;
   /** The end of the free trial or of the paid months. See the billing module. */
   declare planEndsAt: CreationOptional<Date>;
   /** True until the first payment. */
@@ -82,6 +84,7 @@ Shop.init(
     extraRewards: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
     visitGapMinutes: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISIT_GAP_MINUTES },
     redeemMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'scan' },
+    minBill: DataTypes.INTEGER,
     planEndsAt: DataTypes.DATE,
     isTrial: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     offersPerMonth: DataTypes.INTEGER,

@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { phoneKey } from "./phone-key";
 import type { RewardStep } from "./rewards";
 
 export interface PublicShop {
@@ -11,6 +12,8 @@ export interface PublicShop {
   visitsRequired: number;
   /** Smaller gifts before the free item */
   extraRewards: RewardStep[];
+  /** Only a bill of this many rupees gives a visit. Missing on the home page's example card. */
+  minBill?: number | null;
   phone: string | null;
   mapsUrl: string | null;
 }
@@ -57,7 +60,7 @@ export function scanQr(shopId: string, token: string): Promise<VisitResult | Joi
   const key = `${shopId} ${token}`;
   let result = scans.get(key);
   if (!result) {
-    result = api<VisitResult | JoinNeeded>("/visits/scan", post({ shopId, token }));
+    result = api<VisitResult | JoinNeeded>("/visits/scan", post({ shopId, token, phoneKey: phoneKey() }));
     scans.set(key, result);
     result.then(
       // Joining changes what the next answer would be, so only final results are kept.
@@ -119,7 +122,7 @@ export interface Redemption {
 
 /** Takes the free item. `token` comes from the counter QR. */
 export const redeem = (shopId: string, token: string) =>
-  api<{ redemption: Redemption }>("/redemptions", post({ shopId, token })).then(
+  api<{ redemption: Redemption }>("/redemptions", post({ shopId, token, phoneKey: phoneKey() })).then(
     (r) => r.redemption,
   );
 

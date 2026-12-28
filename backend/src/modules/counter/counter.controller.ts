@@ -3,7 +3,8 @@ import { currentOwner } from '../../middleware/require-owner';
 import { createSessionCookie } from '../../utils/session-cookie';
 import { shopIdSchema } from '../shops/shop.validation';
 import * as deviceService from './counter-device.service';
-import { deviceParamsSchema, registerDeviceSchema } from './counter.validation';
+import { BILL_QR_SHOW_MS, closeBillQr, isBillQrScanned, openBillQr } from './bill-qr.service';
+import { billQrIdSchema, deviceParamsSchema, registerDeviceSchema } from './counter.validation';
 import { createQrToken, QR_WINDOW_MS } from './qr-token.service';
 
 const counterCookie = createSessionCookie('vc_counter', 365);
@@ -43,6 +44,8 @@ export const revokeDevice: RequestHandler = async (req, res) => {
   res.json({ ok: true });
 };
 
+const qrPath = (shopId: string, token: string) => `/v/${shopId}?t=${token}`;
+
 /** What the counter screen shows. Called by the counter device every 30 seconds. */
 export const getCounterQr: RequestHandler = async (req, res) => {
   const cookie = counterCookie.read(req);
@@ -51,7 +54,9 @@ export const getCounterQr: RequestHandler = async (req, res) => {
 
   const { token, refreshInMs } = createQrToken(shop);
   res.set('Cache-Control', 'no-store').json({
-    path: `/v/${shop.id}?t=${token}`,
+    // With a smallest bill there is no QR until the cashier opens one.
+    path: shop.minBill === null ? qrPath(shop.id, token) : null,
+    minBill: shop.minBill,
     refreshInMs,
     shop: {
       name: shop.name,
@@ -60,4 +65,24 @@ export const getCounterQr: RequestHandler = async (req, res) => {
       visitsRequired: shop.visitsRequired,
     },
   });
+};
+
+/** The cashier saw a bill that is big enough: a QR for one customer. */
+export const createBillQr: RequestHandler = async (req, res) => {
+  const shop = await deviceService.getCounterShop(counterCookie.read(req));
+  const { id, token } = await openBillQr(shop);
+  res.status(201).json({ id, path: qrPath(shop.id, token), showForMs: BILL_QR_SHOW_MS });
+};
+
+export const getBillQr: RequestHandler = async (req, res) => {
+  const { id } = billQrIdSchema.parse(req.params);
+  const shop = await deviceService.getCounterShop(counterCookie.read(req));
+  res.set('Cache-Control', 'no-store').json({ isScanned: await isBillQrScanned(shop.id, id) });
+};
+
+export const deleteBillQr: RequestHandler = async (req, res) => {
+  const { id } = billQrIdSchema.parse(req.params);
+  const shop = await deviceService.getCounterShop(counterCookie.read(req));
+  await closeBillQr(shop.id, id);
+  res.json({ ok: true });
 };

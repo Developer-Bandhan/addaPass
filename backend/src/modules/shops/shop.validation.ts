@@ -16,6 +16,8 @@ import { REDEEM_MODES } from './shop.model';
 const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_REQUIRED} visits.`;
 const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_MINUTES} minutes.`;
 
+const billMessage = 'Enter an amount from ₹1 to ₹1,00,000, without paise.';
+
 const fields = {
   name: z.string().trim().min(1, 'Enter the shop name.').max(100, 'Shop name is too long.'),
   logoUrl: z.string().regex(uploadUrlPattern, 'Please upload the logo again.').nullable(),
@@ -78,7 +80,12 @@ const posterSchema = z.object({
 });
 
 export const updateShopSchema = z
-  .object({ ...fields, redeemMode: z.enum(REDEEM_MODES), poster: posterSchema.nullable() })
+  .object({
+    ...fields,
+    redeemMode: z.enum(REDEEM_MODES),
+    minBill: z.number(billMessage).int(billMessage).min(1, billMessage).max(100_000, billMessage).nullable(),
+    poster: posterSchema.nullable(),
+  })
   .partial();
 
 export const shopIdSchema = z.object({ shopId: z.uuid() });

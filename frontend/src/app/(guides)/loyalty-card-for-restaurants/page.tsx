@@ -57,18 +57,18 @@ export default function RestaurantsPage() {
 
       <GuideSection title="Small bill, big bill: set one clear rule">
         <p>
-          AddaPass counts visits, not rupees. A ₹150 lunch and a ₹2,000 dinner are both one visit. That is simple for
-          guests, but decide these three things first and write them on the board:
+          AddaPass counts visits, not rupees, so a ₹600 dinner and a ₹2,000 dinner are both one visit. That is simple
+          for guests. Decide these three things first and write them on the board:
         </p>
         <GuideList
           items={[
             {
               title: "A smallest bill",
-              text: "For example “Scan with bills above ₹300”. Your cashier shows the QR only for those bills. The app does not check the amount.",
+              text: "Set an amount, like ₹500, in Settings. The QR then stays hidden until your cashier checks the bill and taps “Bill is ₹500 or more”.",
             },
             {
               title: "One scan for one bill",
-              text: "When six people eat together, the person who pays scans. Otherwise one dinner gives six visits.",
+              text: "When six people eat together, the person who pays scans. With a smallest bill set, each QR works for one phone only.",
             },
             {
               title: "Dine-in, takeaway or both",
@@ -84,7 +84,7 @@ export default function RestaurantsPage() {
           items={[
             {
               title: "Keep the QR with the cashier",
-              text: "Any old phone or tablet with internet can show it. The code changes every 30 seconds, so a photo of it does not work later.",
+              text: "Any old phone or tablet with internet can show it. An old QR stops working by itself, so a photo of it does not help anyone later.",
             },
             {
               title: "The guest scans while paying",

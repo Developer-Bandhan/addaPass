@@ -9,6 +9,7 @@ export const toPublicShopDto = (shop: Shop) => ({
   rewardImageUrl: shop.rewardImageUrl,
   visitsRequired: shop.visitsRequired,
   extraRewards: shop.extraRewards,
+  minBill: shop.minBill,
   phone: shop.phone,
   mapsUrl: shop.mapsUrl,
 });
