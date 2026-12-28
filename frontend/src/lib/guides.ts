@@ -23,6 +23,13 @@ export const GUIDES = {
     description:
       "Give cafe customers a free coffee after a few visits. How many visits to ask for, what a free coffee costs you, and how to run it with one QR.",
   },
+  restaurants: {
+    path: "/loyalty-card-for-restaurants",
+    label: "Loyalty card for restaurants",
+    title: "Digital Loyalty Card for Restaurants in India | AddaPass",
+    description:
+      "Bring restaurant guests back with a free dish after a few visits. What it costs, rules for small and big bills, and how to run it at the billing counter.",
+  },
   momo: {
     path: "/loyalty-card-for-momo-stalls",
     label: "Loyalty card for momo stalls",
