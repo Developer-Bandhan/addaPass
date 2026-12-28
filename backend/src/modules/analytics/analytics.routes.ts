@@ -8,6 +8,8 @@ import { createLimiter } from '../../utils/rate-limit';
 // Route templates only. IDs in customer, poster and QR URLs must never reach the table.
 const pageSchema = z.enum([
   '/', '/contact', '/privacy', '/refund', '/status', '/terms',
+  '/loyalty-card-for-cafes', '/loyalty-card-for-momo-stalls',
+  '/paper-stamp-card-vs-digital', '/how-to-get-repeat-customers',
   '/c', '/c/free/[id]', '/c/offer/[id]', '/c/redeem/[id]',
   '/s/[id]', '/v/[id]', '/counter',
   '/owner', '/owner/app-settings', '/owner/customers', '/owner/free/[id]', '/owner/login',
