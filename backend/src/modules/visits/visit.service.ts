@@ -30,6 +30,7 @@ export type ScanResult =
 async function addVisit(
   shop: Shop,
   customerId: string,
+  branchId: string | null,
   transaction: Transaction,
 ): Promise<VisitResult> {
   const membership = await Membership.findOne({
@@ -59,7 +60,7 @@ async function addVisit(
   );
   const notificationId = await findRecentOpen(shop.id, customerId, transaction);
   await Visit.create(
-    { shopId: shop.id, customerId, notificationId, createdAt: now },
+    { shopId: shop.id, branchId, customerId, notificationId, createdAt: now },
     { transaction },
   );
   if (!isFull) await queueCardAlert(shop, membership, transaction);
@@ -77,12 +78,13 @@ export async function joinShop(
   transaction: Transaction,
 ): Promise<VisitResult> {
   await requireOpenCard(shop);
-  if (source.type === 'scan') await usePendingVisit(shop.id, source.pendingToken, transaction);
+  const branchId =
+    source.type === 'scan' ? await usePendingVisit(shop.id, source.pendingToken, transaction) : null;
 
   const ids = { shopId: shop.id, customerId };
   await Membership.bulkCreate([ids], { ignoreDuplicates: true, transaction });
 
-  if (source.type === 'scan') return addVisit(shop, customerId, transaction);
+  if (source.type === 'scan') return addVisit(shop, customerId, branchId, transaction);
   const membership = await Membership.findOne({ where: ids, transaction, rejectOnEmpty: true });
   return { status: 'joined', membership };
 }
@@ -97,21 +99,25 @@ export async function scan(input: {
   const { shopId, qr, customerId, pendingToken } = input;
   const shop = await getShop(shopId);
 
-  const { isValid, billQr } = await acceptQr(shop, qr);
-  if (!isValid) {
+  const accepted = await acceptQr(shop, qr);
+  if (!accepted) {
     // The phone may have reloaded the page while the customer was filling in the form.
     if (pendingToken && (await hasPendingVisit(shopId, pendingToken))) {
       return { status: 'join_needed', shop, pendingToken };
     }
     throw qrError(shop);
   }
+  const { billQr, branchId } = accepted;
 
   const membership =
     customerId && (await Membership.findOne({ where: { shopId, customerId } }));
   if (!membership) {
     await requireOpenCard(shop);
     if (billQr?.usedAt) throw qrError(shop);
-    const newToken = await createPendingVisit(shopId, billQr?.id);
+    const newToken = await createPendingVisit(shopId, {
+      billQrId: billQr?.id ?? null,
+      branchId,
+    });
     return { status: 'join_needed', shop, pendingToken: newToken };
   }
   if (await isStopped(shop)) return { status: 'paused', membership, shop };
@@ -120,7 +126,7 @@ export async function scan(input: {
     if (billQr && !(await useBillQr(billQr.id, transaction))) {
       return { status: 'already_counted', membership };
     }
-    return addVisit(shop, membership.customerId, transaction);
+    return addVisit(shop, membership.customerId, branchId, transaction);
   });
   return { ...result, shop };
 }

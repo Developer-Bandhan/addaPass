@@ -11,6 +11,8 @@ import { sequelize } from '../../database';
 export class BillQr extends Model<InferAttributes<BillQr>, InferCreationAttributes<BillQr>> {
   declare id: CreationOptional<string>;
   declare shopId: string;
+  /** The branch, or null for the first one. */
+  declare branchId: CreationOptional<string | null>;
   declare tokenHash: string;
   declare expiresAt: Date;
   /** The hash of the phone that scanned it first. Nobody else can use it. */
@@ -24,6 +26,7 @@ BillQr.init(
   {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     shopId: { type: DataTypes.UUID, allowNull: false },
+    branchId: DataTypes.UUID,
     tokenHash: { type: DataTypes.STRING, allowNull: false },
     expiresAt: { type: DataTypes.DATE, allowNull: false },
     claimedBy: DataTypes.STRING,

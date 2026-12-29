@@ -80,6 +80,12 @@ export interface AdminShopDetails extends AdminShop {
   waiting: number;
   offers: number;
   counterPhones: number;
+  /** Open branches, and what the plan allows */
+  branches: number;
+  maxBranches: number;
+  maxCounters: number;
+  /** Counter phones on top of the plan */
+  extraCounters: number;
   countChanges: number;
   /** Phones where the owner is logged in */
   ownerLogins: number;
@@ -170,17 +176,21 @@ export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
 
 export interface BillingSettings {
   trialDays: number;
+  trialBranches: number;
+  trialCounters: number;
   graceDays: number;
   supportPhone: string | null;
 }
 
 export interface PlanInput {
   months: number;
+  branches: number;
+  counters: number;
   price: number;
   oldPrice: number | null;
   label: string | null;
   isActive: boolean;
-  /** Shown as "Most popular" on the website. Marking one plan takes the mark from the others. */
+  /** Shown as "Most popular" on the website. Marking one takes the mark from others with as many branches. */
   isPopular: boolean;
 }
 
@@ -225,6 +235,8 @@ export interface AdminPayment {
   logoUrl: string | null;
   ownerName: string;
   months: number;
+  branches: number;
+  counters: number;
   discount: number;
   discountTitle: string | null;
   amount: number;

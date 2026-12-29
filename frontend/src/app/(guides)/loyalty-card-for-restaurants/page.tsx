@@ -115,10 +115,9 @@ export default function RestaurantsPage() {
       </GuideSection>
 
       <GuideSection title="When AddaPass is not the right choice">
-        <p>It is made for one restaurant with a simple offer. Today it does not have:</p>
+        <p>It is made for a restaurant with a simple offer. Today it does not have:</p>
         <ul className="list-disc space-y-1.5 pl-6">
           <li>points for every rupee spent</li>
-          <li>one card for several branches</li>
           <li>a connection to your billing software</li>
         </ul>
         <p>If you cannot work without these, a bigger loyalty system will suit you better.</p>
@@ -133,6 +132,10 @@ export default function RestaurantsPage() {
           {
             q: "Can I change the free dish later?",
             a: "Yes, you can edit it from your phone. Change it rarely, because guests are collecting visits for the dish they saw.",
+          },
+          {
+            q: "I have more than one branch. Do guests need a card for each?",
+            a: "No. One card works in all your branches. Each branch has its own counter QR, and your report shows the visits of each branch. The price depends on the number of branches.",
           },
           {
             q: "What does it cost my guests?",

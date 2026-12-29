@@ -2,6 +2,7 @@ import { Op, QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { createLimiter } from '../../utils/rate-limit';
+import { closeWhatIsOver, lockShop } from '../branches/branch.service';
 import { Shop } from '../shops/shop.model';
 import { Payment, type PaymentMethod } from './billing.model';
 import { paymentProvider } from './payment.provider';
@@ -16,12 +17,8 @@ export async function quote(shop: Shop, planId: string, code: string | null): Pr
   return getPrice(shop.id, planId, code);
 }
 
-/** All changes to a shop's plan wait for this lock, so two at the same moment both count. */
-const lockShop = (shopId: string, transaction: Transaction): Promise<Shop> =>
-  Shop.findByPk(shopId, { transaction, lock: transaction.LOCK.UPDATE, rejectOnEmpty: true });
-
 /** The same day some months later, in India. 31 January + 1 month = 28 February. */
-async function addMonths(from: Date, months: number, transaction: Transaction): Promise<Date> {
+async function addMonths(from: Date, months: number, transaction?: Transaction): Promise<Date> {
   const [row] = await sequelize.query<{ date: Date }>(
     `SELECT (CAST(:from AS timestamptz) AT TIME ZONE 'Asia/Kolkata'
              + make_interval(months => :months)) AT TIME ZONE 'Asia/Kolkata' AS date`,
@@ -31,18 +28,67 @@ async function addMonths(from: Date, months: number, transaction: Transaction): 
 }
 
 /**
+ * From when the new months count. Normally from the end of the plan. When the owner changes to a
+ * plan with other limits, the money left on the old plan becomes days of the new one: 10 days of
+ * a ₹99 month are about 4 days of a ₹249 month. A smaller plan never gives fewer days.
+ */
+async function startOf(
+  payment: Pick<Payment, 'branches' | 'counters' | 'price' | 'months'>,
+  shop: Shop,
+  transaction?: Transaction,
+): Promise<Date> {
+  const now = new Date();
+  if (await isStopped(shop)) return now;
+  const left = shop.planEndsAt.getTime() - now.getTime();
+  if (shop.isTrial || left <= 0) return shop.planEndsAt;
+  const last = await Payment.findOne({
+    where: { shopId: shop.id, status: 'paid' },
+    order: [['paidAt', 'DESC']],
+    transaction,
+  });
+  if (!last || (last.branches === payment.branches && last.counters === payment.counters)) {
+    return shop.planEndsAt;
+  }
+  const newRate = payment.price / payment.months;
+  if (newRate === 0) return shop.planEndsAt;
+  const worth = (left * (last.amount / last.months)) / newRate;
+  const isSmaller = payment.branches <= last.branches && payment.counters <= last.counters;
+  return new Date(now.getTime() + (isSmaller ? Math.max(left, worth) : worth));
+}
+
+/** When the shop's plan would end if it buys this plan now. */
+export const endAfterBuying = async (shop: Shop, price: Price): Promise<Date> =>
+  addMonths(await startOf(price, shop), price.months);
+
+/**
  * Marks the payment as paid and makes the plan longer. The new months follow the old end, so
  * paying early loses nothing. After a stop they start today: the shop had nothing in between.
  */
 async function applyPayment(payment: Payment, shop: Shop, transaction: Transaction): Promise<void> {
   const now = new Date();
-  const start = (await isStopped(shop)) ? now : shop.planEndsAt;
+  const start = await startOf(payment, shop, transaction);
   const endsAfter = await addMonths(start, payment.months, transaction);
   await payment.update(
-    { status: 'paid', paidAt: now, endedBefore: shop.planEndsAt, endsAfter },
+    {
+      status: 'paid',
+      paidAt: now,
+      endedBefore: shop.planEndsAt,
+      endsAfter,
+      branchesBefore: shop.maxBranches,
+      countersBefore: shop.maxCounters,
+    },
     { transaction },
   );
-  await shop.update({ planEndsAt: endsAfter, isTrial: false }, { transaction });
+  await shop.update(
+    {
+      planEndsAt: endsAfter,
+      isTrial: false,
+      maxBranches: payment.branches,
+      maxCounters: payment.counters,
+    },
+    { transaction },
+  );
+  await closeWhatIsOver(shop, transaction);
 }
 
 /**
@@ -61,14 +107,24 @@ export async function startPayment(
   if (code) await codeTries.use(shop.id);
   const payment = await sequelize.transaction(async (transaction) => {
     const locked = await lockShop(shop.id, transaction);
-    const { months, price, discount, amount, discountId } = await getPrice(
+    const { months, branches, counters, price, discount, amount, discountId } = await getPrice(
       shop.id,
       planId,
       code,
       transaction,
     );
     const created = await Payment.create(
-      { shopId: shop.id, months, price, discount, amount, discountId, method: 'online' },
+      {
+        shopId: shop.id,
+        months,
+        branches,
+        counters,
+        price,
+        discount,
+        amount,
+        discountId,
+        method: 'online',
+      },
       { transaction },
     );
     if (amount === 0) await applyPayment(created, locked, transaction);
@@ -146,7 +202,14 @@ export const listPaid = (shopId: string): Promise<Payment[]> =>
 /** Enters a payment that the admin got in another way. */
 export const addManualPayment = (
   shopId: string,
-  input: { months: number; amount: number; method: PaymentMethod; note: string | null },
+  input: {
+    months: number;
+    branches: number;
+    counters: number;
+    amount: number;
+    method: PaymentMethod;
+    note: string | null;
+  },
 ): Promise<Payment> =>
   sequelize.transaction(async (transaction) => {
     const shop = await lockShop(shopId, transaction);
@@ -184,10 +247,22 @@ export const cancelPayment = (
       {
         planEndsAt: isDateRestored ? payment.endedBefore! : shop.planEndsAt,
         isTrial: otherPayments === 0,
+        ...(isDateRestored && {
+          maxBranches: payment.branchesBefore ?? shop.maxBranches,
+          maxCounters: payment.countersBefore ?? shop.maxCounters,
+        }),
       },
       { transaction },
     );
+    await closeWhatIsOver(shop, transaction);
     return { payment, isDateRestored };
+  });
+
+export const setExtraCounters = (shopId: string, extraCounters: number): Promise<void> =>
+  sequelize.transaction(async (transaction) => {
+    const [changed] = await Shop.update({ extraCounters }, { where: { id: shopId }, transaction });
+    if (changed === 0) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+    await closeWhatIsOver(await lockShop(shopId, transaction), transaction);
   });
 
 /** Sets the end of a plan by hand: the end of this day in India. */

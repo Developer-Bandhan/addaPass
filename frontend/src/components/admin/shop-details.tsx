@@ -87,6 +87,7 @@ export function ShopDetails() {
               { label: "Offers sent", value: shop.offers },
               { label: "Counts changed", value: shop.countChanges },
               { label: "Counter phones", value: shop.counterPhones },
+              { label: "Branches", value: shop.branches },
             ]}
           />
           <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">

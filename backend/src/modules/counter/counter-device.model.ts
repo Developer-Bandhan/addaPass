@@ -13,6 +13,8 @@ export class CounterDevice extends Model<
 > {
   declare id: CreationOptional<string>;
   declare shopId: string;
+  /** The branch, or null for the first one. */
+  declare branchId: CreationOptional<string | null>;
   declare tokenHash: string;
   declare name: string;
   declare lastSeenAt: CreationOptional<Date | null>;
@@ -23,6 +25,7 @@ CounterDevice.init(
   {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     shopId: { type: DataTypes.UUID, allowNull: false },
+    branchId: DataTypes.UUID,
     tokenHash: { type: DataTypes.STRING, allowNull: false },
     name: { type: DataTypes.STRING, allowNull: false },
     lastSeenAt: DataTypes.DATE,

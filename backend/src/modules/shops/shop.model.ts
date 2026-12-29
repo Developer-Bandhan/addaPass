@@ -41,6 +41,14 @@ export class Shop extends Model<
   declare minBill: CreationOptional<number | null>;
   /** The end of the free trial or of the paid months. See the billing module. */
   declare planEndsAt: CreationOptional<Date>;
+  /** What the plan allows. Extra counter phones are a gift of the admin. See branches/branch.service.ts. */
+  declare maxBranches: CreationOptional<number>;
+  declare maxCounters: CreationOptional<number>;
+  declare extraCounters: CreationOptional<number>;
+  /** The owner's name for the first branch. Null: "Main branch". */
+  declare mainBranchName: CreationOptional<string | null>;
+  /** The owner closed the first branch, to keep other ones open. */
+  declare mainBranchClosedAt: CreationOptional<Date | null>;
   /** True until the first payment. */
   declare isTrial: CreationOptional<boolean>;
   /** Signs the rotating QR. Never send it to the client or log it. */
@@ -86,6 +94,11 @@ Shop.init(
     redeemMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'scan' },
     minBill: DataTypes.INTEGER,
     planEndsAt: DataTypes.DATE,
+    maxBranches: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    maxCounters: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    extraCounters: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    mainBranchName: DataTypes.STRING,
+    mainBranchClosedAt: DataTypes.DATE,
     isTrial: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     offersPerMonth: DataTypes.INTEGER,
     offersPerDay: DataTypes.INTEGER,

@@ -7,6 +7,8 @@ const whole = (min: number, max: number, message: string) =>
   z.number(message).int(message).min(min, message).max(max, message);
 
 const months = whole(1, 60, 'Choose between 1 and 60 months.');
+const branches = whole(1, 50, 'Choose between 1 and 50 branches.');
+const counters = whole(1, 100, 'Choose between 1 and 100 counter phones.');
 const MAX_RUPEES = 1_000_000;
 const price = whole(1, MAX_RUPEES, 'Enter a price in whole rupees.');
 /** A day like "2026-12-31". Dates that do not exist are refused. */
@@ -36,6 +38,8 @@ export const idSchema = z.object({ id: z.uuid() });
 
 export const settingsSchema = z.object({
   trialDays: whole(0, 365, 'Choose between 0 and 365 days.'),
+  trialBranches: branches.optional(),
+  trialCounters: counters.optional(),
   graceDays: whole(0, 60, 'Choose between 0 and 60 days.'),
   supportPhone: phoneSchema.nullable(),
 });
@@ -44,6 +48,8 @@ export const planSchema = z
   .object({
     months,
     price,
+    branches: branches.default(1),
+    counters: counters.default(1),
     oldPrice: price.nullable(),
     label: z.string().trim().min(1).max(30, 'Please make this shorter.').nullable(),
     isActive: z.boolean(),
@@ -80,9 +86,15 @@ export const discountSchema = z
 
 export const manualPaymentSchema = z.object({
   months,
+  branches: branches.default(1),
+  counters: counters.default(1),
   amount: whole(0, MAX_RUPEES, 'Enter the amount in whole rupees.'),
   method: z.enum(MANUAL_METHODS),
   note: z.string().trim().max(200, 'Please make this shorter.').nullable().transform((text) => text || null),
+});
+
+export const extraCountersSchema = z.object({
+  extraCounters: whole(0, 100, 'Choose between 0 and 100 counter phones.'),
 });
 
 export const planEndSchema = z.object({

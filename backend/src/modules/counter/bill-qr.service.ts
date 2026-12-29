@@ -3,7 +3,7 @@ import { AppError } from '../../utils/app-error';
 import { createToken, hashToken } from '../../utils/tokens';
 import type { Shop } from '../shops/shop.model';
 import { BillQr } from './bill-qr.model';
-import { isQrTokenValid } from './qr-token.service';
+import { readQrToken } from './qr-token.service';
 
 /*
  * Shops with a smallest bill (shop.minBill) have no QR that is always there. The cashier looks at
@@ -27,7 +27,10 @@ export const qrError = (shop: Shop) =>
       : 'This QR was already used or is too old. Please ask for a new one at the counter.',
   );
 
-export async function openBillQr(shop: Shop): Promise<{ id: string; token: string }> {
+export async function openBillQr(
+  shop: Shop,
+  branchId: string | null,
+): Promise<{ id: string; token: string }> {
   if (shop.minBill === null) {
     throw new AppError(409, 'NO_SMALLEST_BILL', 'This shop does not use a smallest bill.');
   }
@@ -36,6 +39,7 @@ export async function openBillQr(shop: Shop): Promise<{ id: string; token: strin
   const token = createToken();
   const qr = await BillQr.create({
     shopId: shop.id,
+    branchId,
     tokenHash: hashToken(token),
     expiresAt: new Date(now + BILL_QR_SHOW_MS + EXTRA_MS),
   });
@@ -58,13 +62,14 @@ export interface QrScan {
 
 /**
  * Checks a scanned QR. For a bill QR it also gives the QR to this phone; the same phone can scan
- * again (a reload, a lost answer), any other phone is refused.
+ * again (a reload, a lost answer), any other phone is refused. Returns null for a QR that does not work.
  */
 export async function acceptQr(
   shop: Shop,
   { token, phoneKey }: QrScan,
-): Promise<{ isValid: boolean; billQr: BillQr | null }> {
-  if (shop.minBill === null && isQrTokenValid(shop, token)) return { isValid: true, billQr: null };
+): Promise<{ branchId: string | null; billQr: BillQr | null } | null> {
+  const counterQr = shop.minBill === null && readQrToken(shop, token);
+  if (counterQr) return { ...counterQr, billQr: null };
 
   const claimedBy = hashToken(phoneKey);
   const [, rows] = await BillQr.update(
@@ -79,7 +84,8 @@ export async function acceptQr(
       returning: true,
     },
   );
-  return { isValid: rows.length > 0, billQr: rows[0] ?? null };
+  const billQr = rows[0];
+  return billQr ? { branchId: billQr.branchId, billQr } : null;
 }
 
 /** Takes the one visit of a bill QR. False when it was already taken. */
@@ -91,10 +97,18 @@ export async function useBillQr(id: string, transaction: Transaction): Promise<b
   return changed > 0;
 }
 
-/** True when this phone scanned the QR just now, so it is at the shop and can take a free item. */
-export async function isAtCounter(shop: Shop, { token, phoneKey }: QrScan): Promise<boolean> {
-  if (shop.minBill === null && isQrTokenValid(shop, token)) return true;
-  const count = await BillQr.count({
+/**
+ * The branch where this phone scanned the QR just now, so it is at the shop and can take a free
+ * item. Null when it did not.
+ */
+export async function whereScanned(
+  shop: Shop,
+  { token, phoneKey }: QrScan,
+): Promise<{ branchId: string | null } | null> {
+  const counterQr = shop.minBill === null && readQrToken(shop, token);
+  if (counterQr) return counterQr;
+  return BillQr.findOne({
+    attributes: ['branchId'],
     where: {
       shopId: shop.id,
       tokenHash: hashToken(token),
@@ -102,5 +116,4 @@ export async function isAtCounter(shop: Shop, { token, phoneKey }: QrScan): Prom
       createdAt: { [Op.gt]: new Date(Date.now() - REDEEM_MS) },
     },
   });
-  return count > 0;
 }

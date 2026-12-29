@@ -43,6 +43,8 @@ const moneyOff = (price: number, { kind, value }: UsableDiscount): number =>
 export interface Price {
   planId: string;
   months: number;
+  branches: number;
+  counters: number;
   price: number;
   /** Money off, in rupees */
   discount: number;
@@ -66,6 +68,8 @@ function priceWith(plan: Plan, discounts: UsableDiscount[]): Price {
   return {
     planId: plan.id,
     months: plan.months,
+    branches: plan.branches,
+    counters: plan.counters,
     price: plan.price,
     discount,
     amount: plan.price - discount,
@@ -74,10 +78,13 @@ function priceWith(plan: Plan, discounts: UsableDiscount[]): Price {
   };
 }
 
-/** The plans on sale, shortest first. For one shop, or for everybody on the website. */
+/** The plans on sale: fewest branches first, then the shortest. For one shop, or for everybody on the website. */
 export async function listPrices(shopId: string | null) {
   const [plans, discounts] = await Promise.all([
-    Plan.findAll({ where: { isActive: true }, order: [['months', 'ASC'], ['price', 'ASC']] }),
+    Plan.findAll({
+      where: { isActive: true },
+      order: [['branches', 'ASC'], ['months', 'ASC'], ['price', 'ASC']],
+    }),
     findDiscounts(shopId, null),
   ]);
   return plans.map((plan) => ({
@@ -88,7 +95,8 @@ export async function listPrices(shopId: string | null) {
   }));
 }
 
-const planName = ({ months, price }: Plan) => `${months} ${months === 1 ? 'month' : 'months'} (₹${price})`;
+const planName = ({ months, branches, price }: Plan) =>
+  `${months} ${months === 1 ? 'month' : 'months'}${branches > 1 ? `, ${branches} branches` : ''} (₹${price})`;
 
 /**
  * Names the plans a code works on (user request, 2026-12-22), so the owner knows which one to pick:
@@ -97,7 +105,7 @@ const planName = ({ months, price }: Plan) => `${months} ${months === 1 ? 'month
 async function notForPlanText(planIds: string[], transaction?: Transaction): Promise<string> {
   const plans = await Plan.findAll({
     where: { id: planIds, isActive: true },
-    order: [['months', 'ASC'], ['price', 'ASC']],
+    order: [['branches', 'ASC'], ['months', 'ASC'], ['price', 'ASC']],
     transaction,
   });
   if (plans.length === 0) return 'This code does not work on any plan now.';

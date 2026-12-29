@@ -16,6 +16,9 @@ export class BillingSettings extends Model<
 > {
   declare id: CreationOptional<number>;
   declare trialDays: number;
+  /** Branches and counter phones in the free days. */
+  declare trialBranches: CreationOptional<number>;
+  declare trialCounters: CreationOptional<number>;
   /** Days after the end of the plan in which everything still works. */
   declare graceDays: number;
   /** The number owners can call about payments. */
@@ -26,6 +29,8 @@ BillingSettings.init(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true },
     trialDays: { type: DataTypes.INTEGER, allowNull: false },
+    trialBranches: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 3 },
+    trialCounters: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 3 },
     graceDays: { type: DataTypes.INTEGER, allowNull: false },
     supportPhone: DataTypes.STRING,
   },
@@ -37,12 +42,15 @@ export class Plan extends Model<InferAttributes<Plan>, InferCreationAttributes<P
   declare id: CreationOptional<string>;
   declare months: number;
   declare price: number;
+  /** How many open branches, and how many counter phones in all of them together. */
+  declare branches: CreationOptional<number>;
+  declare counters: CreationOptional<number>;
   /** Shown crossed out beside the price. */
   declare oldPrice: CreationOptional<number | null>;
   /** A short text like "Best value". */
   declare label: CreationOptional<string | null>;
   declare isActive: CreationOptional<boolean>;
-  /** Shown as "Most popular": the dark card on the website, picked first on the plan page. One plan at most. */
+  /** Shown as "Most popular": the dark card on the website, picked first on the plan page. One at most for each number of branches. */
   declare isPopular: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
 }
@@ -52,6 +60,8 @@ Plan.init(
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     months: { type: DataTypes.INTEGER, allowNull: false },
     price: { type: DataTypes.INTEGER, allowNull: false },
+    branches: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    counters: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     oldPrice: DataTypes.INTEGER,
     label: DataTypes.STRING,
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
@@ -109,6 +119,11 @@ export class Payment extends Model<InferAttributes<Payment>, InferCreationAttrib
   declare id: CreationOptional<string>;
   declare shopId: string;
   declare months: number;
+  /** The plan's limits, and the shop's limits before, to undo it. */
+  declare branches: CreationOptional<number>;
+  declare counters: CreationOptional<number>;
+  declare branchesBefore: CreationOptional<number | null>;
+  declare countersBefore: CreationOptional<number | null>;
   declare price: number;
   declare discount: CreationOptional<number>;
   declare amount: number;
@@ -128,6 +143,10 @@ Payment.init(
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     shopId: { type: DataTypes.UUID, allowNull: false },
     months: { type: DataTypes.INTEGER, allowNull: false },
+    branches: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    counters: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    branchesBefore: DataTypes.INTEGER,
+    countersBefore: DataTypes.INTEGER,
     price: { type: DataTypes.INTEGER, allowNull: false },
     discount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     amount: { type: DataTypes.INTEGER, allowNull: false },

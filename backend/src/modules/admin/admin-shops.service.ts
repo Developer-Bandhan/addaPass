@@ -39,6 +39,11 @@ export interface ShopDetails extends ShopSummary {
   waiting: number;
   offers: number;
   counterPhones: number;
+  /** Branches that are open, with the first one */
+  branches: number;
+  maxBranches: number;
+  maxCounters: number;
+  extraCounters: number;
   countChanges: number;
   ownerId: string;
   /** Phones where the owner is logged in */
@@ -142,6 +147,10 @@ export async function getShopDetails(shopId: string): Promise<ShopDetails> {
              WHERE n.shop_id = s.id AND NOT n.is_automatic) AS offers,
             (SELECT count(*)::int FROM counter_devices d
              WHERE d.shop_id = s.id AND d.revoked_at IS NULL) AS "counterPhones",
+            s.max_branches AS "maxBranches", s.max_counters AS "maxCounters",
+            s.extra_counters AS "extraCounters",
+            (s.main_branch_closed_at IS NULL)::int + (SELECT count(*)::int FROM branches b
+                 WHERE b.shop_id = s.id AND b.closed_at IS NULL) AS branches,
             (SELECT count(*)::int FROM count_adjustments a WHERE a.shop_id = s.id) AS "countChanges",
             o.id AS "ownerId", s.turned_off_reason AS "turnedOffReason",
             (SELECT count(*)::int FROM owner_sessions os

@@ -213,8 +213,51 @@ export function ShopNumbers() {
         </dl>
 
         {stats && <VisitsChart stats={stats} />}
+        {stats && stats.branches.length > 0 && (
+          <BranchNumbers branches={stats.branches} />
+        )}
       </div>
     </section>
+  );
+}
+
+/** Visits and free items of each branch. A closed branch shows only when it had some in this time. */
+function BranchNumbers({ branches }: { branches: ShopStats["branches"] }) {
+  const shown = branches.filter(
+    (b) => b.isOpen || b.visits > 0 || b.redemptions > 0,
+  );
+  return (
+    <div className="rounded-3xl border border-stone-200/90 bg-white p-4 shadow-2xs">
+      <table className="w-full text-sm tabular-nums">
+        <thead>
+          <tr className="text-xs text-stone-500">
+            <th className="pb-2 text-left text-[15px] font-bold tracking-tight text-stone-900">
+              Branches
+            </th>
+            <th className="pb-2 pl-3 text-right font-medium">Visits</th>
+            <th className="pb-2 pl-3 text-right font-medium">Free items</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100 border-t border-stone-100">
+          {shown.map((branch, i) => (
+            <tr key={i}>
+              <th className="py-2.5 text-left font-medium break-words text-stone-900">
+                {branch.name}
+                {!branch.isOpen && (
+                  <span className="font-normal text-stone-500"> (closed)</span>
+                )}
+              </th>
+              <td className="py-2.5 pl-3 text-right font-semibold text-stone-900">
+                {count(branch.visits)}
+              </td>
+              <td className="py-2.5 pl-3 text-right font-semibold text-stone-900">
+                {count(branch.redemptions)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

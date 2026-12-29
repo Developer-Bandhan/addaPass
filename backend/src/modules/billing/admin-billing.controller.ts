@@ -4,6 +4,7 @@ import { shopIdSchema } from '../shops/shop.validation';
 import * as billing from './admin-billing.service';
 import {
   discountSchema,
+  extraCountersSchema,
   idSchema,
   manualPaymentSchema,
   paymentQuerySchema,
@@ -69,6 +70,15 @@ export const addPayment: RequestHandler = async (req, res) => {
   await getShop(shopId);
   await paymentService.addManualPayment(shopId, input);
   res.status(201).json({ plan: await getPlan(await getShop(shopId)) });
+};
+
+/** Counter phones for one shop on top of its plan. */
+export const setExtraCounters: RequestHandler = async (req, res) => {
+  const { shopId } = shopIdSchema.parse(req.params);
+  const { extraCounters } = extraCountersSchema.parse(req.body);
+  await paymentService.setExtraCounters(shopId, extraCounters);
+  await billing.logAction(shopId, `Set extra counter phones to ${extraCounters}`);
+  res.json({ ok: true });
 };
 
 export const cancelPayment: RequestHandler = async (req, res) => {

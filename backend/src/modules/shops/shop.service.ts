@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
-import { trialEnd } from '../billing/subscription.service';
+import { trialPlan } from '../billing/subscription.service';
 import { BillQr } from '../counter/bill-qr.model';
 import { deleteUnusedImages } from '../uploads/upload.service';
 import { Owner } from '../owners/owner.model';
@@ -55,7 +55,7 @@ export const createShop = (ownerId: string, input: CreateShopInput): Promise<Sho
         extraRewards: checkGifts(input.extraRewards, input.visitsRequired),
         ownerId,
         qrSecret: createQrSecret(),
-        planEndsAt: await trialEnd(),
+        ...(await trialPlan()),
       },
       { transaction },
     );

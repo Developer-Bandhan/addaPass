@@ -65,7 +65,7 @@ export function CounterScreen() {
 }
 
 function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Promise<RefreshResult> }) {
-  const { shop, minBill } = data;
+  const { shop, minBill, branchName } = data;
   const bill = useBillQr();
   const path = minBill === null ? data.path : bill.state.status === "open" ? bill.state.path : null;
   const screenStaysOn = useWakeLock();
@@ -137,7 +137,7 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
           />
           <div className="min-w-0 flex-1">
             <h1 className="line-clamp-2 text-lg leading-tight font-bold tracking-tight break-words text-white">{shop.name}</h1>
-            <p className="text-xs text-stone-400">Loyalty counter</p>
+            <p className="truncate text-xs text-stone-400">{branchName ?? "Loyalty counter"}</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-stone-200">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />

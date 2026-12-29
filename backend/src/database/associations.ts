@@ -1,3 +1,4 @@
+import { Branch } from '../modules/branches/branch.model';
 import { BillQr } from '../modules/counter/bill-qr.model';
 import { CounterDevice } from '../modules/counter/counter-device.model';
 import { CustomerDevice } from '../modules/customers/customer-device.model';
@@ -29,6 +30,9 @@ export function setupAssociations(): void {
 
   Shop.hasMany(CounterDevice, { foreignKey: 'shopId', as: 'counterDevices' });
   CounterDevice.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });
+
+  Shop.hasMany(Branch, { foreignKey: 'shopId', as: 'branches' });
+  Branch.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });
 
   Shop.hasMany(BillQr, { foreignKey: 'shopId', as: 'billQrs' });
   BillQr.belongsTo(Shop, { foreignKey: 'shopId', as: 'shop' });

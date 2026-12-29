@@ -28,7 +28,7 @@ export const logAction = (shopId: string | null, text: string): Promise<AdminAct
 export async function getSetup() {
   const [settings, plans, discounts, uses] = await Promise.all([
     getSettings(),
-    Plan.findAll({ order: [['months', 'ASC'], ['price', 'ASC']] }),
+    Plan.findAll({ order: [['branches', 'ASC'], ['months', 'ASC'], ['price', 'ASC']] }),
     Discount.findAll({ order: [['createdAt', 'DESC']] }),
     sequelize.query<{ id: string; uses: number }>(
       `SELECT discount_id AS id, count(*)::int AS uses FROM payments
@@ -40,13 +40,17 @@ export async function getSetup() {
   return {
     settings: {
       trialDays: settings.trialDays,
+      trialBranches: settings.trialBranches,
+      trialCounters: settings.trialCounters,
       graceDays: settings.graceDays,
       supportPhone: settings.supportPhone,
     },
-    plans: plans.map(({ id, months, price, oldPrice, label, isActive, isPopular }) => ({
+    plans: plans.map(({ id, months, price, branches, counters, oldPrice, label, isActive, isPopular }) => ({
       id,
       months,
       price,
+      branches,
+      counters,
       oldPrice,
       label,
       isActive,
@@ -71,9 +75,9 @@ export async function saveSettings(input: SettingsInput): Promise<void> {
 const notFound = () => new AppError(404, 'NOT_THERE', 'This was deleted already.');
 
 const planText = (plan: PlanInput) =>
-  `${plan.months} months for ₹${plan.price}${plan.isActive ? '' : ' (off)'}${plan.isPopular ? ', most popular' : ''}`;
+  `${plan.months} months for ₹${plan.price}, ${plan.branches} branches, ${plan.counters} counter phones${plan.isActive ? '' : ' (off)'}${plan.isPopular ? ', most popular' : ''}`;
 
-/** Saves a plan. A plan marked popular takes the mark from the plan that had it, in the same transaction. */
+/** Saves a plan. A plan marked popular takes the mark from the plan with the same branches that had it, in the same transaction. */
 async function writePlan(id: string | null, input: PlanInput): Promise<void> {
   // Two saves at the same moment that both mark a plan: the index lets only one through.
   try {
@@ -89,7 +93,7 @@ async function writePlanOnce(id: string | null, input: PlanInput): Promise<void>
     if (input.isPopular) {
       await Plan.update(
         { isPopular: false },
-        { where: { isPopular: true, ...(id ? { id: { [Op.ne]: id } } : {}) }, transaction },
+        { where: { isPopular: true, branches: input.branches, ...(id ? { id: { [Op.ne]: id } } : {}) }, transaction },
       );
     }
     if (!id) {
@@ -205,6 +209,8 @@ export interface PaymentRow {
   logoUrl: string | null;
   ownerName: string;
   months: number;
+  branches: number;
+  counters: number;
   discount: number;
   discountTitle: string | null;
   amount: number;
@@ -241,7 +247,7 @@ export async function listPayments({ shopId, search, filter, page }: PaymentQuer
   const [payments, [count]] = await Promise.all([
     sequelize.query<PaymentRow>(
       `SELECT p.id, s.id AS "shopId", s.name AS "shopName", s.logo_url AS "logoUrl",
-              o.name AS "ownerName", p.months, p.discount, d.title AS "discountTitle", p.amount,
+              o.name AS "ownerName", p.months, p.branches, p.counters, p.discount, d.title AS "discountTitle", p.amount,
               p.method, p.status, p.note, p.ends_after AS "endsAfter",
               COALESCE(p.paid_at, p.created_at) AS at
        ${from} ORDER BY at DESC, p.id LIMIT :limit OFFSET :offset`,

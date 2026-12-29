@@ -9,6 +9,8 @@ export interface CounterData {
   /** Only a bill of this many rupees gives a visit. Null: every scan. */
   minBill: number | null;
   refreshInMs: number;
+  /** Null: the shop has no name for this branch. */
+  branchName: string | null;
   shop: { name: string; logoUrl: string | null; rewardText: string; visitsRequired: number };
 }
 

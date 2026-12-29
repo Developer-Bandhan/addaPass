@@ -1,6 +1,6 @@
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
-import { isAtCounter, qrError, type QrScan } from '../counter/bill-qr.service';
+import { whereScanned, qrError, type QrScan } from '../counter/bill-qr.service';
 import { Customer } from '../customers/customer.model';
 import { Shop, type RedeemMode } from '../shops/shop.model';
 import { getShop } from '../shops/shop.service';
@@ -23,7 +23,8 @@ export async function redeem(
   qr: QrScan,
 ): Promise<RedemptionDetails> {
   const shop = await getShop(shopId);
-  if (!(await isAtCounter(shop, qr))) throw qrError(shop);
+  const scanned = await whereScanned(shop, qr);
+  if (!scanned) throw qrError(shop);
 
   const ids = { shopId, customerId: customer.id };
   const redemption = await sequelize.transaction(async (transaction) => {
@@ -36,7 +37,12 @@ export async function redeem(
     });
     if (unused) return unused;
     const reward = await takeReward(shop, customer.id, transaction);
-    if (reward) return Redemption.create({ ...ids, rewardText: reward.text }, { transaction });
+    if (reward) {
+      return Redemption.create(
+        { ...ids, branchId: scanned.branchId, rewardText: reward.text },
+        { transaction },
+      );
+    }
     throw new AppError(409, 'CARD_NOT_FULL', 'No free item is ready on your card yet.');
   });
   return Object.assign(redemption, { shop, customer });
