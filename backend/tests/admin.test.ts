@@ -60,6 +60,9 @@ test('traffic reports count views and distinct browsers by page and share source
   await record('/', 'unrecognised').expect(400);
   await record('/', 'share').set('Sec-Fetch-Site', 'cross-site').expect(403);
 
+  await record('/loyalty-card-for-cafes', 'share', 'c'.repeat(32)).expect(204);
+  await sequelize.query("DELETE FROM page_analytics WHERE page = '/loyalty-card-for-cafes'");
+
   await Promise.all([
     record('/', 'share').expect(204),
     record('/', 'share').expect(204),

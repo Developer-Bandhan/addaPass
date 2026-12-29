@@ -39,6 +39,8 @@ export interface Shop extends ShopInput {
   /** Where the shop is. Needed for "approve". */
   location: { latitude: number; longitude: number } | null;
   redeemMode: RedeemMode;
+  /** Only a bill of this many rupees gives a visit. Null: every scan. */
+  minBill: number | null;
   /** The owner's own words and photo on the wall poster. Null: the ready-made poster. */
   poster: PosterSettings | null;
   /** The admin turned the shop off: the app shows only that. */
@@ -84,21 +86,65 @@ export const updateShop = (
 export interface CounterDevice {
   id: string;
   name: string;
+  branchName: string;
   lastSeenAt: string | null;
   isOnline: boolean;
 }
 
-/** Turns this device into the counter screen. */
-export const startCounter = (shopId: string, name: string) =>
-  api(`/shops/${shopId}/counter-devices`, post({ name }));
+export interface CounterDevices {
+  devices: CounterDevice[];
+  /** How many the plan allows. */
+  limit: number;
+}
+
+/**
+ * Turns this device into the counter screen. Fails with COUNTER_LIMIT when the plan allows no more
+ * phones; `replaceId` is the one that stops instead.
+ */
+export const startCounter = (
+  shopId: string,
+  input: { name: string; branchId: string; replaceId: string | null },
+) => api(`/shops/${shopId}/counter-devices`, post(input));
 
 export const getCounterDevices = (shopId: string) =>
-  api<{ devices: CounterDevice[] }>(`/shops/${shopId}/counter-devices`).then(
-    (r) => r.devices,
-  );
+  api<CounterDevices>(`/shops/${shopId}/counter-devices`);
 
 export const revokeCounterDevice = (shopId: string, deviceId: string) =>
   api(`/shops/${shopId}/counter-devices/${deviceId}/revoke`, post());
+
+/** The id of the first branch. */
+export const MAIN_BRANCH = "main";
+
+export interface Branch {
+  id: string;
+  name: string;
+  address: string | null;
+  isOpen: boolean;
+}
+
+export interface BranchList {
+  branches: Branch[];
+  /** How many can be open. */
+  limit: number;
+}
+
+export const getBranches = (shopId: string) =>
+  api<BranchList>(`/shops/${shopId}/branches`);
+
+export const addBranch = (
+  shopId: string,
+  input: { name: string; address?: string },
+) => api<BranchList>(`/shops/${shopId}/branches`, post(input));
+
+export const saveBranch = (
+  shopId: string,
+  branchId: string,
+  input: { name?: string; address?: string; isOpen?: boolean },
+) =>
+  api<BranchList>(`/shops/${shopId}/branches/${branchId}`, {
+    method: "PATCH",
+    body: input,
+  });
 
 export type OfferAudience = "all" | "inactive" | "one_away";
 
@@ -183,6 +229,13 @@ export interface ShopStats {
   hours: { hour: number; visits: number }[];
   /** Visits per day, for more than one day. */
   perDay: { day: string; visits: number }[];
+  /** Each branch. Empty for a shop with one branch. */
+  branches: {
+    name: string;
+    isOpen: boolean;
+    visits: number;
+    redemptions: number;
+  }[];
 }
 
 export type StatsChoice = { date: string } | { last: 7 | 14 | 30 };

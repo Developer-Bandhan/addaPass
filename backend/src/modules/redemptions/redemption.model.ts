@@ -20,6 +20,8 @@ export class Redemption extends Model<
 > {
   declare id: CreationOptional<string>;
   declare shopId: string;
+  /** Where the customer took the ticket, or null for the first branch. */
+  declare branchId: CreationOptional<string | null>;
   declare customerId: string;
   declare status: CreationOptional<RedemptionStatus>;
   /** What the ticket is for. null on old tickets: they were for the shop's free item. */
@@ -36,6 +38,7 @@ Redemption.init(
   {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     shopId: { type: DataTypes.UUID, allowNull: false },
+    branchId: DataTypes.UUID,
     customerId: { type: DataTypes.UUID, allowNull: false },
     status: { type: DataTypes.STRING, allowNull: false, defaultValue: 'active' },
     rewardText: DataTypes.STRING,

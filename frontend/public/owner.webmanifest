@@ -14,6 +14,6 @@
     { "src": "/icons/owner-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "related_applications": [
-    { "platform": "webapp", "url": "/owner.webmanifest", "id": "https://addapass.renolds.in/owner" }
+    { "platform": "webapp", "url": "/owner.webmanifest", "id": "https://addapass.in/owner" }
   ]
 }

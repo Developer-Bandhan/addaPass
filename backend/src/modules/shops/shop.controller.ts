@@ -23,6 +23,7 @@ const toShopDto = async (shop: Shop) => ({
     shop.latitude === null || shop.longitude === null
       ? null
       : { latitude: shop.latitude, longitude: shop.longitude },
+  minBill: shop.minBill,
   poster: shop.poster,
   /** The admin turned the shop off: the owner app shows only that. */
   isTurnedOff: shop.turnedOffAt !== null,

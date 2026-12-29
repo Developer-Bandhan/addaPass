@@ -16,6 +16,8 @@ import { REDEEM_MODES, VISIT_MODES } from './shop.model';
 const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_REQUIRED} visits.`;
 const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_MINUTES} minutes.`;
 
+const billMessage = 'Enter an amount from ₹1 to ₹1,00,000, without paise.';
+
 const fields = {
   name: z.string().trim().min(1, 'Enter the shop name.').max(100, 'Shop name is too long.'),
   logoUrl: z.string().regex(uploadUrlPattern, 'Please upload the logo again.').nullable(),
@@ -86,6 +88,7 @@ export const updateShopSchema = z
       latitude: z.number().min(-90).max(90),
       longitude: z.number().min(-180).max(180),
     }),
+    minBill: z.number(billMessage).int(billMessage).min(1, billMessage).max(100_000, billMessage).nullable(),
     poster: posterSchema.nullable(),
   })
   .partial();

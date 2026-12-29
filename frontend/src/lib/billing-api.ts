@@ -17,6 +17,9 @@ export interface ShopPlan {
 export interface Price {
   planId: string;
   months: number;
+  /** Open branches, and counter phones in all of them together. */
+  branches: number;
+  counters: number;
   price: number;
   discount: number;
   /** What the owner pays */
@@ -36,6 +39,8 @@ export type PaymentMethod = "online" | "cash" | "upi" | "bank";
 export interface Payment {
   id: string;
   months: number;
+  branches: number;
+  counters: number;
   amount: number;
   method: PaymentMethod;
   status: "pending" | "paid" | "failed" | "cancelled";
@@ -55,7 +60,13 @@ export const getPrices = () => api<{ trialDays: number; plans: PlanPrice[] }>("/
 
 export interface PlanDetails {
   plan: ShopPlan;
-  plans: PlanPrice[];
+  /** What the shop can use now, with the extra counter phones from the admin. */
+  limits: { branches: number; counters: number };
+  /** Open branches and counter phones in use. */
+  used: { branches: number; counters: number };
+  extraCounters: number;
+  /** endsAfter: when the shop's plan would end after buying it now. */
+  plans: (PlanPrice & { endsAfter: string })[];
   payments: Payment[];
   canPayOnline: boolean;
   supportPhone: string | null;

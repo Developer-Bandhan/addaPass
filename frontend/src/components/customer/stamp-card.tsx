@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ShopLogo } from "@/components/shop-logo";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { setShopNotifications, type Card, type InboxOffer, type PublicShop } from "@/lib/customer-api";
+import { formatRupees } from "@/lib/money";
 import { showError, showSuccess } from "@/lib/notify";
 import { cardStatus, rewardSteps, type RewardStep } from "@/lib/rewards";
 import { formatDate } from "@/lib/time";
@@ -115,6 +116,9 @@ export function CardDetails({ card, hasNewStamp = false, isWaiting = false, foot
         >
           {reward.text} <span className="whitespace-nowrap">FREE</span>
         </p>
+        {shop.minBill && !isRewardReady && (
+          <p className="mt-1 text-[13px] text-stone-400">Bills of {formatRupees(shop.minBill)} or more count.</p>
+        )}
 
         <Stamps
           count={count}
@@ -150,7 +154,9 @@ export function CardDetails({ card, hasNewStamp = false, isWaiting = false, foot
               <Icon name="qr" className="h-5 w-5" />
             </span>
             <p className="text-[13px] leading-snug text-stone-200">
-              To get it, scan the QR on the shop counter with your phone&apos;s camera.
+              {shop.minBill
+                ? "To get it, ask for the QR at the counter and scan it with your phone's camera."
+                : "To get it, scan the QR on the shop counter with your phone's camera."}
             </p>
           </div>
         )}

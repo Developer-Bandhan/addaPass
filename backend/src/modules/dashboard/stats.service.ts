@@ -1,6 +1,7 @@
 import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
+import { MAIN_BRANCH_NAME } from '../branches/branch.service';
 
 /**
  * The owner's numbers for any time (user request, 2026-12-21): today, one past day, or the last
@@ -29,6 +30,8 @@ export interface ShopStats {
   hours: { hour: number; visits: number }[];
   /** Visits per day. Only for more than one day. */
   perDay: { day: string; visits: number }[];
+  /** Each branch. Empty for a shop with one branch. */
+  branches: { name: string; isOpen: boolean; visits: number; redemptions: number }[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -73,10 +76,33 @@ async function numbers(shopId: string, from: string, days: number): Promise<Peri
   return row!;
 }
 
+/** The first branch has no row: branch_id is null there. Free items count where the ticket was taken. */
+const branchNumbers = (shopId: string, from: string, days: number) =>
+  sequelize.query<ShopStats['branches'][number]>(
+    `SELECT b.name, b.closed_at IS NULL AS "isOpen",
+       (SELECT count(*)::int FROM visits v
+        WHERE v.shop_id = :shopId AND v.branch_id IS NOT DISTINCT FROM b.id
+          AND v.created_at >= ${START} AND v.created_at < ${END}) AS visits,
+       (SELECT count(*)::int FROM redemptions r
+        WHERE r.shop_id = :shopId AND r.branch_id IS NOT DISTINCT FROM b.id AND r.status <> 'active'
+          AND COALESCE(r.given_at, r.created_at) >= ${START}
+          AND COALESCE(r.given_at, r.created_at) < ${END}) AS redemptions
+     FROM (
+       SELECT NULL::uuid AS id, COALESCE(main_branch_name, :mainName) AS name,
+              main_branch_closed_at AS closed_at, NULL::timestamptz AS created_at
+       FROM shops WHERE id = :shopId
+       UNION ALL
+       SELECT id, name, closed_at, created_at FROM branches WHERE shop_id = :shopId
+     ) b
+     WHERE EXISTS (SELECT 1 FROM branches WHERE shop_id = :shopId)
+     ORDER BY b.created_at NULLS FIRST, b.id`,
+    { replacements: { shopId, from, days, mainName: MAIN_BRANCH_NAME }, type: QueryTypes.SELECT },
+  );
+
 export async function getStats(shopId: string, period: StatsPeriod): Promise<ShopStats> {
   const { from, days } = range(period);
   const replacements = { shopId, from, days };
-  const [current, previous, hours, perDay] = await Promise.all([
+  const [current, previous, hours, perDay, branches] = await Promise.all([
     numbers(shopId, from, days),
     numbers(shopId, addDays(from, -days), days),
     sequelize.query<{ hour: number; visits: number }>(
@@ -97,6 +123,7 @@ export async function getStats(shopId: string, period: StatsPeriod): Promise<Sho
            GROUP BY d ORDER BY d`,
           { replacements, type: QueryTypes.SELECT },
         ),
+    branchNumbers(shopId, from, days),
   ]);
-  return { from, to: addDays(from, days - 1), days, current, previous, hours, perDay };
+  return { from, to: addDays(from, days - 1), days, current, previous, hours, perDay, branches };
 }

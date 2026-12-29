@@ -98,6 +98,23 @@ describe('the setting', () => {
     await owner.post(`${url}/counter-devices`).send({ name: 'Phone' }).expect(201);
     expect((await owner.get('/api/counter/qr').expect(200)).body.path).toBe(`/s/${shop.id}`);
   });
+
+  test('the smallest bill rests while the printed QR is on, and comes back after it', async () => {
+    await owner.patch(url).send({ minBill: 500 }).expect(200);
+    await owner.post(`${url}/counter-devices`).send({ name: 'Phone' }).expect(201);
+    const counter = async () => (await owner.get('/api/counter/qr').expect(200)).body;
+    const publicShop = async () => (await request(app).get(`/api/cards/${shop.id}`).expect(200)).body.shop;
+
+    expect(await counter()).toMatchObject({ path: `/s/${shop.id}`, minBill: null });
+    expect((await publicShop()).minBill).toBeNull();
+    await owner.post('/api/counter/bill-qr').expect(409);
+    const client = await member('9000000001', 5);
+    await client.redeem().expect(200);
+
+    await owner.patch(url).send({ visitMode: 'counter' }).expect(200);
+    expect(await counter()).toMatchObject({ path: null, minBill: 500 });
+    expect((await publicShop()).minBill).toBe(500);
+  });
 });
 
 describe('location', () => {

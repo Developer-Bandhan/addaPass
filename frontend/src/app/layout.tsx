@@ -19,8 +19,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(BUSINESS.website),
-  title: "AddaPass",
-  description: "Digital loyalty card for your favourite food shops",
+  title: "AddaPass – Digital Loyalty Card",
+  description: "Digital loyalty card for your business, Give your customers a digital stamp card. They scan a QR at your counter, collect visits and get a free item. For cafes, momo, tea and snack shops.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -41,3 +41,5 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
+
+

@@ -1,4 +1,4 @@
-import type { Shop } from './shop.model';
+import { activeMinBill, type Shop } from './shop.model';
 
 /** What customers may see. Fields are listed one by one so qrSecret can never slip in. */
 export const toPublicShopDto = (shop: Shop) => ({
@@ -9,6 +9,7 @@ export const toPublicShopDto = (shop: Shop) => ({
   rewardImageUrl: shop.rewardImageUrl,
   visitsRequired: shop.visitsRequired,
   extraRewards: shop.extraRewards,
+  minBill: activeMinBill(shop),
   phone: shop.phone,
   mapsUrl: shop.mapsUrl,
   visitMode: shop.visitMode,

@@ -127,7 +127,8 @@ async function decide(
 export async function acceptRequest(shop: Shop, requestId: string) {
   await requirePlan(shop);
   return decide(shop, requestId, async (request, transaction) => {
-    const visit = await addVisit(shop, request.customerId, transaction, request.createdAt);
+    // The shop has one saved place and one printed QR, so these visits belong to its first branch.
+    const visit = await addVisit(shop, request.customerId, null, transaction, request.createdAt);
     return visit.status === 'counted' ? 'accepted' : 'rejected';
   });
 }

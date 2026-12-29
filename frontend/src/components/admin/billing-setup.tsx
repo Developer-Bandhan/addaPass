@@ -13,7 +13,7 @@ import {
   type BillingSettings,
   type BillingSetup as Setup,
 } from "@/lib/admin-api";
-import { formatMonths, formatRupees } from "@/lib/money";
+import { formatBranches, formatCounters, formatPlan, formatRupees } from "@/lib/money";
 import { formatFullDate } from "@/lib/time";
 import { DiscountForm, OfferPlans } from "./discount-form";
 import { toNumber, toText } from "./form-parts";
@@ -40,8 +40,8 @@ function discountDetail(
     `only ${
       plans
         .filter((plan) => planIds.includes(plan.id))
-        .map((plan) => formatMonths(plan.months))
-        .join(", ") || "deleted plans"
+        .map((plan) => formatPlan(plan))
+        .join(" / ") || "deleted plans"
     }`;
   return [
     kind === "percent" ? `${value}% off` : `${formatRupees(value)} off`,
@@ -75,17 +75,18 @@ export function BillingSetup() {
             emptyText="No plan yet. Owners cannot pay online without one."
             Form={PlanForm}
             name={(plan) =>
-              `${formatMonths(plan.months)} for ${formatRupees(plan.price)}`
+              `${formatPlan(plan)} for ${formatRupees(plan.price)}`
             }
             detail={(plan) =>
               [
+                `${formatBranches(plan.branches)}, ${formatCounters(plan.counters)}`,
                 plan.isPopular && "Most popular",
                 plan.oldPrice && `Before ${formatRupees(plan.oldPrice)}`,
                 plan.label,
+                `${formatRupees(Math.round(plan.price / plan.months))} a month`,
               ]
                 .filter(Boolean)
-                .join(" · ") ||
-              `${formatRupees(Math.round(plan.price / plan.months))} a month`
+                .join(" · ")
             }
             deleteText="Nobody can buy it any more. Shops that already paid keep their months."
             onChanged={retry}
@@ -122,6 +123,12 @@ export function BillingSetup() {
 
 function Rules({ settings }: { settings: BillingSettings }) {
   const [trialDays, setTrialDays] = useState(toText(settings.trialDays));
+  const [trialBranches, setTrialBranches] = useState(
+    toText(settings.trialBranches),
+  );
+  const [trialCounters, setTrialCounters] = useState(
+    toText(settings.trialCounters),
+  );
   const [graceDays, setGraceDays] = useState(toText(settings.graceDays));
   const [supportPhone, setSupportPhone] = useState(settings.supportPhone ?? "");
   const { busy, save } = useSave();
@@ -132,6 +139,8 @@ function Rules({ settings }: { settings: BillingSettings }) {
       () =>
         saveBilling("PUT", "/settings", {
           trialDays: toNumber(trialDays),
+          trialBranches: toNumber(trialBranches),
+          trialCounters: toNumber(trialCounters),
           graceDays: toNumber(graceDays),
           supportPhone: supportPhone.trim() || null,
         }),
@@ -153,6 +162,20 @@ function Rules({ settings }: { settings: BillingSettings }) {
             inputMode="numeric"
             value={trialDays}
             onChange={setTrialDays}
+          />
+          <TextField
+            label="Branches in the free days"
+            hint="For new shops."
+            inputMode="numeric"
+            value={trialBranches}
+            onChange={setTrialBranches}
+          />
+          <TextField
+            label="Counter phones in the free days"
+            hint="For new shops, in all branches together."
+            inputMode="numeric"
+            value={trialCounters}
+            onChange={setTrialCounters}
           />
           <TextField
             label="Extra days to pay"

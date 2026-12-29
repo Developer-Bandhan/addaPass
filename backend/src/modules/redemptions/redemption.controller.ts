@@ -26,8 +26,11 @@ const redemptionId = (req: Request) => redemptionIdSchema.parse(req.params).rede
 
 export const redeem: RequestHandler = async (req, res) => {
   const customer = currentCustomer(req);
-  const { shopId, token } = redeemSchema.parse(req.body);
-  const redemption = await redemptionService.redeem(customer, shopId, token);
+  const { shopId, token, phoneKey } = redeemSchema.parse(req.body);
+  const redemption = await redemptionService.redeem(customer, shopId, {
+    token: token ?? '',
+    phoneKey: phoneKey ?? customer.id,
+  });
   res.json({ redemption: toDto(redemption) });
 };
 

@@ -24,10 +24,14 @@ export const PLAN_STATUS_SQL = `
 export const getSettings = (): Promise<BillingSettings> =>
   BillingSettings.findByPk(1, { rejectOnEmpty: true });
 
-/** When the free trial of a shop that is created now ends. */
-export async function trialEnd(): Promise<Date> {
-  const { trialDays } = await getSettings();
-  return new Date(Date.now() + trialDays * DAY_MS);
+/** What a shop that is created now gets: its free days, and the limits in them. */
+export async function trialPlan() {
+  const { trialDays, trialBranches, trialCounters } = await getSettings();
+  return {
+    planEndsAt: new Date(Date.now() + trialDays * DAY_MS),
+    maxBranches: trialBranches,
+    maxCounters: trialCounters,
+  };
 }
 
 export interface ShopPlan {

@@ -1,7 +1,23 @@
-# Caddy: the only thing the internet talks to. It gets the HTTPS certificate by itself
+# Caddy: the only thing the internet talks to. It gets the HTTPS certificates by itself
 # and passes every request to the Next.js server, which forwards /api to the backend.
 # Caddy sets X-Forwarded-For to the real visitor address and ignores one sent by the visitor.
-addapass.renolds.in {
+addapass.in {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:3001
+}
+
+www.addapass.in {
+	redir https://addapass.in{uri} permanent
+}
+
+# The first address. Keep it: the QR codes on printed posters open it.
+addapass.renolds.in {
+	# Razorpay's webhook and Google's site check do not follow a redirect to another domain.
+	@stay path /api/payments/razorpay/webhook /googlee9141bcba8188ab0.html
+	handle @stay {
+		reverse_proxy 127.0.0.1:3001
+	}
+	handle {
+		redir https://addapass.in{uri} permanent
+	}
 }

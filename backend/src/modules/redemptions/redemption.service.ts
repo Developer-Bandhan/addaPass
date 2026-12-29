@@ -1,6 +1,6 @@
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
-import { isQrTokenValid } from '../counter/qr-token.service';
+import { whereScanned, qrError, type QrScan } from '../counter/bill-qr.service';
 import { Customer } from '../customers/customer.model';
 import { Shop } from '../shops/shop.model';
 import { getShop } from '../shops/shop.service';
@@ -21,16 +21,11 @@ type TicketKey = { id: string; customerId: string } | { id: string; shopId: stri
 export async function redeem(
   customer: Customer,
   shopId: string,
-  qrToken: string | undefined,
+  qr: QrScan,
 ): Promise<RedemptionDetails> {
   const shop = await getShop(shopId);
-  if (shop.visitMode === 'counter' && !isQrTokenValid(shop, qrToken ?? '')) {
-    throw new AppError(
-      400,
-      'QR_EXPIRED',
-      'This QR is expired. Please scan the QR on the counter.',
-    );
-  }
+  const scanned = shop.visitMode === 'approve' ? { branchId: null } : await whereScanned(shop, qr);
+  if (!scanned) throw qrError(shop);
 
   const ids = { shopId, customerId: customer.id };
   const redemption = await sequelize.transaction(async (transaction) => {
@@ -43,7 +38,12 @@ export async function redeem(
     });
     if (unused) return unused;
     const reward = await takeReward(shop, customer.id, transaction);
-    if (reward) return Redemption.create({ ...ids, rewardText: reward.text }, { transaction });
+    if (reward) {
+      return Redemption.create(
+        { ...ids, branchId: scanned.branchId, rewardText: reward.text },
+        { transaction },
+      );
+    }
     throw new AppError(409, 'CARD_NOT_FULL', 'No free item is ready on your card yet.');
   });
   return Object.assign(redemption, { shop, customer });

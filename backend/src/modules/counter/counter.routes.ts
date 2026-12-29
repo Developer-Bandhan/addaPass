@@ -1,6 +1,14 @@
 import { Router } from 'express';
 import { requireOwner } from '../../middleware/require-owner';
-import { getCounterQr, listDevices, revokeDevice, startCounter } from './counter.controller';
+import {
+  createBillQr,
+  deleteBillQr,
+  getBillQr,
+  getCounterQr,
+  listDevices,
+  revokeDevice,
+  startCounter,
+} from './counter.controller';
 
 /** For the owner: /api/shops/:shopId/counter-devices */
 export const counterDeviceRoutes = Router({ mergeParams: true });
@@ -14,3 +22,6 @@ counterDeviceRoutes.post('/:deviceId/revoke', revokeDevice);
 export const counterRoutes = Router();
 
 counterRoutes.get('/qr', getCounterQr);
+counterRoutes.post('/bill-qr', createBillQr);
+counterRoutes.get('/bill-qr/:id', getBillQr);
+counterRoutes.delete('/bill-qr/:id', deleteBillQr);

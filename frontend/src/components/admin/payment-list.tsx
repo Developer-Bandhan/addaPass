@@ -10,7 +10,7 @@ import { useAdminData } from "@/hooks/use-admin-data";
 import { useSave } from "@/hooks/use-save";
 import { saveBilling, withQuery, type AdminPayment, type AdminPaymentPage } from "@/lib/admin-api";
 import { METHOD_LABELS } from "@/lib/billing-api";
-import { formatMonths, formatRupees } from "@/lib/money";
+import { formatMonths, formatPlan, formatRupees } from "@/lib/money";
 import { formatDate, formatFullDate } from "@/lib/time";
 import { Empty, Pager, Panel } from "./parts";
 import { TextButton } from "./setup-list";
@@ -111,9 +111,9 @@ interface RowProps {
 }
 
 function PaymentRow({ payment, hasShop, onUndo }: RowProps) {
-  const { status, months, amount, method, note, discount, discountTitle, endsAfter, at } = payment;
+  const { status, amount, method, note, discount, discountTitle, endsAfter, at } = payment;
   const facts = [
-    hasShop && formatMonths(months),
+    hasShop && formatPlan(payment),
     METHOD_LABELS[method],
     status === "paid" && endsAfter && `until ${formatFullDate(endsAfter)}`,
     discount > 0 && `${formatRupees(discount)} off${discountTitle ? `, ${discountTitle}` : ""}`,
@@ -132,7 +132,7 @@ function PaymentRow({ payment, hasShop, onUndo }: RowProps) {
               {payment.shopName}
             </Link>
           ) : (
-            <p>{formatMonths(months)}</p>
+            <p>{formatPlan(payment)}</p>
           )}
           <p className={status === "paid" ? "" : "text-stone-500"}>{formatRupees(amount)}</p>
         </div>

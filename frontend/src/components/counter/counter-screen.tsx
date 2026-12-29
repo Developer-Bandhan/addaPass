@@ -5,9 +5,12 @@ import { BackButton } from "@/components/ui/back-button";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useSyncExternalStore } from "react";
 import { ShopLogo } from "@/components/shop-logo";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { useWakeLock } from "@/hooks/use-wake-lock";
+import { formatRupees } from "@/lib/money";
 import { showError, showSuccess } from "@/lib/notify";
+import { useBillQr } from "./use-bill-qr";
 import { useCounterQr, type CounterData, type RefreshResult } from "./use-counter-qr";
 
 export function CounterScreen() {
@@ -62,7 +65,9 @@ export function CounterScreen() {
 }
 
 function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Promise<RefreshResult> }) {
-  const { shop, path } = data;
+  const { shop, minBill, branchName } = data;
+  const bill = useBillQr();
+  const path = minBill === null ? data.path : bill.state.status === "open" ? bill.state.path : null;
   const screenStaysOn = useWakeLock();
   const [spinning, setSpinning] = useState(false);
 
@@ -100,7 +105,7 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
           onClick={handleRefresh}
           disabled={spinning}
           aria-label="Change QR code"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white text-stone-700 shadow-2xs transition-colors hover:bg-stone-50"
+          className={`${minBill === null ? "" : "invisible"} flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-stone-200/90 bg-white text-stone-700 shadow-2xs transition-colors hover:bg-stone-50`}
         >
           <svg
             viewBox="0 0 20 20"
@@ -132,20 +137,23 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
           />
           <div className="min-w-0 flex-1">
             <h1 className="line-clamp-2 text-lg leading-tight font-bold tracking-tight break-words text-white">{shop.name}</h1>
-            <p className="text-xs text-stone-400">Loyalty counter</p>
+            <p className="truncate text-xs text-stone-400">{branchName ?? "Loyalty counter"}</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-stone-200">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
-            Live QR
+            {minBill === null ? "Live QR" : "Ready"}
           </span>
         </div>
       </header>
 
       <section className="flex max-h-104 min-h-0 grow flex-col items-center justify-center rounded-3xl md:max-h-128 sideways:max-h-none border border-stone-200/80 bg-white px-5 pt-4 pb-5 text-center shadow-[0_12px_30px_-16px_rgba(28,25,23,0.14)] short:px-4 short:pt-2.5 short:pb-3 sideways:col-start-1 sideways:row-span-6 sideways:row-start-1 sideways:h-full">
-        <p className="shrink-0 text-sm font-semibold text-stone-800">Scan to register visit</p>
+        <p className="shrink-0 text-sm font-semibold text-stone-800">
+          {minBill === null || path ? "Scan to register visit" : "For the cashier"}
+        </p>
 
         {/* Three quarters of the card width, or smaller when the screen is short. */}
         <div className="@container-size mt-3 flex aspect-[4/3] min-h-0 w-full items-center justify-center short:mt-2 sideways:aspect-auto sideways:flex-1">
+          {path ? (
           <div className="relative size-[min(75cqw,100cqh)] p-3 short:p-2">
             <span className="pointer-events-none absolute top-0 left-0 h-6 w-6 rounded-tl-xl border-t-[3px] border-l-[3px] border-brand" aria-hidden="true" />
             <span className="pointer-events-none absolute top-0 right-0 h-6 w-6 rounded-tr-xl border-t-[3px] border-r-[3px] border-brand" aria-hidden="true" />
@@ -161,19 +169,39 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
               className="animate-fade h-full w-full"
             />
           </div>
+          ) : (
+            minBill !== null && (
+              <BillButton
+                minBill={minBill}
+                isScanned={bill.state.status === "scanned"}
+                isOpening={bill.state.status === "opening"}
+                onOpen={bill.open}
+              />
+            )
+          )}
         </div>
+        {minBill !== null && path && (
+          <div className="mt-2 flex w-full shrink-0 items-center justify-between gap-3">
+            <p className="text-left text-xs text-stone-600">For one customer. Closes after 1 minute.</p>
+            <Button variant="secondary" onClick={bill.close}>
+              Close
+            </Button>
+          </div>
+        )}
       </section>
 
       <div className="shrink-0 rounded-2xl border border-[#f3c2a4] bg-gradient-to-r from-[#fff3eb] to-[#ffe7d7] px-4 py-3 text-center short:py-2">
         <p className="text-xs font-medium text-stone-700 sm:text-sm">
-          Scan when you pay – after{" "}
+          {minBill === null ? "Scan when you pay" : `Bills of ${formatRupees(minBill)} or more`} – after{" "}
           <span className="font-semibold tabular-nums text-stone-900">{shop.visitsRequired} visits</span>{" "}
           get
         </p>
         <p className="mt-0.5 line-clamp-2 text-base leading-snug font-bold tracking-tight break-words text-brand sm:text-lg">
           {shop.rewardText} FREE 🎉
         </p>
-        <p className="mt-1 text-[11px] text-stone-500 short:hidden">{path.startsWith("/v/") ? "Loyalty Counter • Refreshes every 30s" : "Loyalty Counter"}</p>
+        <p className="mt-1 text-[11px] text-stone-500 short:hidden">
+          Loyalty Counter{minBill !== null ? " • One QR for one bill" : path?.startsWith("/v/") ? " • Refreshes every 30s" : ""}
+        </p>
       </div>
 
       {!screenStaysOn && (
@@ -189,6 +217,44 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
       </div>
 
       <p className="shrink-0 text-center text-[11px] font-medium text-stone-400 short:hidden">Powered by AddaPass</p>
+    </div>
+  );
+}
+
+/** In a shop with a smallest bill: the cashier checks the bill and opens a QR for this customer. */
+function BillButton({
+  minBill,
+  isScanned,
+  isOpening,
+  onOpen,
+}: {
+  minBill: number;
+  isScanned: boolean;
+  isOpening: boolean;
+  onOpen: () => void;
+}) {
+  if (isScanned) {
+    return (
+      <div role="status" className="animate-pop text-center">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-600 text-white">
+          <Icon name="check" className="h-9 w-9" />
+        </span>
+        <p className="mt-3 text-lg font-bold text-stone-900">Scanned</p>
+      </div>
+    );
+  }
+  return (
+    <div className="w-full max-w-sm">
+      <Button
+        busy={isOpening}
+        onClick={onOpen}
+        className="min-h-24 w-full rounded-2xl! text-xl! leading-tight short:min-h-16"
+      >
+        Bill is {formatRupees(minBill)} or more
+      </Button>
+      <p className="mt-3 text-[13px] leading-snug text-stone-600">
+        Check the bill, then tap. Also tap when a customer wants to take a free item.
+      </p>
     </div>
   );
 }

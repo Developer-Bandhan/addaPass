@@ -5,7 +5,6 @@ import { formatVisitGap } from "@/lib/time";
 import { CounterPhones } from "./counter-phones";
 import { useOwner } from "./owner-context";
 import { QrSecurity } from "./qr-security";
-import { RedeemModeSwitch } from "./redeem-mode-switch";
 import { ShopForm } from "./shop-form";
 import { PageHeader } from "./page-header";
 
@@ -44,8 +43,6 @@ export function ShopSettings() {
       </section>
 
       <ShopForm shop={shop} onSaved={setShop} />
-      {/* A shop with the printed QR gives free items from its Requests list, and its QR never changes. */}
-      {shop.visitMode === "counter" && <RedeemModeSwitch />}
       <CounterPhones />
       {shop.visitMode === "counter" && <QrSecurity />}
     </div>

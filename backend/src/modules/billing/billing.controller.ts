@@ -8,6 +8,7 @@ import { buySchema, completeSchema, paymentParamsSchema } from './billing.valida
 import { paymentProvider } from './payment.provider';
 import * as paymentService from './payment.service';
 import { listPrices } from './pricing.service';
+import { countCounters, countOpenBranches, limitsOf } from '../branches/branch.service';
 import { getPlan, getSettings } from './subscription.service';
 
 /** The shop in the URL, but only if it belongs to the logged-in owner. */
@@ -17,6 +18,8 @@ const ownedShop = (req: Request) =>
 const toPaymentDto = (payment: Payment) => ({
   id: payment.id,
   months: payment.months,
+  branches: payment.branches,
+  counters: payment.counters,
   amount: payment.amount,
   method: payment.method,
   status: payment.status,
@@ -31,15 +34,26 @@ export const getPublicPrices: RequestHandler = async (_req, res) => {
 };
 
 const planDetails = async (shop: Shop) => {
-  const [plan, settings, plans, payments] = await Promise.all([
+  const [plan, settings, plans, payments, branches, counters] = await Promise.all([
     getPlan(shop),
     getSettings(),
     listPrices(shop.id),
     paymentService.listPaid(shop.id),
+    countOpenBranches(shop),
+    countCounters(shop.id),
   ]);
   return {
     plan,
-    plans,
+    limits: limitsOf(shop),
+    /** Open branches and counter phones in use, to warn before a smaller plan. */
+    used: { branches, counters },
+    extraCounters: shop.extraCounters,
+    plans: await Promise.all(
+      plans.map(async (price) => ({
+        ...price,
+        endsAfter: await paymentService.endAfterBuying(shop, price),
+      })),
+    ),
     payments: payments.map(toPaymentDto),
     canPayOnline: paymentProvider !== null,
     supportPhone: settings.supportPhone,

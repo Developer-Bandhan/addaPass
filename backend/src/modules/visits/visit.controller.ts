@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { currentCustomer, currentCustomerOrNull } from '../../middleware/customer-session';
 import { clientIp } from '../../utils/client-ip';
 import { createLimiter } from '../../utils/rate-limit';
+import { createToken } from '../../utils/tokens';
 import { requireOpenCard } from '../billing/subscription.service';
 import { toPublicShopDto } from '../shops/shop.dto';
 import { getShop } from '../shops/shop.service';
@@ -18,11 +19,11 @@ const scansPerIp = createLimiter('scan-ip', 300, 5);
 
 export const scan: RequestHandler = async (req, res) => {
   await scansPerIp.use(clientIp(req));
-  const { shopId, token } = scanSchema.parse(req.body);
+  const { shopId, token, phoneKey } = scanSchema.parse(req.body);
   const customer = currentCustomerOrNull(req);
   const result = await visitService.scan({
     shopId,
-    qrToken: token,
+    qr: { token, phoneKey: phoneKey ?? customer?.id ?? createToken() },
     customerId: customer?.id ?? null,
     pendingToken: pendingCookie.read(req),
   });

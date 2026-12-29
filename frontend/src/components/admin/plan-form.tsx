@@ -14,6 +14,8 @@ export function PlanForm({
 }: SetupFormProps<AdminPlan>) {
   const [months, setMonths] = useState(toText(item?.months));
   const [price, setPrice] = useState(toText(item?.price));
+  const [branches, setBranches] = useState(toText(item?.branches ?? 1));
+  const [counters, setCounters] = useState(toText(item?.counters ?? 1));
   const [oldPrice, setOldPrice] = useState(toText(item?.oldPrice));
   const [label, setLabel] = useState(item?.label ?? "");
   const [isActive, setActive] = useState(item?.isActive ?? true);
@@ -25,6 +27,8 @@ export function PlanForm({
     const plan = {
       months: toNumber(months),
       price: toNumber(price),
+      branches: toNumber(branches),
+      counters: toNumber(counters),
       oldPrice: toNumber(oldPrice),
       label: label.trim() || null,
       isActive,
@@ -56,6 +60,20 @@ export function PlanForm({
           onChange={setPrice}
         />
         <TextField
+          label="Branches"
+          hint="How many can be open."
+          inputMode="numeric"
+          value={branches}
+          onChange={setBranches}
+        />
+        <TextField
+          label="Counter phones"
+          hint="In all branches together."
+          inputMode="numeric"
+          value={counters}
+          onChange={setCounters}
+        />
+        <TextField
           label="Old price (₹)"
           hint="Can be empty. Shown crossed out."
           inputMode="numeric"
@@ -75,7 +93,7 @@ export function PlanForm({
       </CheckField>
       <CheckField checked={isPopular} onChange={setPopular}>
         Most popular: shown in the dark card on the website, and picked first
-        for owners. Only one plan can have it.
+        for owners. One plan can have it for each number of branches.
       </CheckField>
       <FormButtons label="Save plan" busy={busy} onCancel={onCancel} />
     </form>

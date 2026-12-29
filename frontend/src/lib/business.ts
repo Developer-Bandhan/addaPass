@@ -16,7 +16,7 @@ export const BUSINESS = {
    * The site's address, without a / at the end. Google's tags, sitemap.xml and the Terms use it.
    * To move to another domain, follow "Domain bodlate hole" in docs/DEPLOY.md.
    */
-  website: "https://addapass.renolds.in",
+  website: "https://addapass.in",
   /** For "Last updated" on the policy pages */
   updated: "19 December 2026",
 };

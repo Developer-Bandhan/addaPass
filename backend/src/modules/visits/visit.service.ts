@@ -2,7 +2,7 @@ import { Op, type Transaction } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { isStopped, requireOpenCard } from '../billing/subscription.service';
-import { isQrTokenValid } from '../counter/qr-token.service';
+import { acceptQr, qrError, useBillQr, type QrScan } from '../counter/bill-qr.service';
 import { queueCardAlert } from '../notifications/automatic.service';
 import { findRecentOpen } from '../notifications/open.service';
 import type { Shop } from '../shops/shop.model';
@@ -38,6 +38,7 @@ export const isTooSoon = (shop: Shop, { lastVisitAt }: Membership, at: Date): bo
 export async function addVisit(
   shop: Shop,
   customerId: string,
+  branchId: string | null,
   transaction: Transaction,
   at = new Date(),
 ): Promise<VisitResult> {
@@ -77,7 +78,7 @@ export async function addVisit(
   );
   const notificationId = await findRecentOpen(shop.id, customerId, transaction);
   await Visit.create(
-    { shopId: shop.id, customerId, notificationId, createdAt: at },
+    { shopId: shop.id, branchId, customerId, notificationId, createdAt: at },
     { transaction },
   );
   if (!isFull) await queueCardAlert(shop, membership, transaction);
@@ -95,12 +96,13 @@ export async function joinShop(
   transaction: Transaction,
 ): Promise<VisitResult> {
   await requireOpenCard(shop);
-  if (source.type === 'scan') await usePendingVisit(shop.id, source.pendingToken, transaction);
+  const branchId =
+    source.type === 'scan' ? await usePendingVisit(shop.id, source.pendingToken, transaction) : null;
 
   const ids = { shopId: shop.id, customerId };
   await Membership.bulkCreate([ids], { ignoreDuplicates: true, transaction });
 
-  if (source.type === 'scan') return addVisit(shop, customerId, transaction);
+  if (source.type === 'scan') return addVisit(shop, customerId, branchId, transaction);
   const membership = await Membership.findOne({ where: ids, transaction, rejectOnEmpty: true });
   return { status: 'joined', membership };
 }
@@ -108,38 +110,45 @@ export async function joinShop(
 /** Handles a scan of the counter QR. */
 export async function scan(input: {
   shopId: string;
-  qrToken: string;
+  qr: QrScan;
   customerId: string | null;
   pendingToken: string | null;
 }): Promise<ScanResult> {
-  const { shopId, qrToken, customerId, pendingToken } = input;
+  const { shopId, qr, customerId, pendingToken } = input;
   const shop = await getShop(shopId);
 
   // A shop counts visits in one way only. Its counter screens change to the other QR by themselves.
   if (shop.visitMode === 'approve') {
     throw new AppError(409, 'USE_PRINTED_QR', 'This QR is old. Please scan the printed QR at the shop.');
   }
-  if (!isQrTokenValid(shop, qrToken)) {
+  const accepted = await acceptQr(shop, qr);
+  if (!accepted) {
     // The phone may have reloaded the page while the customer was filling in the form.
     if (pendingToken && (await hasPendingVisit(shopId, pendingToken))) {
       return { status: 'join_needed', shop, pendingToken };
     }
-    throw new AppError(
-      400,
-      'QR_EXPIRED',
-      'This QR is expired. Please scan the QR on the counter.',
-    );
+    throw qrError(shop);
   }
+  const { billQr, branchId } = accepted;
 
   const membership =
     customerId && (await Membership.findOne({ where: { shopId, customerId } }));
   if (!membership) {
     await requireOpenCard(shop);
-    return { status: 'join_needed', shop, pendingToken: await createPendingVisit(shopId) };
+    if (billQr?.usedAt) throw qrError(shop);
+    const newToken = await createPendingVisit(shopId, {
+      billQrId: billQr?.id ?? null,
+      branchId,
+    });
+    return { status: 'join_needed', shop, pendingToken: newToken };
   }
   if (await isStopped(shop)) return { status: 'paused', membership, shop };
-  const result = await sequelize.transaction((transaction) =>
-    addVisit(shop, membership.customerId, transaction),
-  );
+  const result = await sequelize.transaction(async (transaction): Promise<VisitResult> => {
+    // The visit of this bill is already on the card: the customer opened the page again.
+    if (billQr && !(await useBillQr(billQr.id, transaction))) {
+      return { status: 'already_counted', membership };
+    }
+    return addVisit(shop, membership.customerId, branchId, transaction);
+  });
   return { ...result, shop };
 }

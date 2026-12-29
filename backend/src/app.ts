@@ -7,6 +7,7 @@ import { errorHandler, notFound } from './middleware/error-handler';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { analyticsRoutes } from './modules/analytics/analytics.routes';
 import { gatewayRoutes, priceRoutes, shopPlanRoutes } from './modules/billing/billing.routes';
+import { branchRoutes } from './modules/branches/branch.routes';
 import { counterDeviceRoutes, counterRoutes } from './modules/counter/counter.routes';
 import { customerRoutes } from './modules/customers/customer.routes';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
@@ -45,6 +46,7 @@ export function createApp(): Express {
 
   app.use('/api/health', healthRoutes);
   app.use('/api/owners', ownerRoutes);
+  app.use('/api/shops/:shopId/branches', branchRoutes);
   app.use('/api/shops/:shopId/counter-devices', counterDeviceRoutes);
   app.use('/api/shops/:shopId/notifications', shopNotificationRoutes);
   app.use('/api/shops/:shopId/dashboard', dashboardRoutes);

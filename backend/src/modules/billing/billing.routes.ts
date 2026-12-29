@@ -52,3 +52,4 @@ adminBillingRoutes.get('/payments', admin.listPayments);
 adminBillingRoutes.post('/payments/:id/cancel', admin.cancelPayment);
 adminBillingRoutes.post('/shops/:shopId/payments', admin.addPayment);
 adminBillingRoutes.put('/shops/:shopId/end', admin.setPlanEnd);
+adminBillingRoutes.put('/shops/:shopId/extra-counters', admin.setExtraCounters);

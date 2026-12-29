@@ -14,7 +14,7 @@ import {
   type PlanDetails,
   type ShopPlan,
 } from "@/lib/billing-api";
-import { formatMonths, formatRupees } from "@/lib/money";
+import { formatBranches, formatCounters, formatPlan, formatRupees } from "@/lib/money";
 import { showError, showSuccess } from "@/lib/notify";
 import { pauseAppLock } from "@/lib/app-lock";
 import { payWithRazorpay } from "@/lib/razorpay";
@@ -62,7 +62,7 @@ export function PlanPage() {
         const resumeLock = pauseAppLock(); // paying opens the UPI app
         try {
           proof = await payWithRazorpay(checkout, {
-            description: `${formatMonths(payment.months)} plan`,
+            description: `${formatPlan(payment)} plan`,
             phone: owner.phone,
           });
         } catch (err) {
@@ -104,7 +104,7 @@ export function PlanPage() {
     <div className="stagger space-y-5">
       <PageHeader title="Plan and payments" />
 
-      <PlanState plan={shop.plan} />
+      <PlanState plan={shop.plan} limits={details?.limits ?? null} />
 
       {error && (
         <LoadFailed
@@ -125,7 +125,7 @@ export function PlanPage() {
             <PlanChoice
               key={details.payments[0]?.id ?? "first"}
               shopId={shop.id}
-              plans={details.plans}
+              details={details}
               busy={busy}
               onPay={pay}
             />
@@ -159,7 +159,7 @@ export function PlanPage() {
 
 const DOT = { trial: "bg-green-600", active: "bg-green-600", due: "bg-amber-500", stopped: "bg-red-600" };
 
-function PlanState({ plan }: { plan: ShopPlan }) {
+function PlanState({ plan, limits }: { plan: ShopPlan; limits: PlanDetails["limits"] | null }) {
   const { title, text } = planText(plan);
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-4">
@@ -168,6 +168,11 @@ function PlanState({ plan }: { plan: ShopPlan }) {
         {title}
       </p>
       <p className="mt-0.5 text-sm text-stone-600">{text}</p>
+      {limits && (
+        <p className="text-sm text-stone-600">
+          {formatBranches(limits.branches)}, {formatCounters(limits.counters)}
+        </p>
+      )}
       {plan.status === "stopped" && (
         <dl className="mt-3 space-y-2 border-t border-stone-100 pt-3 text-[13px] leading-snug">
           <div>
@@ -206,10 +211,10 @@ const Payments = ({ payments }: { payments: Payment[] }) => (
   <section>
     <h2 className="text-[15px] font-bold tracking-tight text-stone-900">Your payments</h2>
     <ul className="mt-1 divide-y divide-stone-200">
-      {payments.map(({ id, months, amount, method, paidAt, endsAfter }) => (
+      {payments.map(({ id, months, branches, amount, method, paidAt, endsAfter }) => (
         <li key={id} className="flex justify-between gap-4 py-3 text-sm">
           <div className="min-w-0">
-            <p className="font-medium text-stone-900">{formatMonths(months)}</p>
+            <p className="font-medium text-stone-900">{formatPlan({ months, branches })}</p>
             <p className="text-[13px] text-stone-500">
               {paidAt && formatFullDate(paidAt)} · {METHOD_LABELS[method]}
             </p>

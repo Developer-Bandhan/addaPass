@@ -49,8 +49,18 @@ export class Shop extends Model<
   /** Where the shop is. Needed for the visit mode 'approve'. */
   declare latitude: CreationOptional<number | null>;
   declare longitude: CreationOptional<number | null>;
+  /** Only a bill of this many rupees gives a visit. Null: every scan. See counter/bill-qr.service.ts. */
+  declare minBill: CreationOptional<number | null>;
   /** The end of the free trial or of the paid months. See the billing module. */
   declare planEndsAt: CreationOptional<Date>;
+  /** What the plan allows. Extra counter phones are a gift of the admin. See branches/branch.service.ts. */
+  declare maxBranches: CreationOptional<number>;
+  declare maxCounters: CreationOptional<number>;
+  declare extraCounters: CreationOptional<number>;
+  /** The owner's name for the first branch. Null: "Main branch". */
+  declare mainBranchName: CreationOptional<string | null>;
+  /** The owner closed the first branch, to keep other ones open. */
+  declare mainBranchClosedAt: CreationOptional<Date | null>;
   /** True until the first payment. */
   declare isTrial: CreationOptional<boolean>;
   /** Signs the rotating QR. Never send it to the client or log it. */
@@ -97,7 +107,13 @@ Shop.init(
     visitMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'counter' },
     latitude: DataTypes.DOUBLE,
     longitude: DataTypes.DOUBLE,
+    minBill: DataTypes.INTEGER,
     planEndsAt: DataTypes.DATE,
+    maxBranches: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    maxCounters: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    extraCounters: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    mainBranchName: DataTypes.STRING,
+    mainBranchClosedAt: DataTypes.DATE,
     isTrial: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     offersPerMonth: DataTypes.INTEGER,
     offersPerDay: DataTypes.INTEGER,
@@ -117,3 +133,7 @@ Shop.init(
   },
   { sequelize, tableName: 'shops' },
 );
+
+/** The smallest bill as it works now. A shop with the printed QR accepts each visit itself, so it has none. */
+export const activeMinBill = (shop: Shop): number | null =>
+  shop.visitMode === 'approve' ? null : shop.minBill;

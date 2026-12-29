@@ -17,6 +17,11 @@ export function isTrafficSource(value: string | null): value is TrafficSource {
 
 export const PAGE_LABELS: Record<string, string> = {
   "/": "Homepage",
+  "/loyalty-card-for-cafes": "Guide: cafes",
+  "/loyalty-card-for-restaurants": "Guide: restaurants",
+  "/loyalty-card-for-momo-stalls": "Guide: momo stalls",
+  "/paper-stamp-card-vs-digital": "Guide: paper or digital",
+  "/how-to-get-repeat-customers": "Guide: repeat customers",
   "/contact": "Contact",
   "/privacy": "Privacy policy",
   "/refund": "Refund policy",

@@ -8,7 +8,7 @@ import {
   type AdminDiscount,
   type AdminPlan,
 } from "@/lib/admin-api";
-import { formatMonths, formatRupees } from "@/lib/money";
+import { formatPlan, formatRupees } from "@/lib/money";
 import {
   CheckField,
   FormButtons,
@@ -146,7 +146,7 @@ export function DiscountForm({
                 checked={chosen.includes(plan.id)}
                 onChange={(on) => toggle(plan.id, on)}
               >
-                {formatMonths(plan.months)} for {formatRupees(plan.price)}
+                {formatPlan(plan)} for {formatRupees(plan.price)}
                 {!plan.isActive && " (off)"}
               </CheckField>
             ))}

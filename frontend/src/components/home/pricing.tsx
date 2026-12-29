@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { SectionTitle, WIDTH } from "@/components/home/section";
 import { trialText, usePrices } from "@/components/home/trial";
+import { BranchTabs, branchSizes } from "@/components/ui/branch-tabs";
 import { Icon } from "@/components/ui/icon";
-import { formatMonths, formatRupees } from "@/lib/money";
+import { formatBranches, formatCounters, formatMonths, formatRupees } from "@/lib/money";
 
 const INCLUDED = [
   "As many customers as you like",
@@ -15,12 +17,17 @@ const INCLUDED = [
 /**
  * The prices that the admin set. The website works without them, so errors only hide this part.
  * The plan the admin marked "Most popular" is the dark card with a badge; with none marked, all cards are white.
+ * With plans for more branches, buttons on top choose the number of branches.
  */
 export function Pricing() {
   const prices = usePrices();
+  const [chosen, setChosen] = useState<number | null>(null);
 
   if (!prices || prices.plans.length === 0) return null;
-  const { trialDays, plans } = prices;
+  const { trialDays } = prices;
+  const sizes = branchSizes(prices.plans);
+  const size = chosen ?? sizes[0]!;
+  const plans = prices.plans.filter((plan) => plan.branches === size);
 
   return (
     <section
@@ -53,7 +60,15 @@ export function Pricing() {
         </div>
       )}
 
-      <ul className="mx-auto mt-8 flex max-w-5xl flex-wrap justify-center gap-4 lg:mt-16">
+      {sizes.length > 1 && (
+        <div className="mx-auto mt-8 max-w-md lg:mt-14">
+          <BranchTabs sizes={sizes} value={size} onChange={setChosen} />
+        </div>
+      )}
+
+      <ul
+        className={`mx-auto flex max-w-5xl flex-wrap justify-center gap-4 ${sizes.length > 1 ? "mt-5 lg:mt-8" : "mt-8 lg:mt-16"}`}
+      >
         {plans.map((plan) => {
           const before = plan.discount > 0 ? plan.price : plan.oldPrice;
           const note = [plan.label, plan.discountTitle]
@@ -63,7 +78,7 @@ export function Pricing() {
           return (
             <li
               key={plan.planId}
-              className={`rise-in-view relative flex w-full max-w-sm flex-col rounded-[28px] p-7 ${
+              className={`rise-in-view relative flex w-full max-w-sm flex-col rounded-[28px] p-7 lg:w-[calc((100%-2rem)/3)] ${
                 isDark
                   ? "bg-[#2a1a12] text-white shadow-[0_30px_60px_-30px_rgba(42,24,14,0.8)]"
                   : "bg-white text-stone-900 ring-1 ring-stone-200"
@@ -103,7 +118,10 @@ export function Pricing() {
               <ul
                 className={`mt-5 flex-1 space-y-2 border-t pt-5 text-sm ${isDark ? "border-white/10" : "border-stone-100"}`}
               >
-                {INCLUDED.map((item) => (
+                {[
+                  `${formatBranches(plan.branches)}, ${formatCounters(plan.counters)}`,
+                  ...INCLUDED,
+                ].map((item) => (
                   <li key={item} className="flex gap-2">
                     <Icon
                       name="check"
@@ -133,7 +151,18 @@ export function Pricing() {
           );
         })}
       </ul>
-      <p className="mt-6 text-center text-sm text-stone-600">
+      {sizes.length > 1 && (
+        <p className="mt-6 text-center text-sm text-stone-600">
+          One card for all your branches. More than {sizes.at(-1)} branches?{" "}
+          <Link
+            href="/contact"
+            className="font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            Contact us
+          </Link>
+        </p>
+      )}
+      <p className={`text-center text-sm text-stone-600 ${sizes.length > 1 ? "mt-2" : "mt-6"}`}>
         Already using AddaPass?{" "}
         <Link
           href="/owner/plan"

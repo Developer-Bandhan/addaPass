@@ -1,12 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { BranchTabs, branchSizes } from "@/components/ui/branch-tabs";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
 import { Reveal } from "@/components/ui/motion";
-import { getQuote, type PlanPrice, type Price } from "@/lib/billing-api";
-import { formatMonths, formatRupees } from "@/lib/money";
+import { getQuote, type PlanDetails, type PlanPrice, type Price } from "@/lib/billing-api";
+import { formatBranches, formatCounters, formatMonths, formatRupees } from "@/lib/money";
 import { showError, showSuccess } from "@/lib/notify";
+import { formatFullDate } from "@/lib/time";
 
 export interface Choice {
   planId: string;
@@ -15,17 +18,25 @@ export interface Choice {
 
 interface Props {
   shopId: string;
-  plans: PlanPrice[];
+  details: PlanDetails;
   busy: boolean;
   onPay: (choice: Choice) => void;
 }
 
-/** Choose how many months, add a discount code, and pay. */
-export function PlanChoice({ shopId, plans, busy, onPay }: Props) {
-  // The plan the admin marked "Most popular" is picked first.
-  const [planId, setPlanId] = useState(
-    (plans.find((p) => p.isPopular) ?? plans[0]!).planId,
-  );
+/** The plan the admin marked "Most popular" is picked first. */
+const firstPick = <T extends PlanPrice>(plans: T[]) => plans.find((p) => p.isPopular) ?? plans[0]!;
+
+/** Choose how many branches and months, add a discount code, and pay. */
+export function PlanChoice({ shopId, details, busy, onPay }: Props) {
+  const { used, limits, extraCounters } = details;
+  const sizes = branchSizes(details.plans);
+  const [size, setSize] = useState(() => {
+    // The size the shop pays for now. In the free days: the smallest that fits its branches.
+    const wanted = details.plan.status === "trial" ? used.branches : limits.branches;
+    return sizes.find((n) => n >= wanted) ?? sizes.at(-1)!;
+  });
+  const plans = details.plans.filter((p) => p.branches === size);
+  const [planId, setPlanId] = useState(firstPick(plans).planId);
   const [isCodeOpen, setCodeOpen] = useState(false);
   const [code, setCode] = useState("");
   /** The price with the code that was accepted, for the chosen plan. */
@@ -55,6 +66,18 @@ export function PlanChoice({ shopId, plans, busy, onPay }: Props) {
     if (quote) void check(nextPlanId, quote.code);
   }
 
+  function chooseSize(next: number) {
+    setSize(next);
+    choose(firstPick(details.plans.filter((p) => p.branches === next)).planId);
+  }
+
+  // Changing to another size while a paid plan still runs.
+  const isChange =
+    details.plan.status === "active" &&
+    (plan.branches !== limits.branches || plan.counters + extraCounters !== limits.counters);
+  const branchesOver = used.branches - plan.branches;
+  const countersOver = used.counters - plan.counters - extraCounters;
+
   async function apply(event: FormEvent) {
     event.preventDefault();
     const text = code.trim().toUpperCase();
@@ -70,6 +93,22 @@ export function PlanChoice({ shopId, plans, busy, onPay }: Props) {
       >
         Choose a plan
       </h2>
+      {sizes.length > 1 && (
+        <div className="mt-2.5">
+          <BranchTabs sizes={sizes} value={size} disabled={checking || busy} onChange={chooseSize} />
+        </div>
+      )}
+      <p className="mt-2 text-[13px] text-stone-600">
+        {formatBranches(size)}, {formatCounters(plan.counters)}
+        {size === sizes.at(-1) && (
+          <>
+            . Need more?{" "}
+            <Link href="/contact" className="underline underline-offset-2">
+              Contact us
+            </Link>
+          </>
+        )}
+      </p>
       <div
         role="radiogroup"
         aria-labelledby="plans"
@@ -135,6 +174,20 @@ export function PlanChoice({ shopId, plans, busy, onPay }: Props) {
           </div>
         </dl>
       )}
+      {(branchesOver > 0 || countersOver > 0) && (
+        <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] leading-snug text-stone-800">
+          This plan is smaller than what you use now.{" "}
+          {branchesOver > 0 &&
+            `${formatBranches(branchesOver)} will close, the newest first. You can choose another one to keep open in Settings. `}
+          {countersOver > 0 && "Some counter phones will stop. "}
+          Customers and visits are never deleted.
+        </p>
+      )}
+      <p className="mt-3 text-[13px] leading-snug text-stone-600">
+        Your plan will be active until{" "}
+        <span className="font-semibold text-stone-900">{formatFullDate(plan.endsAfter)}</span>.
+        {isChange && " The new plan starts today. The money left on your old plan is added to it as extra days."}
+      </p>
       <Button
         busy={busy}
         disabled={checking}

@@ -5,14 +5,14 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { errorMessage } from "@/lib/api";
 import { showError, showSuccess } from "@/lib/notify";
-import { getCounterDevices, revokeCounterDevice, type CounterDevice } from "@/lib/owner-api";
+import { getCounterDevices, revokeCounterDevice, type CounterDevice, type CounterDevices } from "@/lib/owner-api";
 import { formatDateTime } from "@/lib/time";
 import { useOwner } from "./owner-context";
 
 /** Devices that can show the counter QR. Nothing is shown when there are none. */
 export function CounterPhones() {
   const { shop } = useOwner();
-  const [devices, setDevices] = useState<CounterDevice[] | null>(null);
+  const [list, setList] = useState<CounterDevices | null>(null);
   const [error, setError] = useState("");
   /** The device in the dialog. It stays set while the dialog closes, so the text does not vanish. */
   const [asked, setAsked] = useState<CounterDevice | null>(null);
@@ -23,9 +23,9 @@ export function CounterPhones() {
     let active = true;
     const load = () =>
       getCounterDevices(shop.id).then(
-        (list) => {
+        (loaded) => {
           if (!active) return;
-          setDevices(list);
+          setList(loaded);
           setError("");
         },
         (err) => active && setError(errorMessage(err)),
@@ -42,7 +42,7 @@ export function CounterPhones() {
     setBusy(true);
     try {
       await revokeCounterDevice(shop.id, device.id);
-      setDevices((list) => list?.filter((d) => d.id !== device.id) ?? null);
+      setList((old) => old && { ...old, devices: old.devices.filter((d) => d.id !== device.id) });
       showSuccess(`"${device.name}" no longer shows the QR.`);
     } catch (err) {
       showError(err);
@@ -51,7 +51,9 @@ export function CounterPhones() {
     setIsAsking(false);
   }
 
-  if (!devices) return error && <LoadFailed message={error} />;
+  if (!list) return error && <LoadFailed message={error} />;
+  const { devices, limit } = list;
+  const hasBranches = new Set(devices.map((device) => device.branchName)).size > 1;
   if (devices.length === 0) return null;
 
   return (
@@ -64,7 +66,7 @@ export function CounterPhones() {
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-stone-700">
-          {devices.length}
+          {devices.length} of {limit}
         </span>
       </div>
 
@@ -84,7 +86,7 @@ export function CounterPhones() {
                 </svg>
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-stone-900">{device.name}</p>
+                <p className="truncate text-sm font-semibold text-stone-900">{device.name}{hasBranches && ` · ${device.branchName}`}</p>
                 <p
                   className={`flex items-center gap-1.5 text-xs ${
                     device.isOnline ? "font-medium text-emerald-700" : "text-stone-500"
