@@ -9,10 +9,12 @@ import { ApiError } from "@/lib/api";
 import { uploadLogo } from "@/lib/image";
 import { showError, showSuccess } from "@/lib/notify";
 import { createShop, updateShop, type Shop } from "@/lib/owner-api";
+import type { SocialLinks } from "@/lib/social-links";
 import { formatVisitGap } from "@/lib/time";
 import { rewardSteps, type RewardStep } from "@/lib/rewards";
 import { RewardList } from "./reward-list";
 import { RewardPicture } from "./reward-picture";
+import { SocialLinksFields } from "./social-links-fields";
 import { MAX_VISITS, VisitStepper } from "./visit-stepper";
 
 const GAP_PRESETS: [number, string][] = [
@@ -35,6 +37,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
   const [logoUrl, setLogoUrl] = useState(shop?.logoUrl ?? null);
   const [phone, setPhone] = useState(shop?.phone ?? defaultPhone);
   const [mapsUrl, setMapsUrl] = useState(shop?.mapsUrl ?? "");
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>(shop?.socialLinks ?? {});
   // All rewards, fewest visits first. "Single" uses only the last one, the free item.
   const [rewards, setRewards] = useState<RewardStep[]>(
     shop ? rewardSteps(shop) : [{ visits: 5, text: "" }],
@@ -86,6 +89,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
       logoUrl,
       phone,
       mapsUrl: mapsUrl.trim() || null,
+      socialLinks: Object.fromEntries(Object.entries(socialLinks).filter(([, link]) => link.trim())),
       rewardText: freeItem.text,
       rewardImageUrl: freeItem.imageUrl ?? null,
       visitsRequired: freeItem.visits,
@@ -95,6 +99,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
     try {
       const result = shop ? await updateShop(shop.id, input) : await createShop(input);
       showSuccess(shop ? "Changes saved." : "Your shop is ready.");
+      setSocialLinks(result.socialLinks); // a username became the full link
       onSaved(result);
     } catch (err) {
       showError(err);
@@ -173,6 +178,16 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
           onChange={edit("mapsUrl", setMapsUrl)}
           error={fields.mapsUrl}
           placeholder="https://maps.app.goo.gl/…"
+        />
+
+        <SocialLinksFields
+          links={socialLinks}
+          onChange={(platform, value) =>
+            edit(`socialLinks.${platform}`, (link: string) =>
+              setSocialLinks((old) => ({ ...old, [platform]: link })),
+            )(value)
+          }
+          errors={fields}
         />
       </section>
 

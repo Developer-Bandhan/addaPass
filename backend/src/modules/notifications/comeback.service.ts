@@ -3,7 +3,7 @@ import { sequelize } from '../../database';
 import { PLAN_STATUS_SQL, requirePlan } from '../billing/subscription.service';
 import { Shop } from '../shops/shop.model';
 import { Membership } from '../visits/membership.model';
-import { HAS_PUSH } from './audience.service';
+import { GETS_PUSH } from './audience.service';
 import { Notification } from './notification.model';
 import { wakeSender } from './sender.service';
 
@@ -47,10 +47,9 @@ export async function saveComeback(shop: Shop, input: ComebackSettings): Promise
 
 /** Away for the shop's number of days, and no alert yet since the last visit. */
 const DUE_SQL = `
-  NOT m.notifications_off
-  AND COALESCE(m.last_visit_at, m.joined_at) < now() - make_interval(days => s.comeback_days)
+  COALESCE(m.last_visit_at, m.joined_at) < now() - make_interval(days => s.comeback_days)
   AND (m.comeback_sent_at IS NULL OR m.comeback_sent_at < COALESCE(m.last_visit_at, m.joined_at))
-  AND ${HAS_PUSH}`;
+  AND ${GETS_PUSH}`;
 
 /** How many customers would get one now, for the owner's page. */
 export async function countDue(shop: Shop, days: number): Promise<number> {

@@ -12,6 +12,7 @@ import { uploadUrlPattern } from '../uploads/upload.service';
 import { MAX_EXTRA_REWARDS } from '../visits/reward-steps';
 import { PHOTO_SIZE, POSTER_DESIGNS, POSTER_TEXTS, type PosterText } from './poster';
 import { REDEEM_MODES, VISIT_MODES } from './shop.model';
+import { socialLinksSchema } from './social-links';
 
 const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_REQUIRED} visits.`;
 const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_MINUTES} minutes.`;
@@ -28,6 +29,7 @@ const fields = {
     .url({ protocol: /^https?$/, error: 'Paste the full link, starting with https://' })
     .max(1000, 'This link is too long.')
     .nullable(),
+  socialLinks: socialLinksSchema,
   rewardText: z.string().trim().min(1, 'Enter the free item.').max(60, 'Please make this shorter.'),
   visitsRequired: z
     .number(visitsMessage)
@@ -59,6 +61,7 @@ export const createShopSchema = z.object({
   logoUrl: fields.logoUrl.default(null),
   rewardImageUrl: fields.rewardImageUrl.default(null),
   mapsUrl: fields.mapsUrl.default(null),
+  socialLinks: fields.socialLinks.default({}),
   visitsRequired: fields.visitsRequired.default(DEFAULT_VISITS_REQUIRED),
   extraRewards: fields.extraRewards.default([]),
   visitGapMinutes: fields.visitGapMinutes.default(DEFAULT_VISIT_GAP_MINUTES),

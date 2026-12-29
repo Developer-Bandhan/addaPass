@@ -3,6 +3,7 @@ import type { ShopPlan } from "./billing-api";
 import type { Redemption } from "./customer-api";
 import type { PosterSettings } from "./poster";
 import type { RewardStep } from "./rewards";
+import type { SocialLinks } from "./social-links";
 
 export interface Owner {
   id: string;
@@ -15,6 +16,7 @@ export interface ShopInput {
   logoUrl: string | null;
   phone: string;
   mapsUrl: string | null;
+  socialLinks: SocialLinks;
   rewardText: string;
   /** A picture of the free item */
   rewardImageUrl: string | null;

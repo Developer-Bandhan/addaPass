@@ -23,15 +23,15 @@ const CONDITION: Record<Audience['audience'], string> = {
 };
 
 // Starting from memberships means that only members of this shop can ever be found.
-// Members who muted this shop are left out, for offers and automatic alerts alike.
 // A shop the admin turned off reaches nobody.
 const members = (audience: Audience) => `
   FROM memberships m
   JOIN shops s ON s.id = m.shop_id
-  WHERE m.shop_id = :shopId AND s.turned_off_at IS NULL AND NOT m.notifications_off
+  WHERE m.shop_id = :shopId AND s.turned_off_at IS NULL
     AND ${CONDITION[audience.audience]}`;
 
-export const HAS_PUSH = `EXISTS (
+/** Gets messages on the phone: notifications are on, and this shop is not muted. */
+export const GETS_PUSH = `NOT m.notifications_off AND EXISTS (
   SELECT 1 FROM push_subscriptions p
   JOIN customer_devices d ON d.id = p.customer_device_id
   WHERE d.customer_id = m.customer_id AND p.enabled)`;
@@ -49,13 +49,13 @@ export const membersSql = (audience: Audience) => ({
   replacements: params(audience),
 });
 
-/** `members` are in the group. `reachable` are those with notifications on. */
+/** `members` are in the group. `reachable` are those who get it on the phone. */
 export async function countAudience(
   audience: Audience,
   transaction?: Transaction,
 ): Promise<{ members: number; reachable: number }> {
   const [row] = await sequelize.query<{ members: number; reachable: number }>(
-    `SELECT count(*)::int AS members, (count(*) FILTER (WHERE ${HAS_PUSH}))::int AS reachable
+    `SELECT count(*)::int AS members, (count(*) FILTER (WHERE ${GETS_PUSH}))::int AS reachable
      ${members(audience)}`,
     { replacements: params(audience), type: QueryTypes.SELECT, transaction },
   );
@@ -72,7 +72,7 @@ export async function nextCustomers(
 ): Promise<string[]> {
   const rows = await sequelize.query<{ id: string }>(
     `SELECT m.customer_id AS id ${members(audience)}
-       AND m.customer_id > :cursor AND ${HAS_PUSH}
+       AND m.customer_id > :cursor AND ${GETS_PUSH}
      ORDER BY m.customer_id LIMIT :limit`,
     {
       replacements: { ...params(audience), cursor: cursor ?? FIRST_ID, limit },

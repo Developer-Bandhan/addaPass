@@ -2,6 +2,7 @@ import { api } from "./api";
 import type { Position } from "./location";
 import { phoneKey } from "./phone-key";
 import type { RewardStep } from "./rewards";
+import type { SocialLinks } from "./social-links";
 
 export interface PublicShop {
   id: string;
@@ -17,6 +18,7 @@ export interface PublicShop {
   minBill?: number | null;
   phone: string | null;
   mapsUrl: string | null;
+  socialLinks: SocialLinks;
   /**
    * approve: a printed QR, and the shop accepts each visit. counter: the changing QR on a screen.
    * Missing on the home page's example card.
@@ -180,6 +182,10 @@ export interface InboxOffer extends Offer {
 
 export const getOffers = () =>
   api<{ offers: InboxOffer[] }>("/notifications/offers").then((r) => r.offers);
+
+/** Takes an offer out of this customer's list for good. */
+export const removeOffer = (notificationId: string) =>
+  api(`/notifications/offers/${notificationId}`, { method: "DELETE" });
 
 /** Shows an offer, and tells the shop that it was opened. */
 export const openOffer = (notificationId: string) =>

@@ -17,6 +17,7 @@ const SHOP: PublicShop = {
   extraRewards: [],
   phone: null,
   mapsUrl: null,
+  socialLinks: {},
 };
 
 /** A real card to play with: every tap is one visit. Nothing is sent to the server. */

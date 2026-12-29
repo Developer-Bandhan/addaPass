@@ -11,6 +11,7 @@ import {
   listHistory,
   listOffers,
   open,
+  removeOffer,
   saveAlerts,
   saveComeback,
   sendOffer,
@@ -28,6 +29,7 @@ pushRoutes.post('/off', turnOff);
 /** /api/notifications: opened by a customer */
 export const customerNotificationRoutes = Router();
 customerNotificationRoutes.get('/offers', requireCustomer, listOffers);
+customerNotificationRoutes.delete('/offers/:notificationId', requireCustomer, removeOffer);
 customerNotificationRoutes.post('/:notificationId/open', requireCustomer, open);
 
 /** /api/shops/:shopId/notifications: for the owner */

@@ -50,6 +50,62 @@ test('owner creates and edits a shop; qr_secret is never sent', async () => {
   }
 });
 
+test.each([
+  ['instagram', ' @Momo.Shop_1 ', 'https://www.instagram.com/momo.shop_1/'],
+  ['instagram', 'https://www.instagram.com/momoshop/?igsh=abc123', 'https://www.instagram.com/momoshop/'],
+  ['facebook', 'momo.shop', 'https://www.facebook.com/momo.shop'],
+  ['facebook', 'https://m.facebook.com/momoshop?mibextid=abc', 'https://www.facebook.com/momoshop'],
+  ['facebook', 'https://www.facebook.com/profile.php?id=1000123&sk=about', 'https://www.facebook.com/profile.php?id=1000123'],
+  ['facebook', 'https://www.facebook.com/share/1AbCdEf/', 'https://www.facebook.com/share/1AbCdEf/'],
+  ['facebook', 'https://www.facebook.com/p/Momo-Shop-1000123/', 'https://www.facebook.com/p/Momo-Shop-1000123/'],
+  ['youtube', '@MomoShop', 'https://www.youtube.com/@MomoShop'],
+  ['youtube', 'https://youtube.com/@momoshop?si=abc', 'https://www.youtube.com/@momoshop'],
+  ['youtube', 'youtube.com/channel/UCabc-123_x', 'https://www.youtube.com/channel/UCabc-123_x'],
+  ['x', 'https://twitter.com/momoshop', 'https://x.com/momoshop'],
+  ['website', 'momoshop.in', 'https://momoshop.in/'],
+  ['website', 'https://www.threads.net/@momoshop', 'https://www.threads.net/@momoshop'],
+])('%s "%s" is saved as a full link, and customers get it', async (platform, typed, saved) => {
+  const client = await ownerClient(app, '9811111111');
+  const { body } = await client
+    .post('/api/shops')
+    .send({ ...shopInput, socialLinks: { [platform]: typed } })
+    .expect(201);
+  expect(body.shop.socialLinks).toEqual({ [platform]: saved });
+  const publicShop = async () => (await request(app).get(`/api/cards/${body.shop.id}`).expect(200)).body.shop;
+  expect((await publicShop()).socialLinks).toEqual({ [platform]: saved });
+
+  // The edit form sends back what was saved.
+  const save = (socialLinks: object) =>
+    client.patch(`/api/shops/${body.shop.id}`).send({ socialLinks }).expect(200);
+  await save(body.shop.socialLinks);
+  expect((await publicShop()).socialLinks).toEqual({ [platform]: saved });
+  await save({});
+  expect((await publicShop()).socialLinks).toEqual({});
+});
+
+test.each([
+  ['instagram', 'momo..shop'],
+  ['instagram', 'https://evil.example/momoshop'],
+  ['instagram', 'https://instagram.com@evil.example/momoshop'],
+  ['instagram', 'https://www.instagram.com/p/C1abc/'],
+  ['instagram', 'instagram.com'],
+  ['facebook', 'https://www.instagram.com/momoshop'],
+  ['facebook', 'https://www.facebook.com/share/p/1AbCdEf/'],
+  ['facebook', 'https://www.facebook.com/watch/?v=123'],
+  ['youtube', 'https://www.youtube.com/watch?v=abc'],
+  ['youtube', 'https://youtu.be/abc'],
+  ['x', 'momo shop'],
+  ['website', 'javascript:alert(1)'],
+  ['website', 'momoshop'],
+])('rejects the %s link "%s"', async (platform, typed) => {
+  const client = await ownerClient(app, '9811111111');
+  const res = await client
+    .post('/api/shops')
+    .send({ ...shopInput, socialLinks: { [platform]: typed } })
+    .expect(400);
+  expect(Object.keys(res.body.error.fields)).toEqual([`socialLinks.${platform}`]);
+});
+
 test('clients cannot set qrSecret or ownerId', async () => {
   const client = await ownerClient(app, '9811111111');
   const { body } = await client.post('/api/shops').send(shopInput);

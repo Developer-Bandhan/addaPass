@@ -1,22 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ShopLogo } from "@/components/shop-logo";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { setShopNotifications, type Card, type InboxOffer, type PublicShop } from "@/lib/customer-api";
+import type { Card, InboxOffer, PublicShop } from "@/lib/customer-api";
 import { formatRupees } from "@/lib/money";
-import { showError, showSuccess } from "@/lib/notify";
 import { cardStatus, rewardSteps, type RewardStep } from "@/lib/rewards";
+import { SOCIAL_PLATFORMS } from "@/lib/social-links";
 import { formatDate } from "@/lib/time";
 import { RedeemNow } from "./redeem-now";
 import { RewardDialog } from "./reward-dialog";
-import { ShopOffers } from "./shop-offers";
+import { ShopBell } from "./shop-bell";
 
 /**
  * A card made like a paper ticket. Only white on dark, so that the one orange thing is the note
  * on a card with a free item.
  */
-export function StampCard({ card, hasNewStamp, isWaiting, footer, offers }: CardDetailsProps) {
+export function StampCard({ card, hasNewStamp, isWaiting, footer, offers, onOfferRemoved }: StampCardProps) {
   const { shop, count } = card;
   return (
     <article className="overflow-hidden rounded-3xl bg-gradient-to-b from-[#2d2521] to-[#1a1512] text-white shadow-[0_18px_34px_-18px_rgba(28,25,23,0.7)]">
@@ -31,51 +31,15 @@ export function StampCard({ card, hasNewStamp, isWaiting, footer, offers }: Card
           <p className="mt-0.5 text-xs text-stone-400">{lastVisitText(card)}</p>
         </div>
         {card.notificationsOn !== undefined && (
-          <ShopBell shopId={shop.id} shopName={shop.name} isOn={card.notificationsOn} />
+          <ShopBell shopId={shop.id} shopName={shop.name} isOn={card.notificationsOn} offers={offers} onOfferRemoved={onOfferRemoved} />
         )}
         <p className="shrink-0 rounded-full bg-white/10 px-2.5 py-1.5 text-xs leading-none font-semibold tabular-nums">
           {count}
           <span className="text-stone-400"> / {shop.visitsRequired}</span>
         </p>
       </div>
-      <CardDetails card={card} hasNewStamp={hasNewStamp} isWaiting={isWaiting} footer={footer} offers={offers} />
+      <CardDetails card={card} hasNewStamp={hasNewStamp} isWaiting={isWaiting} footer={footer} />
     </article>
-  );
-}
-
-/** Notifications from this one shop, on or off. The switch on My cards turns off all shops. */
-function ShopBell({ shopId, shopName, isOn: startOn }: { shopId: string; shopName: string; isOn: boolean }) {
-  const [isOn, setIsOn] = useState(startOn);
-  const [busy, setBusy] = useState(false);
-
-  async function toggle() {
-    const next = !isOn;
-    setIsOn(next);
-    setBusy(true);
-    try {
-      await setShopNotifications(shopId, next);
-      showSuccess(next ? `Notifications from ${shopName} are on.` : `No more notifications from ${shopName}.`);
-    } catch (err) {
-      setIsOn(!next);
-      showError(err);
-    }
-    setBusy(false);
-  }
-
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isOn}
-      aria-label={`Notifications from ${shopName}`}
-      disabled={busy}
-      onClick={toggle}
-      className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-white ${
-        isOn ? "bg-white/10 text-white hover:bg-white/15" : "bg-transparent text-stone-500 ring-1 ring-white/12 hover:text-stone-300"
-      }`}
-    >
-      <Icon name={isOn ? "bell" : "bell-off"} className="h-4.5 w-4.5" />
-    </button>
   );
 }
 
@@ -91,12 +55,18 @@ interface CardDetailsProps {
   isWaiting?: boolean;
   /** Shown under the tear line instead of the shop's links. `null`: nothing under the stamps. */
   footer?: ReactNode;
-  /** The shop's offers of the last 30 days. Only on My cards. */
+  /** Shown to the right of the reward. */
+  bell?: ReactNode;
+}
+
+interface StampCardProps extends Omit<CardDetailsProps, "bell"> {
+  /** The shop's offers of the last 30 days, for the bell. Left out: the bell loads them. */
   offers?: InboxOffer[];
+  onOfferRemoved?: (offerId: string) => void;
 }
 
 /** The part of a card under the shop name. Made for a dark background. */
-export function CardDetails({ card, hasNewStamp = false, isWaiting = false, footer, offers = [] }: CardDetailsProps) {
+export function CardDetails({ card, hasNewStamp = false, isWaiting = false, footer, bell }: CardDetailsProps) {
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
   // The gift circle the customer tapped, shown in a dialog.
@@ -104,18 +74,23 @@ export function CardDetails({ card, hasNewStamp = false, isWaiting = false, foot
   return (
     <>
       <div className="px-4 pb-4">
-        <p className="text-[13px] text-stone-400">
-          {isRewardReady
-            ? "Your free item is ready"
-            : `${left} more ${left === 1 ? "visit" : "visits"} to get`}
-        </p>
-        <p
-          className={`mt-0.5 leading-tight font-bold tracking-tight text-balance break-words ${
-            reward.text.length > 24 ? "text-base" : "text-xl"
-          }`}
-        >
-          {reward.text} <span className="whitespace-nowrap">FREE</span>
-        </p>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] text-stone-400">
+              {isRewardReady
+                ? "Your free item is ready"
+                : `${left} more ${left === 1 ? "visit" : "visits"} to get`}
+            </p>
+            <p
+              className={`mt-0.5 leading-tight font-bold tracking-tight text-balance break-words ${
+                reward.text.length > 24 ? "text-base" : "text-xl"
+              }`}
+            >
+              {reward.text} <span className="whitespace-nowrap">FREE</span>
+            </p>
+          </div>
+          {bell}
+        </div>
         {shop.minBill && !isRewardReady && (
           <p className="mt-1 text-[13px] text-stone-400">Bills of {formatRupees(shop.minBill)} or more count.</p>
         )}
@@ -160,8 +135,6 @@ export function CardDetails({ card, hasNewStamp = false, isWaiting = false, foot
             </p>
           </div>
         )}
-
-        <ShopOffers offers={offers} />
       </div>
       {footer === undefined ? (
         <ShopLinks shop={shop} />
@@ -251,8 +224,9 @@ function Stamps({ count, total, gifts, hasNewStamp, onPick }: StampsProps) {
   );
 }
 
+/** Call, WhatsApp and Map with their names. With social pages: only icons, with a line between them. */
 function ShopLinks({ shop }: { shop: PublicShop }) {
-  const links: { label: string; icon: IconName; href: string }[] = [];
+  const links: ShopLink[] = [];
   if (shop.phone) {
     links.push(
       { label: "Call", icon: "phone", href: `tel:+91${shop.phone}` },
@@ -260,26 +234,54 @@ function ShopLinks({ shop }: { shop: PublicShop }) {
     );
   }
   if (shop.mapsUrl) links.push({ label: "Map", icon: "pin", href: shop.mapsUrl });
-  if (links.length === 0) return null;
+  const pages = SOCIAL_PLATFORMS.flatMap(({ id, label }): ShopLink[] => {
+    const href = shop.socialLinks[id];
+    return href ? [{ label, icon: id, href }] : [];
+  });
+  if (links.length + pages.length === 0) return null;
+  const hasPages = pages.length > 0;
 
   return (
     <TearLine>
-      <div className="flex px-2 py-1">
-        {links.map(({ label, icon, href }) => (
-          <a
-            key={label}
-            href={href}
-            target={href.startsWith("http") ? "_blank" : undefined}
-            rel="noopener noreferrer"
-            aria-label={`${label}: ${shop.name}`}
-            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-[13px] font-medium text-stone-300 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
-          >
-            <Icon name={icon} className="h-4 w-4 shrink-0" />
-            {label}
-          </a>
+      <div className="flex items-center justify-center px-2 py-1">
+        {[...links, ...pages].map((link, i) => (
+          <Fragment key={link.label}>
+            {hasPages && i > 0 && <span className="h-5 w-px shrink-0 bg-white/25" aria-hidden="true" />}
+            <ShopLinkButton link={link} shopName={shop.name} showName={!hasPages} />
+          </Fragment>
         ))}
       </div>
     </TearLine>
+  );
+}
+
+interface ShopLink {
+  label: string;
+  icon: IconName;
+  href: string;
+}
+
+function ShopLinkButton({
+  link: { label, icon, href },
+  shopName,
+  showName,
+}: {
+  link: ShopLink;
+  shopName: string;
+  showName: boolean;
+}) {
+  return (
+    <a
+      href={href}
+      target={href.startsWith("http") ? "_blank" : undefined}
+      rel="noopener noreferrer"
+      aria-label={`${label}: ${shopName}`}
+      title={label}
+      className={`flex min-h-11 min-w-0 ${showName ? "flex-1" : "flex-[0_1_4.4375rem]"} items-center justify-center gap-1.5 rounded-xl text-[13px] font-medium text-stone-300 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white`}
+    >
+      <Icon name={icon} className={`shrink-0 ${showName ? "h-4 w-4" : "h-5 w-5"}`} />
+      {showName && label}
+    </a>
   );
 }
 

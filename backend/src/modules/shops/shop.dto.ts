@@ -12,5 +12,6 @@ export const toPublicShopDto = (shop: Shop) => ({
   minBill: activeMinBill(shop),
   phone: shop.phone,
   mapsUrl: shop.mapsUrl,
+  socialLinks: shop.socialLinks,
   visitMode: shop.visitMode,
 });

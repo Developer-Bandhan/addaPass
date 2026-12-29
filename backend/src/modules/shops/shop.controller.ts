@@ -12,6 +12,7 @@ const toShopDto = async (shop: Shop) => ({
   logoUrl: shop.logoUrl,
   phone: shop.phone,
   mapsUrl: shop.mapsUrl,
+  socialLinks: shop.socialLinks,
   rewardText: shop.rewardText,
   rewardImageUrl: shop.rewardImageUrl,
   visitsRequired: shop.visitsRequired,

@@ -60,6 +60,7 @@ async function customer(values: Partial<Membership> = {}, at: Shop | null = shop
     endpoint,
     post,
     get: (path: string) => request(app).get(path).set('Cookie', cookie),
+    del: (path: string) => request(app).delete(path).set('Cookie', cookie),
     mute: (on: boolean, shopId = shop.id) =>
       request(app).put(`/api/cards/${shopId}/notifications`).set('Cookie', cookie).send({ on }),
     isOn: async () => (await request(app).get('/api/push').set('Cookie', cookie)).body.isOn,
@@ -123,7 +124,7 @@ describe('muting one shop', () => {
     await Membership.create({ shopId: other.id, customerId: c.id, lastVisitAt: daysAgo(1) });
 
     expect((await c.mute(false).expect(200)).body).toEqual({ on: false });
-    expect((await owner.get(`${url}/audience?audience=all`)).body).toEqual({ members: 0, reachable: 0 });
+    expect((await owner.get(`${url}/audience?audience=all`)).body).toEqual({ members: 1, reachable: 0 });
     await c.scan(); // one visit away: no alert from a muted shop
     expect(await Notification.count()).toBe(0);
     const { cards } = (await c.get('/api/cards')).body;
@@ -448,29 +449,53 @@ describe('offers stay in the app', () => {
     expect((await inbox(off))[0].isNew).toBe(true);
   });
 
-  test('only for the group it was sent to, not a muted shop, not alerts or "We miss you"', async () => {
+  test('only for the group it was sent to, not alerts or "We miss you"', async () => {
     const recent = await customer({ lastVisitAt: daysAgo(1) });
     const away = await customer({ lastVisitAt: daysAgo(40) });
-    const muted = await customer();
-    await muted.mute(false).expect(200);
     const stranger = await customer({}, null);
 
     await send({ audience: 'inactive', days: 15 }).expect(202);
     expect(await inbox(away)).toHaveLength(1);
     expect(await inbox(recent)).toEqual([]);
-    expect(await inbox(muted)).toEqual([]);
     expect(await inbox(stranger)).toEqual([]);
-
-    // Muting later hides it, turning the shop on again shows it again.
-    await away.mute(false).expect(200);
-    expect(await inbox(away)).toEqual([]);
-    await away.mute(true).expect(200);
-    expect(await inbox(away)).toHaveLength(1);
 
     // Automatic messages are for the phone only.
     await Notification.create({ shopId: shop.id, audience: 'member', customerId: recent.id, title: 'a', body: 'b', isAutomatic: true });
     await Notification.create({ shopId: shop.id, audience: 'comeback', audienceDays: 30, title: 'We miss you', body: 'b', isAutomatic: true });
     expect(await inbox(recent)).toEqual([]);
+  });
+
+  test('a muted shop is silent on the phone, but its offers are in the list', async () => {
+    const on = await customer();
+    const muted = await customer();
+    await send({ title: 'Before' }).expect(202);
+    await sendWaiting();
+    await Notification.update({ createdAt: daysAgo(2) }, { where: {} }); // one offer a day
+    await muted.mute(false).expect(200);
+    push.mockClear();
+
+    await send({ title: 'After' }).expect(202);
+    await sendWaiting();
+    expect(sentTo()).toEqual([on.endpoint]);
+    const offers = await inbox(muted);
+    expect(offers.map((o: { title: string }) => o.title)).toEqual(['After', 'Before']);
+    expect(offers.every((o: { isNew: boolean }) => o.isNew)).toBe(true);
+  });
+
+  test('a customer removes an offer from the own list only', async () => {
+    const a = await customer();
+    const b = await customer();
+    await send().expect(202);
+    const [item] = await inbox(a);
+    const remove = () => a.del(`/api/notifications/offers/${item.id}`);
+    await remove().expect(200);
+    await remove().expect(200); // a second tap is fine
+    expect(await inbox(a)).toEqual([]);
+    expect(await inbox(b)).toHaveLength(1);
+    await a.del('/api/notifications/offers/x').expect(400);
+    await request(app).delete(`/api/notifications/offers/${item.id}`).expect(401);
+    // The phone notification of it still opens.
+    await a.post(`/api/notifications/${item.id}/open`).expect(200);
   });
 
   test('older than 30 days is gone; a new member does not get older offers', async () => {

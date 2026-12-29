@@ -146,15 +146,15 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
         </div>
       </header>
 
-      <section className="flex max-h-104 min-h-0 grow flex-col items-center justify-center rounded-3xl md:max-h-128 sideways:max-h-none border border-stone-200/80 bg-white px-5 pt-4 pb-5 text-center shadow-[0_12px_30px_-16px_rgba(28,25,23,0.14)] short:px-4 short:pt-2.5 short:pb-3 sideways:col-start-1 sideways:row-span-6 sideways:row-start-1 sideways:h-full">
+      <section className="flex max-h-96 min-h-0 grow flex-col items-center justify-center rounded-3xl md:max-h-112 sideways:max-h-none border border-stone-200/80 bg-white px-5 pt-4 pb-5 text-center shadow-[0_12px_30px_-16px_rgba(28,25,23,0.14)] short:px-4 short:pt-2.5 short:pb-3 sideways:col-start-1 sideways:row-span-6 sideways:row-start-1 sideways:h-full">
         <p className="shrink-0 text-sm font-semibold text-stone-800">
           {minBill === null || path ? "Scan to register visit" : "For the cashier"}
         </p>
 
-        {/* Three quarters of the card width, or smaller when the screen is short. */}
-        <div className="@container-size mt-3 flex aspect-[4/3] min-h-0 w-full items-center justify-center short:mt-2 sideways:aspect-auto sideways:flex-1">
+        {/* About 60% of the card width, or smaller when the screen is short. */}
+        <div className="@container-size mt-3 flex aspect-[8/5] min-h-0 w-full items-center justify-center short:mt-2 sideways:aspect-auto sideways:flex-1">
           {path ? (
-          <div className="relative size-[min(75cqw,100cqh)] p-3 short:p-2">
+          <div className="relative size-[min(62cqw,100cqh)] p-3 short:p-2">
             <span className="pointer-events-none absolute top-0 left-0 h-6 w-6 rounded-tl-xl border-t-[3px] border-l-[3px] border-brand" aria-hidden="true" />
             <span className="pointer-events-none absolute top-0 right-0 h-6 w-6 rounded-tr-xl border-t-[3px] border-r-[3px] border-brand" aria-hidden="true" />
             <span className="pointer-events-none absolute bottom-0 left-0 h-6 w-6 rounded-bl-xl border-b-[3px] border-l-[3px] border-brand" aria-hidden="true" />

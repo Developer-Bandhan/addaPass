@@ -93,6 +93,11 @@ export function MyCards() {
     );
   }
 
+  const forgetOffer = (offerId: string) =>
+    setState((old) =>
+      old.view === "cards" ? { ...old, offers: old.offers.filter((offer) => offer.id !== offerId) } : old,
+    );
+
   async function logout() {
     try {
       await customerLogout();
@@ -141,7 +146,12 @@ export function MyCards() {
         ))}
 
         {state.cards.length === 0 ? <NoCards /> : (
-          <CardList cards={state.cards} offers={state.offers} waitingShopIds={state.waitingShopIds} />
+          <CardList
+            cards={state.cards}
+            offers={state.offers}
+            onOfferRemoved={forgetOffer}
+            waitingShopIds={state.waitingShopIds}
+          />
         )}
 
         <FeedbackBox from="customer" />

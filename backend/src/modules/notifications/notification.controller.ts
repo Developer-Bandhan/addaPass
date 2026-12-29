@@ -18,7 +18,7 @@ import {
   subscribeSchema,
 } from './notification.validation';
 import * as offerService from './offer.service';
-import { listInbox } from './inbox.service';
+import { listInbox, removeFromInbox } from './inbox.service';
 import { openNotification } from './open.service';
 import * as subscriptionService from './subscription.service';
 
@@ -45,6 +45,12 @@ export const turnOff: RequestHandler = async (req, res) => {
 /** Offers of the last 30 days, also those whose phone notification was swiped away. */
 export const listOffers: RequestHandler = async (req, res) => {
   res.json({ offers: await listInbox(currentCustomer(req).id) });
+};
+
+export const removeOffer: RequestHandler = async (req, res) => {
+  const { notificationId } = notificationIdSchema.parse(req.params);
+  await removeFromInbox(currentCustomer(req).id, notificationId);
+  res.json({ ok: true });
 };
 
 export const open: RequestHandler = async (req, res) => {

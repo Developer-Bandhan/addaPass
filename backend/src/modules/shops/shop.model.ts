@@ -10,6 +10,7 @@ import { DEFAULT_VISITS_REQUIRED, DEFAULT_VISIT_GAP_MINUTES } from '../../config
 import { sequelize } from '../../database';
 import type { RewardStep } from '../visits/reward-steps';
 import type { PosterSettings } from './poster';
+import type { SocialLinks } from './social-links';
 
 /**
  * How the shop confirms that it gave a free item.
@@ -37,6 +38,8 @@ export class Shop extends Model<
   declare logoUrl: CreationOptional<string | null>;
   declare phone: CreationOptional<string | null>;
   declare mapsUrl: CreationOptional<string | null>;
+  /** Full addresses of the shop's social pages. */
+  declare socialLinks: CreationOptional<SocialLinks>;
   declare rewardText: string;
   /** A picture of the free item, or null. */
   declare rewardImageUrl: CreationOptional<string | null>;
@@ -98,6 +101,7 @@ Shop.init(
     logoUrl: DataTypes.STRING,
     phone: DataTypes.STRING,
     mapsUrl: DataTypes.STRING,
+    socialLinks: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
     rewardText: { type: DataTypes.STRING, allowNull: false },
     rewardImageUrl: DataTypes.STRING,
     visitsRequired: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISITS_REQUIRED },

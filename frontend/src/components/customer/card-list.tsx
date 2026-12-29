@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { Reveal } from "@/components/ui/motion";
 import type { Card, InboxOffer } from "@/lib/customer-api";
 import { cardStatus } from "@/lib/rewards";
+import { ShopBell } from "./shop-bell";
 import { CardDetails, lastVisitText, StampCard } from "./stamp-card";
 
 /** Up to this many cards are shown in full. More than this become short rows. */
@@ -16,12 +17,13 @@ const MIN_CARDS_FOR_SEARCH = 6;
 interface CardListProps {
   cards: Card[];
   offers?: InboxOffer[];
+  onOfferRemoved?: (offerId: string) => void;
   /** Shops that have not accepted the last visit yet */
   waitingShopIds?: string[];
 }
 
 /** All cards of a customer. The server sends the last visited shop first. */
-export function CardList({ cards, offers = [], waitingShopIds = [] }: CardListProps) {
+export function CardList({ cards, offers = [], onOfferRemoved, waitingShopIds = [] }: CardListProps) {
   const offersOf = (shopId: string) => offers.filter((o) => o.shopId === shopId);
 
   const [search, setSearch] = useState("");
@@ -35,6 +37,7 @@ export function CardList({ cards, offers = [], waitingShopIds = [] }: CardListPr
             card={card}
             isWaiting={waitingShopIds.includes(card.shop.id)}
             offers={offersOf(card.shop.id)}
+            onOfferRemoved={onOfferRemoved}
           />
         ))}
       </div>
@@ -69,6 +72,7 @@ export function CardList({ cards, offers = [], waitingShopIds = [] }: CardListPr
           card={card}
           isWaiting={waitingShopIds.includes(card.shop.id)}
           offers={offersOf(card.shop.id)}
+          onOfferRemoved={onOfferRemoved}
         />
       ))}
       {found.length === 0 && (
@@ -90,8 +94,15 @@ const MORPH = "duration-400 ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:tran
  */
 const COLOUR = "duration-150 ease-linear motion-reduce:transition-none";
 
+interface CardRowProps {
+  card: Card;
+  isWaiting: boolean;
+  offers: InboxOffer[];
+  onOfferRemoved?: (offerId: string) => void;
+}
+
 /** One short row. A tap makes the row itself grow into the full card, and back. */
-function CardRow({ card, isWaiting, offers }: { card: Card; isWaiting: boolean; offers: InboxOffer[] }) {
+function CardRow({ card, isWaiting, offers, onOfferRemoved }: CardRowProps) {
   const hasNewOffer = offers.some((o) => o.isNew);
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
@@ -182,7 +193,22 @@ function CardRow({ card, isWaiting, offers }: { card: Card; isWaiting: boolean; 
 
       <Reveal isOpen={isOpen}>
         <div className="text-white">
-          <CardDetails card={card} isWaiting={isWaiting} offers={offers} />
+          <CardDetails
+            card={card}
+            isWaiting={isWaiting}
+            // The row on top is one big button, so the bell sits below it.
+            bell={
+              card.notificationsOn !== undefined && (
+                <ShopBell
+                  shopId={shop.id}
+                  shopName={shop.name}
+                  isOn={card.notificationsOn}
+                  offers={offers}
+                  onOfferRemoved={onOfferRemoved}
+                />
+              )
+            }
+          />
         </div>
       </Reveal>
     </article>
