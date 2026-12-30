@@ -5,6 +5,7 @@ import { ShopLogo } from "@/components/shop-logo";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { PhoneField } from "@/components/ui/phone-field";
+import { SlidingBox } from "@/components/ui/sliding-box";
 import { ApiError } from "@/lib/api";
 import { uploadLogo } from "@/lib/image";
 import { showError, showSuccess } from "@/lib/notify";
@@ -203,44 +204,47 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
         <div
           role="radiogroup"
           aria-label="Reward type"
-          className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1"
+          className="rounded-xl bg-stone-100 p-1"
         >
-          {[
-            [false, "Single reward"],
-            [true, "Multiple rewards"],
-          ].map(([multiple, label]) => (
-            <button
-              key={String(multiple)}
-              type="button"
-              role="radio"
-              aria-checked={isMultiple === multiple}
-              onClick={() => {
-                setIsMultiple(Boolean(multiple));
-                if (!multiple) {
-                  // "Single" shows the last reward: leave out new ones that were never named.
-                  const named = rewards.filter((r) => r.text.trim());
-                  setRewards(named.length ? named : [freeItem]);
-                  return;
-                }
-                // Keep the rewards that still come before the free item. With none, the
-                // free item is the first reward and a second one comes as many visits later.
-                const before = rewards.slice(0, -1).filter((r) => r.visits < freeItem.visits);
-                if (before.length) setRewards([...before, freeItem]);
-                else if (freeItem.visits * 2 <= MAX_VISITS) {
-                  setRewards([freeItem, { visits: freeItem.visits * 2, text: "" }]);
-                } else {
-                  setRewards([{ visits: Math.floor(freeItem.visits / 2), text: "" }, freeItem]);
-                }
-              }}
-              className={`min-h-10 cursor-pointer rounded-lg text-[13px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-brand ${
-                isMultiple === multiple
-                  ? "bg-white text-stone-900 shadow-2xs"
-                  : "text-stone-500 hover:text-stone-800"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          <div className="relative grid grid-cols-2 gap-1 rounded-lg">
+            <SlidingBox index={isMultiple ? 1 : 0} count={2} />
+            {[
+              [false, "Single reward"],
+              [true, "Multiple rewards"],
+            ].map(([multiple, label]) => (
+              <button
+                key={String(multiple)}
+                type="button"
+                role="radio"
+                aria-checked={isMultiple === multiple}
+                onClick={() => {
+                  setIsMultiple(Boolean(multiple));
+                  if (!multiple) {
+                    // "Single" shows the last reward: leave out new ones that were never named.
+                    const named = rewards.filter((r) => r.text.trim());
+                    setRewards(named.length ? named : [freeItem]);
+                    return;
+                  }
+                  // Keep the rewards that still come before the free item. With none, the
+                  // free item is the first reward and a second one comes as many visits later.
+                  const before = rewards.slice(0, -1).filter((r) => r.visits < freeItem.visits);
+                  if (before.length) setRewards([...before, freeItem]);
+                  else if (freeItem.visits * 2 <= MAX_VISITS) {
+                    setRewards([freeItem, { visits: freeItem.visits * 2, text: "" }]);
+                  } else {
+                    setRewards([{ visits: Math.floor(freeItem.visits / 2), text: "" }, freeItem]);
+                  }
+                }}
+                className={`relative min-h-10 cursor-pointer rounded-lg text-[13px] font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-brand ${
+                  isMultiple === multiple
+                    ? "text-stone-900"
+                    : "text-stone-500 hover:text-stone-800"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {isMultiple ? (
