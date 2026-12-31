@@ -9,23 +9,30 @@ import { AppError } from '../../utils/app-error';
 export const UPLOAD_URL = '/api/uploads';
 
 /**
- * Matches only URLs returned by saveImage. New pictures are always JPEG; PNG and WebP are
- * still accepted for logos and offers saved before that rule (user decision, 2026-12-21).
+ * Matches only URLs returned by saveImage. The app saves pictures as JPEG (user decision,
+ * 2026-12-21). WebP and PNG are for wall poster photos without a background (2026-12-31).
  */
 export const uploadUrlPattern = /^\/api\/uploads\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
 
-/** Detects JPEG from the file's own bytes. The name and type sent by the browser can lie. */
-const isJpeg = (data: Buffer) => data.toString('latin1', 0, 3) === '\xff\xd8\xff';
+/** Finds the type from the file's own bytes. The name and type sent by the browser can lie. */
+function imageType(data: Buffer): 'jpg' | 'png' | 'webp' | null {
+  const start = data.toString('latin1', 0, 12);
+  if (start.startsWith('\xff\xd8\xff')) return 'jpg';
+  if (start.startsWith('\x89PNG\r\n\x1a\n')) return 'png';
+  if (start.startsWith('RIFF') && start.endsWith('WEBP')) return 'webp';
+  return null;
+}
 
 /**
- * Stores a picture under a random name and returns its URL. Only JPEG: the app turns every
- * picture into a small JPEG before sending it, which keeps the server's disk from filling.
+ * Stores a picture under a random name and returns its URL. The app makes every picture small
+ * before sending it, which keeps the server's disk from filling.
  */
 export async function saveImage(data: unknown): Promise<string> {
-  if (!Buffer.isBuffer(data) || !isJpeg(data)) {
-    throw new AppError(400, 'BAD_IMAGE', 'Please choose a JPG picture.');
+  const type = Buffer.isBuffer(data) ? imageType(data) : null;
+  if (!Buffer.isBuffer(data) || !type) {
+    throw new AppError(400, 'BAD_IMAGE', 'Please choose a JPG, PNG or WebP picture.');
   }
-  const name = `${randomUUID()}.jpg`;
+  const name = `${randomUUID()}.${type}`;
   await mkdir(env.uploadDir, { recursive: true });
   await writeFile(path.join(env.uploadDir, name), data);
   return `${UPLOAD_URL}/${name}`;

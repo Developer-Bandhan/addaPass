@@ -6,10 +6,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { showError, showSuccess } from "@/lib/notify";
 import { updateShop, type Shop } from "@/lib/owner-api";
-import { READY_POSTER, readyTexts, type PosterDesign, type PosterSettings } from "@/lib/poster";
+import { hasRoundPhoto, READY_POSTER, readyTexts, type PosterDesign, type PosterSettings } from "@/lib/poster";
 import { PageHeader } from "./page-header";
 import { useOwner } from "./owner-context";
 import { PosterEditor, type PosterPart } from "./poster-editor";
+import { hasBackground } from "./poster-photo";
 import { DESIGNS, PosterPicker } from "./poster-picker";
 
 function savedPoster(shop: Shop): PosterSettings {
@@ -113,6 +114,7 @@ export function Poster() {
             poster={draft}
           />
         )}
+        <PhotoTip poster={draft} />
         <Button onClick={() => window.print()} className="w-full">
           Print
         </Button>
@@ -168,6 +170,26 @@ export function Poster() {
         Your own texts and photo will be removed from every design.
       </ConfirmDialog>
     </>
+  );
+}
+
+/** Says which photo the chosen design needs, before the owner picks one. */
+function PhotoTip({ poster }: { poster: PosterSettings }) {
+  const { name } = DESIGNS[poster.design];
+  const isRound = hasRoundPhoto(poster.design);
+  const isWrong = !isRound && !!poster.photoUrl && hasBackground(poster.photoUrl);
+  return (
+    <p
+      role="status"
+      className={`rounded-xl px-4 py-3 text-sm ${isWrong ? "bg-amber-100 text-amber-950" : "bg-stone-100 text-stone-700"}`}
+    >
+      <b>Photo for {name}:</b>{" "}
+      {isRound
+        ? "any food photo is fine. It shows in a circle."
+        : isWrong
+          ? "your photo still has its background. Tap Photo on the poster and choose it again, and we remove the background."
+          : "use a picture without a background (PNG). If yours has one, we try to remove it."}
+    </p>
   );
 }
 

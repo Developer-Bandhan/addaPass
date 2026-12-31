@@ -9,6 +9,7 @@ import { Field, inputClass, TextField } from "@/components/ui/field";
 import { errorMessage } from "@/lib/api";
 import { uploadLogo, uploadPosterPhoto } from "@/lib/image";
 import {
+  hasRoundPhoto,
   PHOTO_SIZE,
   POSTER_TEXTS,
   withText,
@@ -16,7 +17,7 @@ import {
   type PosterText,
   type PosterTexts,
 } from "@/lib/poster";
-import { PosterPhoto } from "./poster-photo";
+import { hasBackground, PosterCutOut, PosterPhoto } from "./poster-photo";
 
 /** Every part of the poster that has an edit button. */
 export const PART_TITLES = {
@@ -111,6 +112,7 @@ interface Props {
 export function PosterEditor(props: Props) {
   const { part, texts, ready, poster, logoUrl, onChange, onLogo } = props;
   const [isBusy, setIsBusy] = useState(false);
+  const [isPicking, setIsPicking] = useState(false);
   const [error, setError] = useState("");
   const sliderId = useId();
   const sizeId = useId();
@@ -137,7 +139,8 @@ export function PosterEditor(props: Props) {
     if (!file) return;
     void run(async () => {
       if (part === "logo") return onLogo(await uploadLogo(file));
-      const photoUrl = await uploadPosterPhoto(file);
+      setIsPicking(true);
+      const photoUrl = await uploadPosterPhoto(file, hasRoundPhoto(poster.design)).finally(() => setIsPicking(false));
       onChange((old) => ({ ...old, photoUrl, photoX: 50, photoSize: 100 }));
     });
   }
@@ -176,8 +179,12 @@ export function PosterEditor(props: Props) {
                 <ShopLogo name={props.shopName} url={logoUrl} className="h-14 w-14 rounded-xl" />
               ) : (
                 picture && (
-                  <div className="aspect-[36/87] w-16 overflow-hidden rounded-lg bg-stone-200">
-                    <PosterPhoto url={picture} x={poster.photoX} size={poster.photoSize} />
+                  <div className="h-24 w-20 overflow-hidden rounded-lg bg-stone-200">
+                    {hasBackground(picture) ? (
+                      <PosterPhoto url={picture} x={poster.photoX} size={poster.photoSize} />
+                    ) : (
+                      <PosterCutOut url={picture} />
+                    )}
                   </div>
                 )
               )}
@@ -200,6 +207,15 @@ export function PosterEditor(props: Props) {
                 )}
               </div>
             </div>
+            {part === "photo" && (
+              <p role="status" className="text-xs text-stone-500">
+                {isPicking
+                  ? "Removing the background… The first time can take a minute."
+                  : hasRoundPhoto(poster.design)
+                    ? "Any food photo is fine here. It shows in a circle."
+                    : "Best: a PNG picture without a background, with all of the food in it. If there is a background, we try to remove it."}
+              </p>
+            )}
             {part === "photo" && picture && (
               <div>
                 <label htmlFor={sliderId} className="block text-sm font-medium text-stone-800">

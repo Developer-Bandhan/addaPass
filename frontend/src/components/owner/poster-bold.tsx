@@ -14,7 +14,7 @@ import {
   useTooLong,
   type SheetProps,
 } from "./poster-parts";
-import { PhotoCard, RoundFood } from "./poster-food";
+import { RoundFood } from "./poster-food";
 
 const heavy = Climate_Crisis({ weight: "400", subsets: ["latin"] });
 const wide = Archivo({ subsets: ["latin"], axes: ["wdth"] });
@@ -170,12 +170,11 @@ export function PosterBold({ shop, logoUrl, texts, poster, onTooLong, onEdit }: 
   );
 }
 
-/** The owner's photo, or the ready food picture on a round plate. */
+/** The owner's photo or the ready food picture, in a circle. */
 function FoodPicture({ shop, poster }: { shop: Shop; poster: PosterSettings }) {
-  if (poster.photoUrl) return <PhotoCard poster={poster} className="h-[86%]" />;
   return (
     <div className="flex aspect-square h-[95%] items-center justify-center overflow-hidden rounded-full border-[1.4cqw] border-white bg-[radial-gradient(circle,#e9a23b_0%,#c2410c_75%)] shadow-[0_2cqw_4cqw_-1cqw_rgba(40,0,0,0.6)]">
-      <RoundFood shop={shop} />
+      <RoundFood shop={shop} poster={poster} />
     </div>
   );
 }

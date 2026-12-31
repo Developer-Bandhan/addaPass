@@ -4,7 +4,7 @@ import { Hind, Sriracha } from "next/font/google";
 import { useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { fitLines, type PosterText } from "@/lib/poster";
-import { PosterFood } from "./poster-food";
+import { RoundFood } from "./poster-food";
 import {
   ContactRow,
   Editable,
@@ -125,12 +125,9 @@ export function PosterStripe({ shop, logoUrl, texts, poster, onTooLong, onEdit }
         </div>
 
         <div className="relative mt-[2.5cqw] min-h-[42cqw] flex-1">
-          <PosterFood
-            shop={shop}
-            poster={poster}
-            round="top-1/2 left-1/2 h-[min(100%,57cqw)] -translate-1/2 border-white"
-            photo="top-1/2 left-1/2 h-[min(100%,50cqw)] -translate-1/2"
-          />
+          <div className="absolute top-1/2 left-1/2 flex aspect-square h-[min(100%,57cqw)] -translate-1/2 items-center justify-center overflow-hidden rounded-full border-[1.3cqw] border-white bg-[radial-gradient(circle,#fff3dc_0%,#e9b25a_85%)] shadow-[0_2cqw_4cqw_-1cqw_rgba(30,0,0,0.65)]">
+            <RoundFood shop={shop} poster={poster} />
+          </div>
           <PhotoButton onEdit={onEdit} className="bottom-1 left-1/2 -translate-x-1/2" />
         </div>
 

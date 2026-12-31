@@ -9,6 +9,22 @@ interface PhotoProps {
   size?: number;
 }
 
+/** Poster photos saved since 2026-12-31 have no background. Those saved before are JPEG. */
+export const hasBackground = (url: string) => url.endsWith(".jpg");
+
+/** The food without a background, whole, standing at the bottom of its place. */
+export function PosterCutOut({ url, x = 50, size = 100, className = "" }: PhotoProps & { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      style={{ transform: `translateX(${x - 50}%) scale(${size / 100})` }}
+      className={`h-full w-full object-contain ${className}`}
+    />
+  );
+}
+
 /** The photo in its place on the poster; the parent has the height and the width. */
 export function PosterPhoto({ url, x = 50, size = 100 }: PhotoProps) {
   // Height compared to width, known when the picture has loaded.

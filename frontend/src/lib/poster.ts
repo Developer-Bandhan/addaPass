@@ -51,6 +51,9 @@ export const POSTER_TEXTS = {
 export type PosterText = keyof typeof POSTER_TEXTS;
 export type PosterTexts = Record<PosterText, string>;
 
+/** These show the food in a circle, so any photo is fine. On the others the food stands on the poster itself. */
+export const hasRoundPhoto = (design: PosterDesign) => design === "bold" || design === "stripe";
+
 export const PHOTO_SIZE = { min: 30, max: 300 };
 
 export interface PosterSettings {

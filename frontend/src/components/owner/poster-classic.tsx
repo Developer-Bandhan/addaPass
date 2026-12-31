@@ -16,8 +16,8 @@ import {
   type OnEdit,
   type SheetProps,
 } from "./poster-parts";
-import { FOOD_DRAWING } from "./poster-food";
-import { PosterPhoto } from "./poster-photo";
+import { FOOD_DRAWING, OwnPhoto } from "./poster-food";
+import { hasBackground, PosterPhoto } from "./poster-photo";
 
 const headline = Anton({ weight: "400", subsets: ["latin"] });
 const brush = Caveat_Brush({ weight: "400", subsets: ["latin"] });
@@ -189,6 +189,9 @@ export function PosterClassic({ shop, logoUrl, texts, poster, onTooLong, onEdit 
 
 /** The owner's photo, or the momo picture for momo shops, or a drawing for other shops. */
 function PosterPicture({ shop, poster }: { shop: Shop; poster: PosterSettings }) {
+  if (poster.photoUrl && !hasBackground(poster.photoUrl)) {
+    return <OwnPhoto poster={poster} className="absolute right-[1.5cqw] bottom-[9cqw] h-[62cqw] w-[42cqw]" />;
+  }
   if (poster.photoUrl) {
     return (
       <div className="absolute inset-y-0 right-0 w-[36.4cqw]">

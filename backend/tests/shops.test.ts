@@ -159,7 +159,7 @@ test.each([
   expect(Object.keys(res.body.error.fields)).toEqual([field]);
 });
 
-test('logo upload: JPEG only, owner only, then usable on the shop', async () => {
+test('picture upload: JPEG, PNG and WebP only, owner only, then usable on the shop', async () => {
   const client = await ownerClient(app, '9811111111');
   const upload = (data: Buffer, as = client) =>
     as.post('/api/uploads').set('Content-Type', 'image/jpeg').send(data);
@@ -173,7 +173,11 @@ test('logo upload: JPEG only, owner only, then usable on the shop', async () => 
   expect(image.headers['cache-control']).toBe('public, max-age=31536000, immutable');
   await client.post('/api/shops').send({ ...shopInput, logoUrl: url }).expect(201);
 
-  await upload(png).expect(400); // the app turns every picture into a JPEG first
+  // Wall poster photos without a background.
+  expect((await upload(png).expect(201)).body.url).toMatch(/\.png$/);
+  const webp = Buffer.from('RIFF\x10\x00\x00\x00WEBPVP8 ', 'latin1');
+  expect((await upload(webp).expect(201)).body.url).toMatch(/\.webp$/);
+  await upload(Buffer.from('RIFF\x10\x00\x00\x00WAVEfmt ', 'latin1')).expect(400);
   await upload(Buffer.from('<svg onload="alert(1)"/>')).expect(400);
   await upload(Buffer.alloc(3 * 1024 * 1024)).expect(413);
   await request(app).post('/api/uploads').set('Content-Type', 'image/jpeg').send(jpg).expect(401);
