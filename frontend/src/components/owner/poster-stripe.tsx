@@ -129,6 +129,7 @@ export function PosterStripe({ shop, logoUrl, texts, poster, onTooLong, onEdit }
             shop={shop}
             poster={poster}
             round="top-1/2 left-1/2 h-[min(100%,57cqw)] -translate-1/2 border-white"
+            photo="top-1/2 left-1/2 h-[min(100%,50cqw)] -translate-1/2"
           />
           <PhotoButton onEdit={onEdit} className="bottom-1 left-1/2 -translate-x-1/2" />
         </div>

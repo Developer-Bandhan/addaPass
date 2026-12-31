@@ -58,7 +58,7 @@ export function PosterDesigns() {
       <div className="space-y-4 px-4 pb-5 sm:px-5">
         <p className="text-[13px] leading-relaxed text-stone-500">
           Owners see only the posters that are on. At least one stays on. The food picture changes with
-          the kind of shop. An owner&apos;s own photo takes its place, in a round frame on most posters.
+          the kind of shop. An owner&apos;s own photo takes its place.
         </p>
         <div
           role="radiogroup"

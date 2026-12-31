@@ -101,7 +101,7 @@ export function PosterBite({ shop, logoUrl, texts, poster, onTooLong, onEdit }: 
               momo: "right-0 -bottom-[11cqw] h-[calc(100%+30cqw)]",
               drawing: "right-[2cqw] -bottom-[6cqw] h-[calc(100%+12cqw)] w-[46cqw] object-contain object-right-bottom",
             }}
-            round="right-[3cqw] -bottom-[8cqw] h-[calc(100%+13cqw)] border-[#fdb515]"
+            photo="right-[4cqw] -bottom-[8cqw] h-[calc(100%+6cqw)]"
           />
           <PhotoButton onEdit={onEdit} className="right-2 bottom-2" />
           {(has("biteBadgeTop", "biteBadgeMain", "biteBadgeEnd") || onEdit) && (

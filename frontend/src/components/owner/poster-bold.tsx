@@ -14,7 +14,7 @@ import {
   useTooLong,
   type SheetProps,
 } from "./poster-parts";
-import { RoundFood } from "./poster-food";
+import { PhotoCard, RoundFood } from "./poster-food";
 
 const heavy = Climate_Crisis({ weight: "400", subsets: ["latin"] });
 const wide = Archivo({ subsets: ["latin"], axes: ["wdth"] });
@@ -93,7 +93,7 @@ export function PosterBold({ shop, logoUrl, texts, poster, onTooLong, onEdit }: 
             // Just over the bottom of big words. Small words would be hard to read then.
             className={`absolute inset-x-0 -bottom-[1.6cqw] flex items-center justify-center ${item.lines.length > 2 ? "top-[0.8cqw]" : "-top-[2.6cqw]"}`}
           >
-            <RoundPicture shop={shop} poster={poster} />
+            <FoodPicture shop={shop} poster={poster} />
           </div>
           <PhotoButton onEdit={onEdit} className="top-1/2 left-2" />
 
@@ -170,11 +170,12 @@ export function PosterBold({ shop, logoUrl, texts, poster, onTooLong, onEdit }: 
   );
 }
 
-/** The food on a round plate. */
-function RoundPicture({ shop, poster }: { shop: Shop; poster: PosterSettings }) {
+/** The owner's photo, or the ready food picture on a round plate. */
+function FoodPicture({ shop, poster }: { shop: Shop; poster: PosterSettings }) {
+  if (poster.photoUrl) return <PhotoCard poster={poster} className="h-[86%]" />;
   return (
     <div className="flex aspect-square h-[95%] items-center justify-center overflow-hidden rounded-full border-[1.4cqw] border-white bg-[radial-gradient(circle,#e9a23b_0%,#c2410c_75%)] shadow-[0_2cqw_4cqw_-1cqw_rgba(40,0,0,0.6)]">
-      <RoundFood shop={shop} poster={poster} />
+      <RoundFood shop={shop} />
     </div>
   );
 }

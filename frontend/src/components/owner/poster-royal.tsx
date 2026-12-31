@@ -49,7 +49,7 @@ export function PosterRoyal({ shop, logoUrl, texts, poster, onTooLong, onEdit }:
               momo: "right-0 bottom-[35cqw] h-[67cqw] drop-shadow-[-1cqw_1cqw_1.2cqw_rgba(40,20,5,0.45)]",
               drawing: "right-[2cqw] bottom-[36cqw] w-[51cqw] drop-shadow-[-1cqw_1cqw_1.2cqw_rgba(40,20,5,0.45)]",
             }}
-            round="right-[5cqw] bottom-[36cqw] h-[48cqw] border-[#f3e6d3]"
+            photo="right-[5cqw] bottom-[36cqw] h-[45cqw]"
           />
           <PhotoButton onEdit={onEdit} className="right-2 bottom-[37cqw]" />
 
