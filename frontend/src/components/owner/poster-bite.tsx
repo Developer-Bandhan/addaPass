@@ -97,7 +97,10 @@ export function PosterBite({ shop, logoUrl, texts, poster, onTooLong, onEdit }: 
           <PosterFood
             shop={shop}
             poster={poster}
-            basket="right-0 -bottom-[11cqw] h-[calc(100%+30cqw)]"
+            cutOut={{
+              momo: "right-0 -bottom-[11cqw] h-[calc(100%+30cqw)]",
+              drawing: "right-[2cqw] -bottom-[6cqw] h-[calc(100%+12cqw)] w-[46cqw] object-contain object-right-bottom",
+            }}
             round="right-[3cqw] -bottom-[8cqw] h-[calc(100%+13cqw)] border-[#fdb515]"
           />
           <PhotoButton onEdit={onEdit} className="right-2 bottom-2" />

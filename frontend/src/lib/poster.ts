@@ -136,11 +136,11 @@ export function withText(
   return { ...poster, texts };
 }
 
-/** The ready-made picture for this shop: the momo photo, or a symbol. */
-export function foodSymbol(shop: Shop): "momo" | "☕" | "🍽️" {
+/** The ready-made picture for this shop: the momo photo, a cup, or a covered plate for all other food. */
+export function foodKind(shop: Shop): "momo" | "coffee" | "meal" {
   const words = `${shop.rewardText} ${shop.name}`;
   if (/momo/i.test(words)) return "momo";
-  return /\b(tea|chai|cha|coffee)\b/i.test(words) ? "☕" : "🍽️";
+  return /\b(tea|chai|cha|coffee)\b/i.test(words) ? "coffee" : "meal";
 }
 
 interface Space {

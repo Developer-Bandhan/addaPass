@@ -3,7 +3,7 @@
 import { Archivo, Climate_Crisis } from "next/font/google";
 import { useRef, type ReactNode } from "react";
 import type { Shop } from "@/lib/owner-api";
-import { fitLines, foodSymbol, type PosterSettings, type PosterText } from "@/lib/poster";
+import { fitLines, type PosterSettings, type PosterText } from "@/lib/poster";
 import {
   Editable,
   hasText,
@@ -14,7 +14,7 @@ import {
   useTooLong,
   type SheetProps,
 } from "./poster-parts";
-import { PosterPhoto } from "./poster-photo";
+import { RoundFood } from "./poster-food";
 
 const heavy = Climate_Crisis({ weight: "400", subsets: ["latin"] });
 const wide = Archivo({ subsets: ["latin"], axes: ["wdth"] });
@@ -170,20 +170,11 @@ export function PosterBold({ shop, logoUrl, texts, poster, onTooLong, onEdit }: 
   );
 }
 
-const MOMO = "/poster/momo-round.jpg";
-
 /** The food on a round plate. */
 function RoundPicture({ shop, poster }: { shop: Shop; poster: PosterSettings }) {
-  const symbol = foodSymbol(shop);
   return (
-    <div className="flex aspect-square h-[95%] items-center justify-center overflow-hidden rounded-full border-[1.4cqw] border-white bg-[radial-gradient(circle,#e9a23b_0%,#c2410c_75%)] text-[26cqw] shadow-[0_2cqw_4cqw_-1cqw_rgba(40,0,0,0.6)]">
-      {poster.photoUrl ? (
-        <PosterPhoto url={poster.photoUrl} x={poster.photoX} size={poster.photoSize} />
-      ) : symbol === "momo" ? (
-        <PosterPhoto url={MOMO} />
-      ) : (
-        <span aria-hidden="true">{symbol}</span>
-      )}
+    <div className="flex aspect-square h-[95%] items-center justify-center overflow-hidden rounded-full border-[1.4cqw] border-white bg-[radial-gradient(circle,#e9a23b_0%,#c2410c_75%)] shadow-[0_2cqw_4cqw_-1cqw_rgba(40,0,0,0.6)]">
+      <RoundFood shop={shop} poster={poster} />
     </div>
   );
 }

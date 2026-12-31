@@ -3,7 +3,7 @@
 import { Anton, Caveat_Brush } from "next/font/google";
 import { useRef, type ReactNode } from "react";
 import type { Shop } from "@/lib/owner-api";
-import { foodSymbol, type PosterSettings, type PosterText, type PosterTexts } from "@/lib/poster";
+import { foodKind, type PosterSettings, type PosterText, type PosterTexts } from "@/lib/poster";
 import type { PosterPart } from "./poster-editor";
 import {
   Editable,
@@ -16,6 +16,7 @@ import {
   type OnEdit,
   type SheetProps,
 } from "./poster-parts";
+import { FOOD_DRAWING } from "./poster-food";
 import { PosterPhoto } from "./poster-photo";
 
 const headline = Anton({ weight: "400", subsets: ["latin"] });
@@ -186,7 +187,7 @@ export function PosterClassic({ shop, logoUrl, texts, poster, onTooLong, onEdit 
   );
 }
 
-/** The owner's photo, or the momo picture for momo shops, or a big symbol for other shops. */
+/** The owner's photo, or the momo picture for momo shops, or a drawing for other shops. */
 function PosterPicture({ shop, poster }: { shop: Shop; poster: PosterSettings }) {
   if (poster.photoUrl) {
     return (
@@ -195,8 +196,8 @@ function PosterPicture({ shop, poster }: { shop: Shop; poster: PosterSettings })
       </div>
     );
   }
-  const symbol = foodSymbol(shop);
-  if (symbol === "momo") {
+  const kind = foodKind(shop);
+  if (kind === "momo") {
     return (
       // Cut to fit the line between the light and the dark side, so its place must not change.
       // eslint-disable-next-line @next/next/no-img-element
@@ -204,12 +205,8 @@ function PosterPicture({ shop, poster }: { shop: Shop; poster: PosterSettings })
     );
   }
   return (
-    <div
-      className="absolute inset-y-0 right-0 flex w-[36.4cqw] items-center justify-center bg-[radial-gradient(circle,#7c3a14_0%,#201913_65%)] text-[24cqw]"
-      aria-hidden="true"
-    >
-      {symbol}
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={FOOD_DRAWING[kind]} alt="" className="absolute right-[1.5cqw] bottom-[9cqw] w-[42cqw] drop-shadow-[-0.6cqw_1cqw_1cqw_rgba(30,15,5,0.4)]" />
   );
 }
 

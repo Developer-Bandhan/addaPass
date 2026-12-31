@@ -12,21 +12,33 @@ import { READY_POSTER, readyTexts } from "@/lib/poster";
 import { Loading, Panel } from "./parts";
 
 /** An example shop for the pictures. Only what a poster shows. */
-const SHOP = {
-  name: "Momo Corner",
-  logoUrl: null,
-  phone: "9876543210",
-  rewardText: "1 Plate Momo",
-  rewardImageUrl: null,
-  visitsRequired: 5,
-  extraRewards: [],
-} as Partial<Shop> as Shop;
-const TEXTS = readyTexts(SHOP);
+const example = (name: string, rewardText: string) => {
+  const shop = {
+    name,
+    logoUrl: null,
+    phone: "9876543210",
+    rewardText,
+    rewardImageUrl: null,
+    visitsRequired: 5,
+    extraRewards: [],
+  } as Partial<Shop> as Shop;
+  return { shop, texts: readyTexts(shop) };
+};
+
+/** Without the owner's own photo the food picture depends on the kind of shop (foodKind in lib/poster.ts). */
+const EXAMPLES = {
+  momo: { label: "Momo shop", ...example("Momo Corner", "1 Plate Momo") },
+  coffee: { label: "Tea or coffee", ...example("Coffee shop", "1 Black Coffee") },
+  other: { label: "Other food", ...example("Biryani House", "1 Chicken Biryani") },
+};
+type Example = keyof typeof EXAMPLES;
 
 /** On Settings: which wall poster designs the shop owners can choose. */
 export function PosterDesigns() {
   const { data, error, retry } = useAdminData<{ posters: PosterChoice[] }>("/settings/posters");
   const [hiding, setHiding] = useState<PosterChoice | null>(null);
+  const [kind, setKind] = useState<Example>("momo");
+  const { shop, texts } = EXAMPLES[kind];
   const { busy, save } = useSave();
   const posters = data?.posters ?? [];
   const visible = posters.filter((poster) => poster.isVisible).length;
@@ -45,8 +57,29 @@ export function PosterDesigns() {
     <Panel title="Wall posters">
       <div className="space-y-4 px-4 pb-5 sm:px-5">
         <p className="text-[13px] leading-relaxed text-stone-500">
-          Owners see only the posters that are on. At least one stays on.
+          Owners see only the posters that are on. At least one stays on. The food picture changes with
+          the kind of shop. An owner&apos;s own photo takes its place, in a round frame on most posters.
         </p>
+        <div
+          role="radiogroup"
+          aria-label="Example shop"
+          className="flex w-fit rounded-lg bg-stone-100 p-0.5 text-xs font-semibold"
+        >
+          {(Object.keys(EXAMPLES) as Example[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={kind === key}
+              onClick={() => setKind(key)}
+              className={`min-h-9 cursor-pointer rounded-md px-2.5 focus-visible:outline-2 focus-visible:outline-stone-900 ${
+                kind === key ? "bg-white text-stone-900 shadow-xs" : "text-stone-500 hover:text-stone-800"
+              }`}
+            >
+              {EXAMPLES[key].label}
+            </button>
+          ))}
+        </div>
         {error && <LoadFailed message={error} onRetry={retry} />}
         {!data && !error && <Loading heights={["h-56"]} />}
         <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
@@ -59,7 +92,7 @@ export function PosterDesigns() {
                   inert
                   className={`overflow-hidden rounded-lg border border-stone-200 transition ${isVisible ? "" : "opacity-40 grayscale"}`}
                 >
-                  <Sheet shop={SHOP} logoUrl={null} texts={TEXTS} poster={{ ...READY_POSTER, design }} />
+                  <Sheet shop={shop} logoUrl={null} texts={texts} poster={{ ...READY_POSTER, design }} />
                 </div>
                 <button
                   type="button"
