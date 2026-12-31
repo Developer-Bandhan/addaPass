@@ -4,6 +4,7 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ShopLogo } from "@/components/shop-logo";
+import { visitsText } from "@/lib/rewards";
 import { useOwner } from "./owner-context";
 import { PageHeader } from "./page-header";
 
@@ -51,7 +52,7 @@ export function PrintedQr() {
           title="QR code for customers to scan"
           className="my-3 h-auto w-full max-w-72 print:max-w-[125mm]"
         />
-        <p className="text-base text-stone-700 print:text-2xl">After {shop.visitsRequired} visits get</p>
+        <p className="text-base text-stone-700 print:text-2xl">After {visitsText(shop)} get</p>
         <p className="mt-1 text-2xl leading-tight font-extrabold text-balance break-words text-brand print:text-5xl">
           {shop.rewardText} FREE
         </p>

@@ -81,7 +81,10 @@ export async function updateShop(
     throw new AppError(409, 'POSTER_HIDDEN', 'This poster is not available any more. Please reload the page.');
   }
   const before = shopImages(shop);
-  await shop.update({ ...input, ...location, extraRewards });
+  // Cards that were already started get all the new days from today, so nobody loses visits at once.
+  const isNewLimit = input.rewardDays !== undefined && input.rewardDays !== shop.rewardDays;
+  const rewardDaysFrom = isNewLimit ? new Date() : shop.rewardDaysFrom;
+  await shop.update({ ...input, ...location, extraRewards, rewardDaysFrom });
   // A logo, reward picture or poster photo that was changed or taken out is deleted, so the disk does not fill.
   const after = shopImages(shop);
   await deleteUnusedImages(before.filter((url) => !after.includes(url)));

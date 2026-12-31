@@ -78,6 +78,8 @@ export interface AdminShopDetails extends AdminShop {
   rewardText: string;
   visitsRequired: number;
   extraRewards: RewardStep[];
+  /** Days to fill the card. Null: no limit. */
+  rewardDays: number | null;
   visitGapMinutes: number;
   redeemMode: "scan" | "tap";
   visitMode: "counter" | "approve";

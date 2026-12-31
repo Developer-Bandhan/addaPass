@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ShopLogo } from "@/components/shop-logo";
+import { visitsText } from "@/lib/rewards";
 import { formatVisitGap } from "@/lib/time";
 import { FeedbackBox } from "@/components/feedback/feedback-box";
 import { InstallApp } from "./install-app";
@@ -69,7 +70,7 @@ export function DashboardHome() {
                 Free: {shop.rewardText}
               </span>
               <span className="inline-flex items-center rounded-lg border border-white/10 bg-white/8 px-2.5 py-1 text-[11px] font-medium tabular-nums text-stone-300">
-                {shop.visitsRequired} visits
+                {visitsText(shop)}
               </span>
               <span className="inline-flex items-center rounded-lg border border-white/10 bg-white/8 px-2.5 py-1 text-[11px] font-medium text-stone-300">
                 {formatVisitGap(shop.visitGapMinutes)} gap

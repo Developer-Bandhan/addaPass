@@ -9,6 +9,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { formatRupees } from "@/lib/money";
+import { visitsText } from "@/lib/rewards";
 import { showError, showSuccess } from "@/lib/notify";
 import { useBillQr } from "./use-bill-qr";
 import { useCounterQr, type CounterData, type RefreshResult } from "./use-counter-qr";
@@ -193,7 +194,7 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
       <div className="shrink-0 rounded-2xl border border-[#f3c2a4] bg-gradient-to-r from-[#fff3eb] to-[#ffe7d7] px-4 py-3 text-center short:py-2">
         <p className="text-xs font-medium text-stone-700 sm:text-sm">
           {minBill === null ? "Scan when you pay" : `Bills of ${formatRupees(minBill)} or more`} – after{" "}
-          <span className="font-semibold tabular-nums text-stone-900">{shop.visitsRequired} visits</span>{" "}
+          <span className="font-semibold tabular-nums text-stone-900">{visitsText(shop)}</span>{" "}
           get
         </p>
         <p className="mt-0.5 line-clamp-2 text-base leading-snug font-bold tracking-tight break-words text-brand sm:text-lg">

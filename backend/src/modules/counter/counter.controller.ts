@@ -78,6 +78,7 @@ export const getCounterQr: RequestHandler = async (req, res) => {
       logoUrl: shop.logoUrl,
       rewardText: shop.rewardText,
       visitsRequired: shop.visitsRequired,
+      rewardDays: shop.rewardDays,
     },
   });
 };

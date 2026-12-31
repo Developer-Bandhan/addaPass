@@ -18,6 +18,7 @@ const toShopDto = async (shop: Shop) => ({
   rewardImageUrl: shop.rewardImageUrl,
   visitsRequired: shop.visitsRequired,
   extraRewards: shop.extraRewards,
+  rewardDays: shop.rewardDays,
   visitGapMinutes: shop.visitGapMinutes,
   redeemMode: shop.redeemMode,
   visitMode: shop.visitMode,

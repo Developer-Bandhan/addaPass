@@ -14,6 +14,8 @@ export interface PublicShop {
   visitsRequired: number;
   /** Smaller gifts before the free item */
   extraRewards: RewardStep[];
+  /** Days to fill the card, from its first visit. Missing on the home page's example card. */
+  rewardDays?: number | null;
   /** Only a bill of this many rupees gives a visit. Missing on the home page's example card. */
   minBill?: number | null;
   phone: string | null;
@@ -32,6 +34,10 @@ export interface Card {
   isRewardReady: boolean;
   /** The visits of the last smaller gift taken on this card */
   takenUpTo: number;
+  /** The last day to fill the card. Null: no limit. Missing on the home page's example card. */
+  lastDay?: string | null;
+  /** The card before this one ran out. */
+  hasExpired?: boolean;
   totalVisits: number;
   lastVisitAt: string | null;
   /** False when the customer muted this shop. Missing on the home page's example card. */

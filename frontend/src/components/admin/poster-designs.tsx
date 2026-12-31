@@ -21,6 +21,7 @@ const example = (name: string, rewardText: string) => {
     rewardImageUrl: null,
     visitsRequired: 5,
     extraRewards: [],
+    rewardDays: null,
   } as Partial<Shop> as Shop;
   return { shop, texts: readyTexts(shop) };
 };

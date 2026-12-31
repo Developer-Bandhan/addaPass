@@ -1,6 +1,7 @@
 "use client";
 
 import { ShopLogo } from "@/components/shop-logo";
+import { visitsText } from "@/lib/rewards";
 import { formatVisitGap } from "@/lib/time";
 import { CounterPhones } from "./counter-phones";
 import { useOwner } from "./owner-context";
@@ -37,7 +38,7 @@ export function ShopSettings() {
             Free: {shop.rewardText}
           </span>
           <span className="rounded-lg border border-white/10 bg-white/8 px-2.5 py-1 text-[11px] font-medium tabular-nums text-stone-300">
-            {shop.visitsRequired} visits · {formatVisitGap(shop.visitGapMinutes)}
+            {visitsText(shop)} · {formatVisitGap(shop.visitGapMinutes)}
           </span>
         </div>
       </section>

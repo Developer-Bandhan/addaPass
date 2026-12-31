@@ -18,6 +18,12 @@ interface RewardShop {
   extraRewards: RewardStep[];
 }
 
+/** "5 visits", or "5 visits in 30 days" when the shop has a time limit. */
+export const visitsText = (shop: { visitsRequired: number; rewardDays?: number | null }) =>
+  `${shop.visitsRequired} visits${shop.rewardDays ? ` in ${formatDays(shop.rewardDays)}` : ""}`;
+
+export const formatDays = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
+
 /** All gifts, fewest visits first. The last one is the free item. */
 export const rewardSteps = (shop: RewardShop): RewardStep[] => [
   ...[...shop.extraRewards].sort((a, b) => a.visits - b.visits),

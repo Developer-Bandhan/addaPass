@@ -12,7 +12,7 @@ import { showError, showSuccess } from "@/lib/notify";
 import { createShop, updateShop, type Shop } from "@/lib/owner-api";
 import type { SocialLinks } from "@/lib/social-links";
 import { formatVisitGap } from "@/lib/time";
-import { rewardSteps, type RewardStep } from "@/lib/rewards";
+import { formatDays, rewardSteps, type RewardStep } from "@/lib/rewards";
 import { RewardList } from "./reward-list";
 import { RewardPicture } from "./reward-picture";
 import { SocialLinksFields } from "./social-links-fields";
@@ -25,6 +25,15 @@ const GAP_PRESETS: [number, string][] = [
   [120, "2h"],
   [180, "3h"],
 ];
+
+const DAYS_PRESETS: [string, string][] = [
+  ["", "No limit"],
+  ["15", "15 days"],
+  ["30", "30 days"],
+  ["60", "60 days"],
+  ["90", "90 days"],
+];
+const MAX_REWARD_DAYS = 365;
 
 interface Props {
   /** The shop to edit. Leave out to create a new one. */
@@ -49,6 +58,9 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
     setRewards((old) => old.map((r, i) => (i === old.length - 1 ? { ...r, ...change } : r)));
   const [visitGapMinutes, setVisitGapMinutes] = useState(shop?.visitGapMinutes ?? 30);
   const [gapText, setGapText] = useState(String(shop?.visitGapMinutes ?? 30));
+
+  // Days to fill the card. Empty: no limit.
+  const [daysText, setDaysText] = useState(String(shop?.rewardDays ?? ""));
 
   const [uploading, setUploading] = useState(false);
   // Reward pictures that are still uploading. Saving waits for them.
@@ -95,6 +107,7 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
       rewardImageUrl: freeItem.imageUrl ?? null,
       visitsRequired: freeItem.visits,
       extraRewards: extras.map((reward) => ({ ...reward, text: reward.text.trim() })),
+      rewardDays: daysText ? Number(daysText) : null,
       visitGapMinutes: parsedGap,
     };
     try {
@@ -303,6 +316,13 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
           </div>
         )}
 
+        <RewardDays
+          value={daysText}
+          onChange={edit("rewardDays", setDaysText)}
+          error={fields.rewardDays}
+          isChanged={Boolean(shop) && daysText !== String(shop?.rewardDays ?? "")}
+        />
+
         <div>
           <p className="mb-2 text-sm font-medium text-stone-800">Time between two visits</p>
           <div
@@ -370,5 +390,79 @@ export function ShopForm({ shop, defaultPhone = "", onSaved }: Props) {
         {shop ? "Save changes" : "Create shop"}
       </Button>
     </form>
+  );
+}
+
+interface RewardDaysProps {
+  /** Only digits. Empty: no limit. */
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  /** An existing shop gets another limit: tell what happens to the cards. */
+  isChanged: boolean;
+}
+
+/** How many days customers have to fill the card. */
+function RewardDays({ value, onChange, error, isChanged }: RewardDaysProps) {
+  const days = Number(value);
+  const isRight = days >= 1 && days <= MAX_REWARD_DAYS;
+  return (
+    <div>
+      <p className="mb-2 text-sm font-medium text-stone-800">Time to finish the card</p>
+      <div
+        className={`flex items-center overflow-hidden rounded-xl border bg-white transition-all focus-within:ring-3 ${
+          error
+            ? "border-red-600 focus-within:border-red-600 focus-within:ring-red-600/15"
+            : "border-stone-300 focus-within:border-brand focus-within:ring-brand/15"
+        }`}
+      >
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label="Days to finish the card"
+          aria-invalid={Boolean(error)}
+          placeholder="No limit"
+          value={value}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 3))}
+          className="h-12 min-w-0 flex-1 bg-transparent px-4 text-base font-medium tabular-nums text-stone-900 placeholder:text-stone-400 focus:outline-none"
+        />
+        <span className="flex h-12 shrink-0 items-center border-l border-stone-200 bg-stone-50/90 px-3.5 text-xs font-semibold text-stone-600">
+          days
+        </span>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {DAYS_PRESETS.map(([preset, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={value === preset}
+            onClick={() => onChange(preset)}
+            className={`min-h-8 cursor-pointer rounded-lg px-3 text-xs font-semibold tabular-nums transition-all ${
+              value === preset
+                ? "bg-brand text-white shadow-2xs"
+                : "border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <p className="mt-2 text-xs text-stone-500">
+        {value === ""
+          ? "Customers can take as long as they want."
+          : isRight
+            ? `Customers have ${formatDays(days)} from their first visit. After that the card starts again from 0. A reward they already reached is not lost.`
+            : `Enter between 1 and ${MAX_REWARD_DAYS} days, or leave it empty for no limit.`}
+      </p>
+      {isChanged && (value === "" || isRight) && (
+        <p className="mt-1 text-xs text-stone-500">
+          {isRight && `Cards already started get ${formatDays(days)} from today. `}
+          If you printed a poster or QR, print it again.
+        </p>
+      )}
+      {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Shop } from "./owner-api";
+import { formatDays, visitsText } from "./rewards";
 
 /** The poster designs. The same list is in backend/src/modules/shops/poster.ts. */
 export const POSTER_DESIGNS = ["classic", "bold", "bite", "stripe", "royal"] as const;
@@ -78,6 +79,7 @@ export const READY_POSTER: PosterSettings = {
 /** The ready-made texts. They follow the shop's name, free item and number of visits. */
 export function readyTexts(shop: Shop): PosterTexts {
   const visits = shop.visitsRequired;
+  const inDays = shop.rewardDays ? ` in ${formatDays(shop.rewardDays)}` : "";
   const food = foodWord(shop.rewardText);
   return {
     shopName: shop.name,
@@ -94,8 +96,8 @@ export function readyTexts(shop: Shop): PosterTexts {
     step3Title: "Collect visits",
     step3Text:
       shop.extraRewards.length > 0
-        ? `Gifts on the way, and your item is free at ${visits} visits!`
-        : `Get ${visits} visits and your item is free!`,
+        ? `Gifts on the way, and your item is free at ${visitsText(shop)}!`
+        : `Get ${visitsText(shop)} and your item is free!`,
     strip: "👉 Ask for the QR code at the counter. No app download needed! 👈",
     visitTitle: "Visit us:",
     visitText: shop.name,
@@ -103,10 +105,10 @@ export function readyTexts(shop: Shop): PosterTexts {
     callText: shop.phone ? `+91 ${shop.phone}` : "",
     boldTop: `Come ${visits} times, get`,
     boldItem: shop.rewardText,
-    boldBadge: `After ${visits} visits`,
+    boldBadge: inDays ? visitsText(shop) : `After ${visits} visits`,
     boldPill: "Scan the QR at the counter!",
     biteTop: "Come back & get",
-    biteLine: "It's on us.",
+    biteLine: inDays ? `Within ${formatDays(shop.rewardDays!)}.` : "It's on us.",
     biteBadgeTop: "After",
     biteBadgeMain: String(visits),
     biteBadgeEnd: "visits",
@@ -115,7 +117,7 @@ export function readyTexts(shop: Shop): PosterTexts {
     stripeMain: "Hungry?",
     stripeOffer: `Get ${shop.rewardText} free!`,
     stripePill: "Scan & collect",
-    royalTop: `Come ${visits} times and get`,
+    royalTop: `Come ${visits} times${inDays} and get`,
   };
 }
 

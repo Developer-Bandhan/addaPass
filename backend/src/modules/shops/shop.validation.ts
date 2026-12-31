@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   DEFAULT_VISITS_REQUIRED,
   DEFAULT_VISIT_GAP_MINUTES,
+  MAX_REWARD_DAYS,
   MAX_VISITS_REQUIRED,
   MAX_VISIT_GAP_MINUTES,
   MIN_VISITS_REQUIRED,
@@ -16,6 +17,8 @@ import { socialLinksSchema } from './social-links';
 
 const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_REQUIRED} visits.`;
 const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_MINUTES} minutes.`;
+
+const daysMessage = `Choose between 1 and ${MAX_REWARD_DAYS} days, or no limit.`;
 
 const billMessage = 'Enter an amount from ₹1 to ₹1,00,000, without paise.';
 
@@ -49,6 +52,7 @@ const fields = {
       }),
     )
     .max(MAX_EXTRA_REWARDS, `You can add up to ${MAX_EXTRA_REWARDS + 1} rewards.`),
+  rewardDays: z.number(daysMessage).int(daysMessage).min(1, daysMessage).max(MAX_REWARD_DAYS, daysMessage).nullable(),
   visitGapMinutes: z
     .number(gapMessage)
     .int(gapMessage)
@@ -64,6 +68,7 @@ export const createShopSchema = z.object({
   socialLinks: fields.socialLinks.default({}),
   visitsRequired: fields.visitsRequired.default(DEFAULT_VISITS_REQUIRED),
   extraRewards: fields.extraRewards.default([]),
+  rewardDays: fields.rewardDays.default(null),
   visitGapMinutes: fields.visitGapMinutes.default(DEFAULT_VISIT_GAP_MINUTES),
 });
 

@@ -3,6 +3,7 @@ import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { Shop } from '../shops/shop.model';
 import { getShop } from '../shops/shop.service';
+import { expireCard, FINISHED_CARD } from './card-expiry.service';
 import { Membership } from './membership.model';
 import { readyReward, type RewardStep } from './reward-steps';
 import { joinShop, type JoinSource, type VisitResult } from './visit.service';
@@ -42,7 +43,7 @@ export const lockCard = (shopId: string, customerId: string, transaction: Transa
 
 /**
  * Takes the gift that is ready, the one with the fewest visits first. The free item at the end
- * empties the card. Returns null when no gift is ready.
+ * empties the card, and so does the last gift that was ready on a card that ran out. Returns null when no gift is ready.
  * The row lock makes a second redeem at the same moment wait, and then see what is left.
  */
 export async function takeReward(
@@ -57,12 +58,13 @@ export async function takeReward(
   const isLast = reward.visits === shop.visitsRequired;
   await membership.update(
     {
-      currentCount: isLast ? 0 : membership.currentCount,
-      lastRewardVisits: isLast ? 0 : reward.visits,
+      ...(isLast ? FINISHED_CARD : { lastRewardVisits: reward.visits }),
       totalRedeemed: membership.totalRedeemed + 1,
     },
     { transaction },
   );
+  const next = readyReward(shop, membership.currentCount, membership.lastRewardVisits);
+  await expireCard(shop, membership, next !== null, new Date(), transaction);
   return reward;
 }
 

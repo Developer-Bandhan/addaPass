@@ -19,6 +19,9 @@ export class Membership extends Model<
   declare totalRedeemed: CreationOptional<number>;
   /** The visits of the last smaller gift taken on this card. See reward-steps.ts. */
   declare lastRewardVisits: CreationOptional<number>;
+  /** The first visit on the card as it is now, and when the card before it ran out. See card-expiry.service.ts. */
+  declare cardStartedAt: CreationOptional<Date | null>;
+  declare cardExpiredAt: CreationOptional<Date | null>;
   /** The customer muted this shop's notifications. */
   declare notificationsOff: CreationOptional<boolean>;
   declare lastVisitAt: CreationOptional<Date | null>;
@@ -37,6 +40,8 @@ Membership.init(
     totalVisits: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     totalRedeemed: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     lastRewardVisits: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    cardStartedAt: DataTypes.DATE,
+    cardExpiredAt: DataTypes.DATE,
     notificationsOff: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     lastVisitAt: DataTypes.DATE,
     comebackSentAt: DataTypes.DATE,

@@ -8,6 +8,7 @@ import { LoadFailed } from "@/components/ui/load-failed";
 import { useAdminData } from "@/hooks/use-admin-data";
 import type { AdminShopDetails, ShopDetailsData } from "@/lib/admin-api";
 import { formatPhone } from "@/lib/phone";
+import { formatDays } from "@/lib/rewards";
 import { formatFullDate, formatVisitGap } from "@/lib/time";
 import { ActivityList } from "./activity-list";
 import { OwnerLogins } from "./owner-logins";
@@ -158,6 +159,7 @@ function Facts({
             .join(", ")
         : "None",
     ],
+    ["Time to finish the card", shop.rewardDays ? formatDays(shop.rewardDays) : "No limit"],
     ["Gap between visits", formatVisitGap(shop.visitGapMinutes)],
     ["Visits counted by", shop.visitMode === "approve" ? "Printed QR, the shop accepts" : "Changing QR on a screen"],
     [

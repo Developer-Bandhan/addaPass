@@ -7,8 +7,10 @@ import { queueCardAlert } from '../notifications/automatic.service';
 import { findRecentOpen } from '../notifications/open.service';
 import type { Shop } from '../shops/shop.model';
 import { getShop } from '../shops/shop.service';
+import { expireCard, isCardOver } from './card-expiry.service';
 import { Membership } from './membership.model';
 import { createPendingVisit, hasPendingVisit, usePendingVisit } from './pending-visit.service';
+import { readyReward } from './reward-steps';
 import { Visit } from './visit.model';
 
 export type VisitResult =
@@ -66,11 +68,17 @@ export async function addVisit(
     : isTooSoon(shop, membership, at);
   if (isSameVisit) return { status: 'already_counted', membership };
 
-  // A full card stays full until the free item is taken.
-  const isFull = membership.currentCount >= shop.visitsRequired;
+  const ready = readyReward(shop, membership.currentCount, membership.lastRewardVisits);
+  await expireCard(shop, membership, ready !== null, at, transaction);
+
+  // A full card stays full until the free item is taken. A card that ran out with a gift ready
+  // waits for that too.
+  const isClosed =
+    membership.currentCount >= shop.visitsRequired || isCardOver(shop, membership, at);
   await membership.update(
     {
-      currentCount: isFull ? membership.currentCount : membership.currentCount + 1,
+      currentCount: isClosed ? membership.currentCount : membership.currentCount + 1,
+      cardStartedAt: membership.currentCount === 0 ? at : membership.cardStartedAt,
       totalVisits: membership.totalVisits + 1,
       lastVisitAt: isLate ? lastVisitAt : at,
     },
@@ -81,7 +89,7 @@ export async function addVisit(
     { shopId: shop.id, branchId, customerId, notificationId, createdAt: at },
     { transaction },
   );
-  if (!isFull) await queueCardAlert(shop, membership, transaction);
+  if (!isClosed) await queueCardAlert(shop, membership, transaction);
   return { status: 'counted', membership };
 }
 

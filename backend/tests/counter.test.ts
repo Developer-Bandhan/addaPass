@@ -75,6 +75,7 @@ describe('counter mode', () => {
       logoUrl: null,
       rewardText: '1 Plate Momo',
       visitsRequired: 5,
+      rewardDays: null,
     });
     expect(res.body.refreshInMs).toBeGreaterThan(0);
     expect(res.body.refreshInMs).toBeLessThanOrEqual(30_000);

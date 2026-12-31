@@ -46,6 +46,9 @@ export class Shop extends Model<
   declare visitsRequired: CreationOptional<number>;
   /** Smaller gifts before the free item. See visits/reward-steps.ts. */
   declare extraRewards: CreationOptional<RewardStep[]>;
+  /** Days to fill the card. Null: no limit. See visits/card-expiry.service.ts. */
+  declare rewardDays: CreationOptional<number | null>;
+  declare rewardDaysFrom: CreationOptional<Date | null>;
   declare visitGapMinutes: CreationOptional<number>;
   declare redeemMode: CreationOptional<RedeemMode>;
   declare visitMode: CreationOptional<VisitMode>;
@@ -106,6 +109,8 @@ Shop.init(
     rewardImageUrl: DataTypes.STRING,
     visitsRequired: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISITS_REQUIRED },
     extraRewards: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    rewardDays: DataTypes.INTEGER,
+    rewardDaysFrom: DataTypes.DATE,
     visitGapMinutes: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISIT_GAP_MINUTES },
     redeemMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'scan' },
     visitMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'counter' },

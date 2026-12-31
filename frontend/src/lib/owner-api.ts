@@ -23,6 +23,8 @@ export interface ShopInput {
   visitsRequired: number;
   /** Smaller gifts before the free item */
   extraRewards: RewardStep[];
+  /** Days to fill the card, from its first visit. Null: no limit. */
+  rewardDays: number | null;
   visitGapMinutes: number;
 }
 

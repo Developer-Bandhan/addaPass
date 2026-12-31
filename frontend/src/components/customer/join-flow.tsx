@@ -16,6 +16,7 @@ import {
 } from "@/lib/customer-api";
 import { showError, showSuccess } from "@/lib/notify";
 import { formatPhone, isPhone } from "@/lib/phone";
+import { visitsText } from "@/lib/rewards";
 import { LoyaltyCard } from "./loyalty-card";
 import { OtpForm } from "./otp-form";
 
@@ -33,7 +34,7 @@ export function JoinFlow({ shop, source, customerName, onDone }: Props) {
       <LoyaltyCard shop={shop} count={0}>
         <h1 className="font-bold text-balance break-words">
           <span className="block text-[13px] font-medium text-stone-300">
-            After {shop.visitsRequired} visits get
+            After {visitsText(shop)} get
           </span>
           <span className="mt-0.5 block text-xl leading-tight tracking-tight text-[#fdba74]">
             {shop.rewardText} FREE 🎉

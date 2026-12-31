@@ -11,7 +11,7 @@ export interface CounterData {
   refreshInMs: number;
   /** Null: the shop has no name for this branch. */
   branchName: string | null;
-  shop: { name: string; logoUrl: string | null; rewardText: string; visitsRequired: number };
+  shop: { name: string; logoUrl: string | null; rewardText: string; visitsRequired: number; rewardDays: number | null };
 }
 
 export type CounterState =

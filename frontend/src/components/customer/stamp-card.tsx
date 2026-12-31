@@ -5,7 +5,7 @@ import { ShopLogo } from "@/components/shop-logo";
 import { Icon, type IconName } from "@/components/ui/icon";
 import type { Card, InboxOffer, PublicShop } from "@/lib/customer-api";
 import { formatRupees } from "@/lib/money";
-import { cardStatus, rewardSteps, type RewardStep } from "@/lib/rewards";
+import { cardStatus, formatDays, rewardSteps, type RewardStep } from "@/lib/rewards";
 import { SOCIAL_PLATFORMS } from "@/lib/social-links";
 import { formatDate } from "@/lib/time";
 import { RedeemNow } from "./redeem-now";
@@ -69,6 +69,7 @@ interface StampCardProps extends Omit<CardDetailsProps, "bell"> {
 export function CardDetails({ card, hasNewStamp = false, isWaiting = false, footer, bell }: CardDetailsProps) {
   const { shop, count, takenUpTo } = card;
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
+  const timeNote = timeText(card, isRewardReady);
   // The gift circle the customer tapped, shown in a dialog.
   const [picked, setPicked] = useState<{ reward: RewardStep | null; isOpen: boolean }>({ reward: null, isOpen: false });
   return (
@@ -94,6 +95,8 @@ export function CardDetails({ card, hasNewStamp = false, isWaiting = false, foot
         {shop.minBill && !isRewardReady && (
           <p className="mt-1 text-[13px] text-stone-400">Bills of {formatRupees(shop.minBill)} or more count.</p>
         )}
+
+        {timeNote && <p className="mt-1 text-[13px] text-stone-400">{timeNote}</p>}
 
         <Stamps
           count={count}
@@ -147,6 +150,17 @@ export function CardDetails({ card, hasNewStamp = false, isWaiting = false, foot
       )}
     </>
   );
+}
+
+/** Tells how long the customer has to fill the card, or why it is empty again. */
+function timeText({ shop, count, lastDay, hasExpired }: Card, isRewardReady: boolean): string | null {
+  if (!shop.rewardDays) return null;
+  if (hasExpired) {
+    return `The time for your last card is over, so a new one has started.${lastDay ? ` Finish it by ${formatDate(lastDay)}.` : ""}`;
+  }
+  if (lastDay && new Date(lastDay) > new Date()) return `Finish this card by ${formatDate(lastDay)}.`;
+  if (lastDay && isRewardReady) return "The time for this card is over. After this gift a new card starts.";
+  return count === 0 ? `You have ${formatDays(shop.rewardDays)} from your first visit.` : null;
 }
 
 interface StampsProps {

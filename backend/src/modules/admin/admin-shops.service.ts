@@ -33,6 +33,8 @@ export interface ShopDetails extends ShopSummary {
   rewardText: string;
   visitsRequired: number;
   extraRewards: RewardStep[];
+  /** Days to fill the card. Null: no limit. */
+  rewardDays: number | null;
   visitGapMinutes: number;
   redeemMode: string;
   visitMode: string;
@@ -142,7 +144,7 @@ export async function getShopDetails(shopId: string): Promise<ShopDetails> {
   const [shop] = await sequelize.query<ShopDetails>(
     `SELECT ${COLUMNS}, s.phone, s.maps_url AS "mapsUrl", s.reward_text AS "rewardText",
             s.visits_required AS "visitsRequired", s.extra_rewards AS "extraRewards",
-            s.visit_gap_minutes AS "visitGapMinutes",
+            s.reward_days AS "rewardDays", s.visit_gap_minutes AS "visitGapMinutes",
             s.redeem_mode AS "redeemMode", s.visit_mode AS "visitMode", o.created_at AS "ownerSince",
             COALESCE(r.waiting_count, 0) AS waiting,
             (SELECT count(*)::int FROM memberships m
