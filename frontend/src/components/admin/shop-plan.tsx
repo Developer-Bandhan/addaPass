@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-picker";
 import { TextField } from "@/components/ui/field";
 import { Reveal } from "@/components/ui/motion";
 import { useSave } from "@/hooks/use-save";
@@ -170,10 +171,9 @@ function DateForm({ shopId, onSaved, onCancel }: FormProps) {
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField
+        <DateField
           label="Last day of the plan"
           hint="A day in the past ends it."
-          type="date"
           value={endsOn}
           onChange={setEndsOn}
         />

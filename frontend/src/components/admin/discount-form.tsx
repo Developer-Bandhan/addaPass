@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type FormEvent } from "react";
+import { DateField } from "@/components/ui/date-picker";
 import { TextField } from "@/components/ui/field";
 import { useSave } from "@/hooks/use-save";
 import {
@@ -112,10 +113,10 @@ export function DiscountForm({
           />
         </div>
         <div className="grid gap-3 min-[400px]:grid-cols-2">
-          <TextField
+          <DateField
             label="Last day"
-            type="date"
             hint="Can be empty"
+            canClear
             value={endsOn}
             onChange={setEndsOn}
           />

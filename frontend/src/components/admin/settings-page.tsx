@@ -15,6 +15,7 @@ import {
   type SmsNumbers,
 } from "@/lib/admin-api";
 import { toNumber, toText } from "./form-parts";
+import { PosterDesigns } from "./poster-designs";
 import { Empty, Loading, PageTitle, Panel, StatGrid } from "./parts";
 
 /** SMS numbers, the rules the admin can change, and room on the server. */
@@ -28,6 +29,7 @@ export function SettingsPage() {
       {error && <LoadFailed message={error} onRetry={retry} />}
       {!data && !error && <Loading heights={["h-96"]} />}
       {data && !error && <RulesForm settings={data.settings} ranges={data.ranges} />}
+      <PosterDesigns />
       <ServerPanel />
     </div>
   );

@@ -1,7 +1,7 @@
 import { api } from "./api";
 import type { ShopPlan } from "./billing-api";
 import type { Redemption } from "./customer-api";
-import type { PosterSettings } from "./poster";
+import type { PosterDesign, PosterSettings } from "./poster";
 import type { RewardStep } from "./rewards";
 import type { SocialLinks } from "./social-links";
 
@@ -45,6 +45,8 @@ export interface Shop extends ShopInput {
   minBill: number | null;
   /** The owner's own words and photo on the wall poster. Null: the ready-made poster. */
   poster: PosterSettings | null;
+  /** The designs to choose from: the admin can hide some. Never empty. */
+  posterDesigns: PosterDesign[];
   /** The admin turned the shop off: the app shows only that. */
   isTurnedOff: boolean;
   /** The admin's help number, only while the shop is off. */

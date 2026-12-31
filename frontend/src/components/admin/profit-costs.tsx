@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DateField } from "@/components/ui/date-picker";
 import { TextField } from "@/components/ui/field";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { useAdminData } from "@/hooks/use-admin-data";
@@ -155,7 +156,7 @@ function ExpenseForm({ today, onSaved, onCancel }: { today: string; onSaved: () 
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label="What" options={KINDS} value={kind} onChange={setKind} />
         <TextField label="Amount (₹)" inputMode="decimal" value={amount} onChange={setAmount} />
-        <TextField label="Date" type="date" max={today} value={spentOn} onChange={setSpentOn} />
+        <DateField label="Date" max={today} value={spentOn} onChange={setSpentOn} />
         <TextField label="Note" placeholder="Can be empty" maxLength={200} value={note} onChange={setNote} />
       </div>
       <FormButtons label="Add" busy={busy} onCancel={onCancel} />

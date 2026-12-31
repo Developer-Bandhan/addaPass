@@ -126,6 +126,38 @@ describe('the rules work at once', () => {
   });
 });
 
+describe('wall posters', () => {
+  test('a hidden design is not offered, keeps the shop texts, and one always stays', async () => {
+    const owner = await ownerClient(app, '9811111111');
+    const { body } = await owner.post('/api/shops').send(shopInput).expect(201);
+    expect(body.shop.posterDesigns).toEqual(['classic', 'bold', 'bite', 'stripe', 'royal']);
+    const url = `/api/shops/${body.shop.id}`;
+    const poster = { design: 'bold', texts: { boldTop: 'Hi' }, photoUrl: null, photoX: 50, photoSize: 100 };
+    await owner.patch(url).send({ poster }).expect(200);
+
+    const show = (design: string, isVisible: unknown) =>
+      admin.put(`/api/admin/settings/posters/${design}`).send({ isVisible });
+    const hidden = await show('bold', false).expect(200);
+    expect(hidden.body.posters[1]).toEqual({ design: 'bold', isVisible: false, shops: 1 });
+
+    const { shop } = (await owner.get(url).expect(200)).body;
+    expect(shop.posterDesigns).toEqual(['classic', 'bite', 'stripe', 'royal']);
+    expect(shop.poster).toMatchObject({ design: 'bold', texts: { boldTop: 'Hi' } });
+    expect((await owner.patch(url).send({ poster }).expect(409)).body.error.code).toBe('POSTER_HIDDEN');
+    await owner.patch(url).send({ name: 'New name' }).expect(200);
+
+    // All others at the same moment: one must stay.
+    const rest = await Promise.all(['classic', 'bite', 'stripe', 'royal'].map((d) => show(d, false)));
+    expect(rest.map((r) => r.status).sort()).toEqual([200, 200, 200, 409]);
+    await show('bold', true).expect(200);
+    await owner.patch(url).send({ poster }).expect(200);
+
+    await show('other', false).expect(400);
+    await show('bold', 'no').expect(400);
+    await owner.put('/api/admin/settings/posters/bold').send({ isVisible: false }).expect(404);
+  });
+});
+
 describe('SMS numbers and server', () => {
   test('codes per shop: owner logins, customers joining, and logins without a shop', async () => {
     const owner = await ownerClient(app, '9811111111');

@@ -1,5 +1,6 @@
 import { api } from "./api";
 import type { PaymentMethod, PlanStatus } from "./billing-api";
+import type { PosterDesign } from "./poster";
 import type { RewardStep } from "./rewards";
 
 type LoginResult =
@@ -423,3 +424,13 @@ export const addExpense = (expense: {
 
 export const deleteExpense = (id: string) =>
   api(`/admin/profit/expenses/${id}`, { method: "DELETE" });
+
+/** A wall poster design: do owners see it, and how many shops chose it. */
+export interface PosterChoice {
+  design: PosterDesign;
+  isVisible: boolean;
+  shops: number;
+}
+
+export const setPosterVisible = (design: PosterDesign, isVisible: boolean) =>
+  api(`/admin/settings/posters/${design}`, { method: "PUT", body: { isVisible } });

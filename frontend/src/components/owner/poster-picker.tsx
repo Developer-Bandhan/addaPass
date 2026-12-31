@@ -34,7 +34,7 @@ interface Props extends Omit<SheetProps, "onTooLong" | "onEdit"> {
 }
 
 /**
- * Small pictures of all designs, with the shop's own texts. A tap chooses one. No scroll bar:
+ * Small pictures of the designs the admin did not hide, with the shop's own texts. A tap chooses one. No scroll bar:
  * a phone swipes the row, and a wider screen shows five in a row, then the next row.
  */
 export function PosterPicker({ design, disabled, onPick, ...sheet }: Props) {
@@ -47,7 +47,7 @@ export function PosterPicker({ design, disabled, onPick, ...sheet }: Props) {
 
   return (
     <div ref={row} className="relative -mx-5 flex gap-3 overflow-x-auto px-5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-5" role="group" aria-label="Poster design">
-      {(Object.keys(DESIGNS) as PosterDesign[]).map((key) => {
+      {sheet.shop.posterDesigns.map((key) => {
         const { name, Sheet } = DESIGNS[key];
         const isChosen = key === design;
         return (

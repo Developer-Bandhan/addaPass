@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { POSTER_DESIGNS } from '../shops/poster';
 
 /** The lowest and highest value of each rule, so a typo cannot open or break the app. */
 export const SETTING_RANGES = {
@@ -22,5 +23,8 @@ export const settingsSchema = z.object(
     [K in SettingKey]: ReturnType<typeof range>;
   },
 );
+
+export const posterParamsSchema = z.object({ design: z.enum(POSTER_DESIGNS) });
+export const posterVisibleSchema = z.object({ isVisible: z.boolean() });
 
 export type SettingsInput = z.infer<typeof settingsSchema>;

@@ -14,8 +14,8 @@ import { DESIGNS, PosterPicker } from "./poster-picker";
 
 function savedPoster(shop: Shop): PosterSettings {
   const poster = { ...READY_POSTER, ...shop.poster };
-  // A design that is no longer offered.
-  return poster.design in DESIGNS ? poster : { ...poster, design: READY_POSTER.design };
+  // A design that is no longer offered, or that the admin hid: the first one that is. The texts stay.
+  return shop.posterDesigns.includes(poster.design) ? poster : { ...poster, design: shop.posterDesigns[0] };
 }
 
 export function Poster() {
@@ -99,18 +99,20 @@ export function Poster() {
       <div className="stagger mb-5 space-y-3 print:hidden">
         <PageHeader title="Wall poster" />
         <p className="text-sm text-stone-600">
-          Choose a design. Tap <Icon name="edit" className="inline h-3.5 w-3.5 align-[-2px] text-brand" /> to change a
+          {shop.posterDesigns.length > 1 && "Choose a design. "}Tap <Icon name="edit" className="inline h-3.5 w-3.5 align-[-2px] text-brand" /> to change a
           part of it. Then print it for your wall.
         </p>
-        <PosterPicker
-          design={draft.design}
-          disabled={isPicking}
-          onPick={pickDesign}
-          shop={shop}
-          logoUrl={logoUrl}
-          texts={texts}
-          poster={draft}
-        />
+        {shop.posterDesigns.length > 1 && (
+          <PosterPicker
+            design={draft.design}
+            disabled={isPicking}
+            onPick={pickDesign}
+            shop={shop}
+            logoUrl={logoUrl}
+            texts={texts}
+            poster={draft}
+          />
+        )}
         <Button onClick={() => window.print()} className="w-full">
           Print
         </Button>

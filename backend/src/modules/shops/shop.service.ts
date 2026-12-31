@@ -3,6 +3,7 @@ import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { trialPlan } from '../billing/subscription.service';
 import { BillQr } from '../counter/bill-qr.model';
+import { getVisiblePosters } from '../settings/poster-designs.service';
 import { deleteUnusedImages } from '../uploads/upload.service';
 import { Owner } from '../owners/owner.model';
 import { Shop } from './shop.model';
@@ -74,6 +75,10 @@ export async function updateShop(
   // Without it nobody could be checked, and no visit could be counted.
   if (input.visitMode === 'approve' && !location && shop.latitude === null) {
     throw new AppError(400, 'NO_SHOP_LOCATION', 'Set the location of your shop first.');
+  }
+  // The page was open while the admin hid this design.
+  if (input.poster && !(await getVisiblePosters()).includes(input.poster.design)) {
+    throw new AppError(409, 'POSTER_HIDDEN', 'This poster is not available any more. Please reload the page.');
   }
   const before = shopImages(shop);
   await shop.update({ ...input, ...location, extraRewards });

@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { currentOwner } from '../../middleware/require-owner';
 import { getPlan, getSettings } from '../billing/subscription.service';
+import { getVisiblePosters } from '../settings/poster-designs.service';
 import type { Shop } from './shop.model';
 import * as shopService from './shop.service';
 import { createShopSchema, shopIdSchema, updateShopSchema } from './shop.validation';
@@ -26,6 +27,8 @@ const toShopDto = async (shop: Shop) => ({
       : { latitude: shop.latitude, longitude: shop.longitude },
   minBill: shop.minBill,
   poster: shop.poster,
+  /** The designs the owner can choose: the admin can hide some. */
+  posterDesigns: await getVisiblePosters(),
   /** The admin turned the shop off: the owner app shows only that. */
   isTurnedOff: shop.turnedOffAt !== null,
   /** The admin's help number, shown on that page. Only for a shop that is off. */

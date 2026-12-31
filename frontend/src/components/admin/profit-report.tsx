@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ShopLogo } from "@/components/shop-logo";
-import { inputClass } from "@/components/ui/field";
+import { CalendarIcon, DatePicker } from "@/components/ui/date-picker";
 import { Icon } from "@/components/ui/icon";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { useAdminData } from "@/hooks/use-admin-data";
 import { withQuery, type ProfitNumbers, type ProfitPeriod, type ProfitReportData } from "@/lib/admin-api";
 import { formatPaise } from "@/lib/money";
-import { formatDate, indiaToday } from "@/lib/time";
+import { formatDate, formatFullDate, indiaToday } from "@/lib/time";
 import { Empty, Loading, PageTitle, Panel, StatGrid } from "./parts";
 import { ProfitCosts } from "./profit-costs";
 
@@ -124,6 +124,7 @@ interface PeriodBarProps {
 
 function PeriodBar({ period, date, today, onChange }: PeriodBarProps) {
   const next = move(period, date, 1);
+  const name = period === "month" ? monthName.format(new Date(date)) : formatFullDate(date);
   const arrow = (label: string, to: string, disabled: boolean, turn: string) => (
     <button
       type="button"
@@ -156,19 +157,22 @@ function PeriodBar({ period, date, today, onChange }: PeriodBarProps) {
       {period !== "all" && (
         <div className="flex items-center gap-2">
           {arrow(`${PERIODS[period]} before`, move(period, date, -1), false, "rotate-180")}
-          {period === "day" ? (
-            <input
-              type="date"
-              aria-label="Day"
-              max={today}
-              value={date}
-              onChange={(e) => e.target.value && onChange({ period, date: e.target.value })}
-              className={`${inputClass} min-h-11! w-40! px-3!`}
-            />
-          ) : (
-            <p aria-live="polite" className="min-w-32 text-center text-sm font-semibold text-stone-900">
-              {period === "month" ? monthName.format(new Date(date)) : date.slice(0, 4)}
+          {period === "year" ? (
+            <p aria-live="polite" className="min-w-16 text-center text-sm font-semibold text-stone-900">
+              {date.slice(0, 4)}
             </p>
+          ) : (
+            <DatePicker
+              unit={period}
+              value={date}
+              max={today}
+              label={`${PERIODS[period]}: ${name}`}
+              onChange={(to) => onChange({ period, date: to })}
+              className={`flex min-h-11 min-w-44 cursor-pointer items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-3 text-sm font-semibold text-stone-900 hover:bg-stone-50 data-open:border-stone-400 ${FOCUS}`}
+            >
+              <CalendarIcon />
+              {name}
+            </DatePicker>
           )}
           {arrow(`${PERIODS[period]} after`, next, next > today, "")}
         </div>
