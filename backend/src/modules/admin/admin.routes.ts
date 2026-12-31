@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getAnalytics } from '../analytics/analytics.routes';
 import { adminBillingRoutes } from '../billing/billing.routes';
 import { adminFeedbackRoutes } from '../feedback/feedback.routes';
+import { adminFinanceRoutes } from '../finance/finance.routes';
 import { adminOfferRoutes } from '../notifications/notification.routes';
 import { adminOtpRoutes } from '../otp/otp.routes';
 import { adminSettingsRoutes } from '../settings/settings.routes';
@@ -30,7 +31,7 @@ import {
   requireGate,
 } from './admin.controller';
 
-/** /api/admin: only /billing, /offers, /feedback, /otp, /settings, the logouts and turning off or deleting a shop change something. The rest only reads data. */
+/** /api/admin: only /billing, /profit, /offers, /feedback, /otp, /settings, the logouts and turning off or deleting a shop change something. The rest only reads data. */
 export const adminRoutes = Router();
 
 adminRoutes.use(neverCache);
@@ -58,6 +59,7 @@ adminRoutes.get('/customers/:customerId', getCustomer);
 adminRoutes.get('/activity', getActivity);
 adminRoutes.get('/analytics', getAnalytics);
 adminRoutes.use('/billing', adminBillingRoutes);
+adminRoutes.use('/profit', adminFinanceRoutes);
 adminRoutes.use('/offers', adminOfferRoutes);
 adminRoutes.use('/feedback', adminFeedbackRoutes);
 adminRoutes.use('/otp', adminOtpRoutes);

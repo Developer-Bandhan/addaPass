@@ -28,7 +28,7 @@ export function createSmsOtpProvider(sendSms: SmsSender): OtpProvider {
         wrongTries: 0,
         createdAt: new Date(),
       });
-      await sendSms(phone, code, OTP_MINUTES);
+      return sendSms(phone, code, OTP_MINUTES);
     },
 
     async verify(phone, code) {

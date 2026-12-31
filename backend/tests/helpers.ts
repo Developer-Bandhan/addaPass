@@ -7,13 +7,13 @@ import { forgetSettings } from '../src/modules/settings/settings.service';
 export async function clearDatabase(): Promise<void> {
   if (process.env.NODE_ENV !== 'test') throw new Error('Tests only');
   await sequelize.query(
-    'TRUNCATE admins, admin_actions, discounts, owners, shops, customers, notifications, rate_limits, otp_codes, otp_sends, page_analytics RESTART IDENTITY CASCADE',
+    'TRUNCATE admins, admin_actions, discounts, owners, shops, customers, notifications, rate_limits, otp_codes, otp_sends, expenses, page_analytics RESTART IDENTITY CASCADE',
   );
   await sequelize.query(
     'UPDATE app_settings SET otp_wrong_tries = 3, sms_per_phone_day = 10, sms_per_day = 300, owner_login_days = 30, customer_login_days = 365, owner_lock_minutes = 5, offer_inbox_days = 30',
   );
   forgetSettings();
-  await sequelize.query('UPDATE otp_settings SET use_test_code = true');
+  await sequelize.query('UPDATE otp_settings SET use_test_code = true, wallet_balance = NULL, wallet_seen_at = NULL');
 }
 
 /** Signs up an owner and returns a client that keeps the login cookie. */

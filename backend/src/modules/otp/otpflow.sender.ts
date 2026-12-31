@@ -1,5 +1,5 @@
 import { AppError } from '../../utils/app-error';
-import type { SmsSender } from './otp.provider';
+import type { SmsReceipt, SmsSender } from './otp.provider';
 
 const API = 'https://otpflow.in';
 
@@ -21,7 +21,7 @@ export function createOtpFlowSender(apiKey: string, request: typeof fetch = fetc
       console.error('OTP Flow did not answer:', err instanceof Error ? err.message : err);
       throw notSent();
     }
-    if (res.ok) return;
+    if (res.ok) return readReceipt(res);
 
     const text = await res.text();
     // Never log the request: it has the code. The answer does not.
@@ -35,6 +35,14 @@ export function createOtpFlowSender(apiKey: string, request: typeof fetch = fetc
     // 401, 402 (wallet empty), 403 and others: our side. The log above says which.
     throw notSent();
   };
+}
+
+const numberOrNull = (value: unknown) => (typeof value === 'number' && value >= 0 ? value : null);
+
+/** The SMS is on its way, so an answer that cannot be read must not fail the login. */
+async function readReceipt(res: Response): Promise<SmsReceipt> {
+  const body = (await res.json().catch(() => null)) as { cost?: unknown; balance?: unknown } | null;
+  return { cost: numberOrNull(body?.cost), balance: numberOrNull(body?.balance) };
 }
 
 const notSent = () =>

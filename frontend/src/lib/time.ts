@@ -36,3 +36,8 @@ export function formatVisitGap(minutes: number): string {
   const hourPart = `${hours} ${hours === 1 ? "hour" : "hours"}`;
   return rem === 0 ? hourPart : `${hourPart} ${rem}m`;
 }
+
+const indiaDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata", dateStyle: "short" });
+
+/** Today in India, like "2026-12-31". */
+export const indiaToday = () => indiaDay.format(new Date());

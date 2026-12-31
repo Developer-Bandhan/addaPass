@@ -365,3 +365,61 @@ export interface ServerInfo {
   uploads: { bytes: number; files: number };
   databaseBytes: number;
 }
+
+// --- profit ---
+
+export type ProfitPeriod = "day" | "month" | "year" | "all";
+
+/** Rupees, with paise. profit is received minus all costs; below 0 is a loss. */
+export interface ProfitNumbers {
+  received: number;
+  payments: number;
+  sms: number;
+  smsCost: number;
+  gatewayFee: number;
+  other: number;
+  profit: number;
+}
+
+export interface ProfitReportData {
+  total: ProfitNumbers;
+  /** Newest first. start: the day, or the first day of the month. Empty for one day. */
+  rows: (ProfitNumbers & { start: string })[];
+  shops: (ProfitNumbers & {
+    shopId: string | null;
+    shopName: string | null;
+    logoUrl: string | null;
+    /** SMS of no shop: new owners signing up, or customers logging in on My cards. */
+    without: "owner" | "customer" | null;
+  })[];
+}
+
+export type ExpenseKind = "recharge" | "other";
+
+export interface Expense {
+  id: string;
+  kind: ExpenseKind;
+  amount: number;
+  spentOn: string;
+  note: string | null;
+  /** The server saw the SMS wallet go up. */
+  isAutomatic: boolean;
+}
+
+export interface CostsData {
+  /** null: no SMS company on the server. balance null: it did not answer. */
+  wallet: { balance: number | null } | null;
+  recharged: number;
+  smsCost: number;
+  expenses: Expense[];
+}
+
+export const addExpense = (expense: {
+  kind: ExpenseKind;
+  amount: number | null;
+  spentOn: string;
+  note: string;
+}) => api("/admin/profit/expenses", { method: "POST", body: expense });
+
+export const deleteExpense = (id: string) =>
+  api(`/admin/profit/expenses/${id}`, { method: "DELETE" });

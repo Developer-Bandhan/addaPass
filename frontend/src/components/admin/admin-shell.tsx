@@ -22,6 +22,7 @@ const PAGES: Page[] = [
   { segment: "shops", href: "/admin/shops", label: "Shops", icon: "shop" },
   { segment: "customers", href: "/admin/customers", label: "Customers", icon: "people" },
   { segment: "payments", href: "/admin/payments", label: "Payments", icon: "rupee", badge: "paymentsDue" },
+  { segment: "profit", href: "/admin/profit", label: "Profit", icon: "sheet" },
   { segment: "activity", href: "/admin/activity", label: "Activity", icon: "clock" },
   { segment: "analytics", href: "/admin/analytics", label: "Traffic", icon: "chart" },
   { segment: "feedback", href: "/admin/feedback", label: "Feedback", icon: "chat", badge: "feedback" },

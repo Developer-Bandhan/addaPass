@@ -4,10 +4,11 @@ import { createLimiter } from '../../utils/rate-limit';
 import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../database';
 import { logAction } from '../billing/admin-billing.service';
+import { noteWalletBalance } from '../finance/wallet.service';
 import { getSettings } from '../settings/settings.service';
 import { OtpSettings } from './otp.model';
 import { createOtpFlowSender, getOtpFlowBalance } from './otpflow.sender';
-import type { OtpProvider } from './otp.provider';
+import type { OtpProvider, SmsReceipt } from './otp.provider';
 import { createSmsOtpProvider } from './sms-otp.provider';
 import { staticOtpProvider } from './static-otp.provider';
 
@@ -57,8 +58,10 @@ export async function sendOtp(phone: string, ip: string, asker: OtpFor): Promise
       throw new AppError(503, 'OTP_PAUSED', 'We cannot send codes right now. Please try again later.');
     }
   }
+  const askedAt = new Date();
+  let receipt: SmsReceipt | null;
   try {
-    await provider.send(phone);
+    receipt = await provider.send(phone);
   } catch (err) {
     // A code that did not go out does not count against the day.
     if (provider.sendsSms) {
@@ -67,24 +70,43 @@ export async function sendOtp(phone: string, ip: string, asker: OtpFor): Promise
     }
     throw err;
   }
-  await recordSend(phone, asker, provider.sendsSms);
+  const cost = await recordSend(phone, asker, provider.sendsSms, receipt?.cost ?? null);
+  await noteWalletBalance(receipt?.balance ?? null, cost, askedAt);
 }
 
-/** A shop id from the browser is only a hint: one that does not exist is left out. */
-async function recordSend(phone: string, asker: OtpFor, isSms: boolean): Promise<void> {
-  await sequelize.query(
-    `INSERT INTO otp_sends (phone, purpose, shop_id, is_sms)
-     VALUES (:phone, :purpose, (SELECT id FROM shops WHERE id = :shopId), :isSms)`,
+/** OTP Flow's price for small deposits, in rupees. Used only until it told a price once. */
+const USUAL_SMS_COST = 0.7;
+
+/**
+ * Saves that a code was sent and what it cost, and returns the cost. When the SMS company did not
+ * say, the cost of the SMS before counts.
+ * A shop id from the browser is only a hint: one that does not exist is left out.
+ */
+async function recordSend(
+  phone: string,
+  asker: OtpFor,
+  isSms: boolean,
+  cost: number | null,
+): Promise<number> {
+  const [row] = await sequelize.query<{ cost: number }>(
+    `INSERT INTO otp_sends (phone, purpose, shop_id, is_sms, cost)
+     VALUES (:phone, :purpose, (SELECT id FROM shops WHERE id = :shopId), :isSms,
+       CASE WHEN :isSms THEN COALESCE(CAST(:cost AS numeric),
+         (SELECT cost FROM otp_sends WHERE is_sms AND cost IS NOT NULL ORDER BY id DESC LIMIT 1),
+         ${USUAL_SMS_COST}) ELSE 0 END)
+     RETURNING cost::float8 AS cost`,
     {
       replacements: {
         phone,
         purpose: asker.purpose,
         shopId: asker.purpose === 'customer' ? asker.shopId : null,
         isSms,
+        cost,
       },
-      type: QueryTypes.INSERT,
+      type: QueryTypes.SELECT,
     },
   );
+  return row!.cost;
 }
 
 /** Throws unless `code` is correct for `phone`. */
@@ -103,6 +125,15 @@ export async function verifyOtp(phone: string, code: string, ip: string): Promis
 
 // --- admin ---
 
+/** The SMS wallet, or null without an SMS company. A new recharge is noticed here too. */
+export async function readWallet(): Promise<{ balance: number | null } | null> {
+  if (!smsProvider) return null;
+  const askedAt = new Date();
+  const balance = await getOtpFlowBalance(env.otp.otpflowApiKey);
+  await noteWalletBalance(balance, 0, askedAt);
+  return { balance };
+}
+
 /** For the admin panel. The fixed code itself is never sent to the browser. */
 export async function getOtpMode() {
   return {
@@ -112,7 +143,7 @@ export async function getOtpMode() {
     /** False in production without ALLOW_STATIC_OTP=true. */
     canUseTestCode: env.otp.testCodeAllowed,
     /** Rupees left for SMS, or null when unknown. */
-    smsBalance: smsProvider ? await getOtpFlowBalance(env.otp.otpflowApiKey) : null,
+    smsBalance: (await readWallet())?.balance ?? null,
     smsPerDay: (await getSettings()).smsPerDay,
   };
 }

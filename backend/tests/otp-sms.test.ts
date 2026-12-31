@@ -17,6 +17,7 @@ function fakeSms() {
   const sent: { phone: string; code: string; minutes: number }[] = [];
   const provider = createSmsOtpProvider(async (phone, code, minutes) => {
     sent.push({ phone, code, minutes });
+    return { cost: 0.7, balance: 99.3 };
   });
   return { sent, provider, lastCode: () => sent.at(-1)!.code };
 }
@@ -82,6 +83,13 @@ describe('OTP Flow', () => {
       otp: '0427',
       ttl: 10,
     });
+  });
+
+  test('says what the SMS cost and what is left, and an unreadable answer does not fail', async () => {
+    const { send } = fakeApi(200, { success: true, cost: 0.6, balance: 99.4 });
+    expect(await send(PHONE, '1234', 10)).toEqual({ cost: 0.6, balance: 99.4 });
+    const odd = createOtpFlowSender('otpf_test', (async () => new Response('ok')) as typeof fetch);
+    expect(await odd(PHONE, '1234', 10)).toEqual({ cost: null, balance: null });
   });
 
   test('its errors become messages the user can read', async () => {
