@@ -7,6 +7,7 @@ import { adminOtpRoutes } from '../otp/otp.routes';
 import { adminSettingsRoutes } from '../settings/settings.routes';
 import {
   checkGate,
+  deleteShop,
   getActivity,
   getCustomer,
   getMe,
@@ -29,7 +30,7 @@ import {
   requireGate,
 } from './admin.controller';
 
-/** /api/admin: only /billing, /offers, /feedback, /otp, /settings and the logouts change something. The rest only reads data. */
+/** /api/admin: only /billing, /offers, /feedback, /otp, /settings, the logouts and turning off or deleting a shop change something. The rest only reads data. */
 export const adminRoutes = Router();
 
 adminRoutes.use(neverCache);
@@ -47,6 +48,7 @@ adminRoutes.get('/overview', getOverview);
 adminRoutes.get('/badges', getBadges);
 adminRoutes.get('/shops', listShops);
 adminRoutes.get('/shops/:shopId', getShop);
+adminRoutes.delete('/shops/:shopId', deleteShop);
 adminRoutes.get('/shops/:shopId/customers', listShopCustomers);
 adminRoutes.post('/shops/:shopId/logout-owner', logoutShopOwner);
 adminRoutes.post('/shops/:shopId/turn-off', turnOffShop);

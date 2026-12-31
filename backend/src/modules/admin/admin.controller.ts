@@ -116,6 +116,12 @@ export const turnOnShop: RequestHandler = async (req, res) => {
   res.json({ shop: await shopService.getShopDetails(shopId) });
 };
 
+/** Deletes the shop for good. The service writes it in Activity. */
+export const deleteShop: RequestHandler = async (req, res) => {
+  await shopService.deleteShop(shopIdSchema.parse(req.params).shopId);
+  res.json({ ok: true });
+};
+
 export const logoutShopOwner: RequestHandler = async (req, res) => {
   const { shopId } = shopIdSchema.parse(req.params);
   const shop = await shopService.getShopDetails(shopId);

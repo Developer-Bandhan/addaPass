@@ -2,8 +2,11 @@ import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { containsPattern } from '../../utils/like';
+import { logAction } from '../billing/admin-billing.service';
 import { PLAN_STATUS_SQL, type PlanStatus } from '../billing/subscription.service';
 import { Shop } from '../shops/shop.model';
+import { shopImages } from '../shops/shop.service';
+import { deleteUnusedImages } from '../uploads/upload.service';
 import { REWARD_READY_SQL, type RewardStep } from '../visits/reward-steps';
 
 export interface ShopSummary {
@@ -177,4 +180,60 @@ export async function setTurnedOff(shopId: string, reason: string | null): Promi
     { where: { id: shopId } },
   );
   if (changed === 0) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+}
+
+/**
+ * Tables that keep a shop from being deleted, in the order they can be emptied. The other tables of
+ * a shop (counter phones, branches, visit requests, bill QRs, unused scans) go with it by themselves.
+ */
+const SHOP_TABLES = [
+  'visits',
+  'redemptions',
+  'count_adjustments',
+  'memberships',
+  'notifications',
+  'payments',
+  'admin_actions',
+];
+
+/**
+ * Deletes a shop with everything in it, for good (user request, 2026-12-31: shops that friends made
+ * to try the app). The owner's login and the customers stay: customers can have cards of other
+ * shops, and the owner can make a new shop. A shop that paid real money is not deleted.
+ */
+export async function deleteShop(shopId: string): Promise<void> {
+  const images = await sequelize.transaction(async (transaction) => {
+    // The lock makes a visit or a payment that comes at the same moment wait, and then fail.
+    const shop = await Shop.findByPk(shopId, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!shop) throw new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+
+    const options = { replacements: { shopId }, type: QueryTypes.SELECT, transaction } as const;
+    const paid = await sequelize.query(
+      `SELECT 1 FROM payments WHERE shop_id = :shopId AND status = 'paid' AND amount > 0 LIMIT 1`,
+      options,
+    );
+    if (paid.length > 0) {
+      throw new AppError(
+        409,
+        'SHOP_HAS_PAID',
+        'This shop has paid, so its payments must be kept. Turn it off instead. If the payment was only a test, cancel it first.',
+      );
+    }
+    const offers = await sequelize.query<{ url: string }>(
+      `SELECT DISTINCT image_url AS url FROM notifications
+       WHERE shop_id = :shopId AND image_url IS NOT NULL`,
+      options,
+    );
+
+    for (const table of SHOP_TABLES) {
+      await sequelize.query(`DELETE FROM ${table} WHERE shop_id = :shopId`, {
+        replacements: { shopId },
+        transaction,
+      });
+    }
+    await shop.destroy({ transaction });
+    await logAction(null, `Deleted the shop ${shop.name}`, transaction);
+    return [...shopImages(shop), ...offers.map((offer) => offer.url)];
+  });
+  await deleteUnusedImages(images);
 }

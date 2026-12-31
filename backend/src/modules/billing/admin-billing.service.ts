@@ -1,4 +1,4 @@
-import { Op, QueryTypes, UniqueConstraintError } from 'sequelize';
+import { Op, QueryTypes, UniqueConstraintError, type Transaction } from 'sequelize';
 import { sequelize } from '../../database';
 import { env } from '../../config/env';
 import { AppError } from '../../utils/app-error';
@@ -21,8 +21,11 @@ import type {
 import { paymentProvider } from './payment.provider';
 import { getSettings, PLAN_STATUS_SQL, type PlanStatus } from './subscription.service';
 
-export const logAction = (shopId: string | null, text: string): Promise<AdminAction> =>
-  AdminAction.create({ shopId, text: text.slice(0, 300) });
+export const logAction = (
+  shopId: string | null,
+  text: string,
+  transaction?: Transaction,
+): Promise<AdminAction> => AdminAction.create({ shopId, text: text.slice(0, 300) }, { transaction });
 
 /** Everything on the "Plans and offers" page. */
 export async function getSetup() {

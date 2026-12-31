@@ -28,6 +28,10 @@ export const turnShopOff = (shopId: string, reason: string) =>
 export const turnShopOn = (shopId: string) =>
   api(`/admin/shops/${shopId}/turn-on`, { method: "POST" });
 
+/** Deletes a shop with its cards, visits and offers, for good. */
+export const deleteShop = (shopId: string) =>
+  api(`/admin/shops/${shopId}`, { method: "DELETE" });
+
 /** Ends the shop owner's login on every phone, for a lost phone. */
 export const logoutShopOwner = (shopId: string) =>
   api<{ count: number }>(`/admin/shops/${shopId}/logout-owner`, {

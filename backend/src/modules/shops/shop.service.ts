@@ -84,7 +84,7 @@ export async function updateShop(
 }
 
 /** The pictures a shop uses: logo, free item, smaller gifts and the poster photo. */
-const shopImages = (shop: Shop): string[] =>
+export const shopImages = (shop: Shop): string[] =>
   [
     shop.logoUrl,
     shop.rewardImageUrl,

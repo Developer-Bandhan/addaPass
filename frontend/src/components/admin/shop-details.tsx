@@ -13,6 +13,7 @@ import { ActivityList } from "./activity-list";
 import { OwnerLogins } from "./owner-logins";
 import { ContactLinks, Loading, Panel, StatGrid } from "./parts";
 import { PaymentList } from "./payment-list";
+import { ShopDelete } from "./shop-delete";
 import { ShopMembers } from "./shop-members";
 import { ShopOffers } from "./shop-offers";
 import { ShopPlan } from "./shop-plan";
@@ -66,6 +67,7 @@ export function ShopDetails() {
               {shop.turnedOffAt === null && (
                 <ShopSwitch shop={shop} onChanged={reload} />
               )}
+              <ShopDelete shop={shop} />
             </div>
           </div>
           {shop.turnedOffAt !== null && (
