@@ -22,6 +22,7 @@ const toShopDto = async (shop: Shop) => ({
   visitGapMinutes: shop.visitGapMinutes,
   redeemMode: shop.redeemMode,
   visitMode: shop.visitMode,
+  visitRadius: shop.visitRadius,
   location:
     shop.latitude === null || shop.longitude === null
       ? null

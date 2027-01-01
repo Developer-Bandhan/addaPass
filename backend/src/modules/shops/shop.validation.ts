@@ -5,6 +5,7 @@ import {
   MAX_REWARD_DAYS,
   MAX_VISITS_REQUIRED,
   MAX_VISIT_GAP_MINUTES,
+  MAX_VISIT_RADIUS,
   MIN_VISITS_REQUIRED,
   MIN_VISIT_GAP_MINUTES,
 } from '../../config/constants';
@@ -19,6 +20,8 @@ const visitsMessage = `Choose between ${MIN_VISITS_REQUIRED} and ${MAX_VISITS_RE
 const gapMessage = `Choose between ${MIN_VISIT_GAP_MINUTES} and ${MAX_VISIT_GAP_MINUTES} minutes.`;
 
 const daysMessage = `Choose between 1 and ${MAX_REWARD_DAYS} days, or no limit.`;
+
+const radiusMessage = `Enter a whole number from 1 to ${MAX_VISIT_RADIUS} metres.`;
 
 const billMessage = 'Enter an amount from ₹1 to ₹1,00,000, without paise.';
 
@@ -96,6 +99,7 @@ export const updateShopSchema = z
       latitude: z.number().min(-90).max(90),
       longitude: z.number().min(-180).max(180),
     }),
+    visitRadius: z.number(radiusMessage).int(radiusMessage).min(1, radiusMessage).max(MAX_VISIT_RADIUS, radiusMessage),
     minBill: z.number(billMessage).int(billMessage).min(1, billMessage).max(100_000, billMessage).nullable(),
     poster: posterSchema.nullable(),
   })

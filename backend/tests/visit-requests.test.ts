@@ -120,9 +120,11 @@ describe('the setting', () => {
 describe('location', () => {
   test.each([
     ['at the shop', atShop, 200, undefined],
-    ['140 m away', away(140), 200, undefined],
-    ['250 m away, inside a building', away(250, 120), 200, undefined],
-    ['250 m away', away(250), 403, 'NOT_AT_SHOP'],
+    ['18 m away, a phone that is 10 m wrong', away(18, 10), 200, undefined],
+    ['22 m away, a phone that is 10 m wrong', away(22, 10), 403, 'NOT_AT_SHOP'],
+    ['38 m away, inside a building', away(38, 30), 200, undefined],
+    ['42 m away, inside a building', away(42, 30), 403, 'NOT_AT_SHOP'],
+    ['50 m away, a weak signal', away(50, 80), 400, 'LOCATION_NOT_EXACT'],
     ['at home', away(3000), 403, 'NOT_AT_SHOP'],
     ['at home, says it may be wrong by 2 km', away(3000, 2000), 403, 'NOT_AT_SHOP'],
     ['only a rough area', away(1000, 2000), 400, 'LOCATION_NOT_EXACT'],
@@ -132,6 +134,18 @@ describe('location', () => {
     expect(res.status).toBe(status);
     expect(res.body.error?.code).toBe(code);
     expect(await VisitRequest.count()).toBe(status === 200 ? 1 : 0);
+  });
+
+  test('the owner writes the distance', async () => {
+    const client = await member('9000000001');
+    const set = (visitRadius: unknown) => owner.patch(url).send({ visitRadius });
+    expect((await owner.get('/api/shops')).body.shops[0].visitRadius).toBe(10);
+    expect((await set(7).expect(200)).body.shop.visitRadius).toBe(7);
+    await client.ask(away(18, 10)).expect(403);
+    await set(50).expect(200);
+    await client.ask(away(62, 10)).expect(403);
+    await client.ask(away(58, 10)).expect(200);
+    for (const wrong of [0, 101, 7.5, '10', null]) await set(wrong).expect(400);
   });
 
   test('is needed', async () => {

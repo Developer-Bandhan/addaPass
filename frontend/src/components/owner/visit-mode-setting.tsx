@@ -10,6 +10,7 @@ import { getPosition } from "@/lib/location";
 import { showError, showSuccess } from "@/lib/notify";
 import { updateShop, type Shop, type VisitMode } from "@/lib/owner-api";
 import { useOwner } from "./owner-context";
+import { VisitRadius } from "./visit-radius";
 
 const MODES: { value: VisitMode; label: string; text: string }[] = [
   {
@@ -25,7 +26,7 @@ const MODES: { value: VisitMode; label: string; text: string }[] = [
 ];
 
 /** A shop location that is more wrong than this would refuse customers who are there. */
-const MAX_WRONG_M = 100;
+const MAX_WRONG_M = 30;
 
 async function shopLocation() {
   const { latitude, longitude, accuracy } = await getPosition();
@@ -138,6 +139,7 @@ export function VisitModeSetting() {
               Change
             </button>
           </div>
+          <VisitRadius />
           <Link href="/owner/qr" className={`${buttonClass("secondary")} w-full`}>
             <Icon name="qr" className="h-5 w-5" />
             Print your QR

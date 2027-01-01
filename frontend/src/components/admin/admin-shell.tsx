@@ -138,8 +138,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Icon name="logout" className="h-5 w-5" />
           </AdminLogout>
         </div>
-        {/* The tabs can scroll sideways on phones. */}
-        <nav aria-label="Admin" className="flex justify-between gap-3 overflow-x-auto px-3 [scrollbar-width:none]">
+        {/* The tabs can scroll sideways on phones. "relative" keeps the hidden badge text inside. */}
+        <nav aria-label="Admin" className="relative flex justify-between gap-3 overflow-x-auto px-3 [scrollbar-width:none]">
           <Suspense fallback={<TabLinks />}>
             <OpenPage links={TabLinks} />
           </Suspense>

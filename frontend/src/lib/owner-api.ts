@@ -42,6 +42,8 @@ export interface Shop extends ShopInput {
   visitMode: VisitMode;
   /** Where the shop is. Needed for "approve". */
   location: { latitude: number; longitude: number } | null;
+  /** Metres from the location where a customer can send a visit. */
+  visitRadius: number;
   redeemMode: RedeemMode;
   /** Only a bill of this many rupees gives a visit. Null: every scan. */
   minBill: number | null;

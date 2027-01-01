@@ -9,10 +9,11 @@ export interface Position {
   accuracy: number;
 }
 
-/** A customer this close is at the shop. */
-export const SHOP_RADIUS_M = 150;
-/** A phone inside a building is often wrong by some metres. It gets at most this much extra. */
-const MAX_EXTRA_M = 150;
+/**
+ * GPS is never exact, and less so inside a building. The metres a phone says it may be wrong are
+ * added to the distance the owner chose, but at most this many.
+ */
+const MAX_EXTRA_M = 30;
 
 const EARTH_RADIUS_M = 6_371_000;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -32,23 +33,23 @@ export function distance(
 
 /** Throws unless the phone is at the shop. */
 export function requireAtShop(shop: Shop, position: Position): void {
-  const { latitude, longitude } = shop;
+  const { latitude, longitude, visitRadius } = shop;
   if (latitude === null || longitude === null) {
     throw new AppError(409, 'NO_SHOP_LOCATION', 'This shop has not set its location yet.');
   }
   const metres = distance({ latitude, longitude }, position);
-  if (metres <= SHOP_RADIUS_M + Math.min(position.accuracy, MAX_EXTRA_M)) return;
+  if (metres <= visitRadius + Math.min(position.accuracy, MAX_EXTRA_M)) return;
   // The phone sent only a rough area, so it cannot be said that the customer is somewhere else.
-  if (position.accuracy > MAX_EXTRA_M && metres <= SHOP_RADIUS_M + position.accuracy) {
+  if (position.accuracy > MAX_EXTRA_M && metres <= visitRadius + position.accuracy) {
     throw new AppError(
       400,
       'LOCATION_NOT_EXACT',
-      'Your phone gave only a rough location. Turn on GPS and precise location, then try again.',
+      'Your phone gave only a rough location. Turn on GPS and precise location, go near the door and try again.',
     );
   }
   throw new AppError(
     403,
     'NOT_AT_SHOP',
-    'You are not at the shop. A visit can be counted only at the shop.',
+    'You are too far from the shop. Go to the counter and try again.',
   );
 }

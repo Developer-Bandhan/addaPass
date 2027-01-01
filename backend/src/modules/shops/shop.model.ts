@@ -6,7 +6,11 @@ import {
   type InferAttributes,
   type InferCreationAttributes,
 } from 'sequelize';
-import { DEFAULT_VISITS_REQUIRED, DEFAULT_VISIT_GAP_MINUTES } from '../../config/constants';
+import {
+  DEFAULT_VISITS_REQUIRED,
+  DEFAULT_VISIT_GAP_MINUTES,
+  DEFAULT_VISIT_RADIUS,
+} from '../../config/constants';
 import { sequelize } from '../../database';
 import type { RewardStep } from '../visits/reward-steps';
 import type { PosterSettings } from './poster';
@@ -55,6 +59,8 @@ export class Shop extends Model<
   /** Where the shop is. Needed for the visit mode 'approve'. */
   declare latitude: CreationOptional<number | null>;
   declare longitude: CreationOptional<number | null>;
+  /** Metres from there where a visit can be sent. See visit-requests/location.ts. */
+  declare visitRadius: CreationOptional<number>;
   /** Only a bill of this many rupees gives a visit. Null: every scan. See counter/bill-qr.service.ts. */
   declare minBill: CreationOptional<number | null>;
   /** The end of the free trial or of the paid months. See the billing module. */
@@ -116,6 +122,7 @@ Shop.init(
     visitMode: { type: DataTypes.STRING, allowNull: false, defaultValue: 'counter' },
     latitude: DataTypes.DOUBLE,
     longitude: DataTypes.DOUBLE,
+    visitRadius: { type: DataTypes.INTEGER, allowNull: false, defaultValue: DEFAULT_VISIT_RADIUS },
     minBill: DataTypes.INTEGER,
     planEndsAt: DataTypes.DATE,
     maxBranches: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
