@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import { currentOwner } from '../../middleware/require-owner';
+import { branchFilterSchema } from '../branches/branch.validation';
 import { getOwnedShop } from '../shops/shop.service';
 import { shopIdSchema } from '../shops/shop.validation';
 import { adjustCount } from '../visits/adjustment.service';
@@ -13,15 +14,17 @@ const ownedShop = (req: Request) =>
   getOwnedShop(currentOwner(req).id, shopIdSchema.parse(req.params).shopId);
 
 export const getToday: RequestHandler = async (req, res) => {
+  const { branch } = branchFilterSchema.parse(req.query);
   const shop = await ownedShop(req);
-  res.json({ today: await dashboardService.getToday(shop.id) });
+  res.json({ today: await dashboardService.getToday(shop.id, branch) });
 };
 
 /** Numbers for today, one past day, or the last 7, 14 or 30 days. */
 export const getStats: RequestHandler = async (req, res) => {
   const period = statsQuerySchema.parse(req.query);
+  const { branch } = branchFilterSchema.parse(req.query);
   const shop = await ownedShop(req);
-  res.json({ stats: await readStats(shop.id, period) });
+  res.json({ stats: await readStats(shop.id, period, branch) });
 };
 
 export const listCustomers: RequestHandler = async (req, res) => {

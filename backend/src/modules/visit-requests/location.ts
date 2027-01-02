@@ -1,5 +1,5 @@
 import { AppError } from '../../utils/app-error';
-import type { Shop } from '../shops/shop.model';
+import type { BranchInfo } from '../branches/branch.service';
 
 /** Where a phone says it is. Only used for the check, never saved. */
 export interface Position {
@@ -14,6 +14,12 @@ export interface Position {
  * added to the distance the owner chose, but at most this many.
  */
 const MAX_EXTRA_M = 30;
+
+/**
+ * Two branches whose distance from the phone differs by less than this cannot be told apart, so the
+ * customer is asked. A phone that is less exact needs more.
+ */
+const UNCLEAR_M = 30;
 
 const EARTH_RADIUS_M = 6_371_000;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -31,16 +37,44 @@ export function distance(
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Throws unless the phone is at the shop. */
-export function requireAtShop(shop: Shop, position: Position): void {
-  const { latitude, longitude, visitRadius } = shop;
-  if (latitude === null || longitude === null) {
+/** Either the branch the phone is in, or the branches the customer has to choose from. */
+export type FoundBranch =
+  | { branch: BranchInfo; choices?: undefined }
+  | { branch?: undefined; choices: BranchInfo[] };
+
+/**
+ * Finds the branch where the phone is, and throws when it is in none of them. `chosenId` is the
+ * customer's answer to an earlier question. It only counts for branches that fit the place.
+ */
+export function findBranch(
+  branches: BranchInfo[],
+  position: Position,
+  chosenId?: string | null,
+): FoundBranch {
+  const places = branches
+    .flatMap((branch) =>
+      branch.location ? [{ branch, metres: distance(branch.location, position) }] : [],
+    )
+    .sort((a, b) => a.metres - b.metres);
+  if (places.length === 0) {
     throw new AppError(409, 'NO_SHOP_LOCATION', 'This shop has not set its location yet.');
   }
-  const metres = distance({ latitude, longitude }, position);
-  if (metres <= visitRadius + Math.min(position.accuracy, MAX_EXTRA_M)) return;
+  const { accuracy } = position;
+  const isWithin = (extra: number) => (place: (typeof places)[number]) =>
+    place.metres <= place.branch.visitRadius + extra;
+
+  const nearest = places.find(isWithin(Math.min(accuracy, MAX_EXTRA_M)));
+  if (nearest) {
+    const unclear = Math.max(UNCLEAR_M, accuracy);
+    const choices = places
+      .filter(({ metres }) => Math.abs(metres - nearest.metres) < unclear)
+      .map(({ branch }) => branch);
+    if (choices.length === 1) return { branch: nearest.branch };
+    const chosen = choices.find((branch) => branch.id === chosenId);
+    return chosen ? { branch: chosen } : { choices };
+  }
   // The phone sent only a rough area, so it cannot be said that the customer is somewhere else.
-  if (position.accuracy > MAX_EXTRA_M && metres <= visitRadius + position.accuracy) {
+  if (accuracy > MAX_EXTRA_M && places.some(isWithin(accuracy))) {
     throw new AppError(
       400,
       'LOCATION_NOT_EXACT',

@@ -150,6 +150,6 @@ Shop.init(
   { sequelize, tableName: 'shops' },
 );
 
-/** The smallest bill as it works now. A shop with the printed QR accepts each visit itself, so it has none. */
-export const activeMinBill = (shop: Shop): number | null =>
-  shop.visitMode === 'approve' ? null : shop.minBill;
+/** The smallest bill as it works now. With the printed QR the shop accepts each visit itself, so there is none. */
+export const activeMinBill = (shop: Shop, visitMode: VisitMode | 'both'): number | null =>
+  visitMode === 'approve' ? null : shop.minBill;

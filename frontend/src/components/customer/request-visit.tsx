@@ -8,10 +8,12 @@ import { errorMessage } from "@/lib/api";
 import {
   getVisitRequest,
   requestVisit,
+  type BranchChoice,
   type Card,
   type VisitResult,
 } from "@/lib/customer-api";
-import { getPosition } from "@/lib/location";
+import { getPosition, type Position } from "@/lib/location";
+import { BranchQuestion } from "./branch-question";
 import { StampCard } from "./stamp-card";
 import { VisitResultView } from "./visit-result";
 
@@ -31,6 +33,8 @@ export function RequestVisit({ card: startCard }: { card: Card }) {
   const [result, setResult] = useState<VisitResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** The location fits more than one branch. */
+  const [question, setQuestion] = useState<{ position: Position; branches: BranchChoice[]; isOpen: boolean } | null>(null);
 
   // A visit sent before the page was opened again is still waiting.
   useEffect(() => {
@@ -66,15 +70,25 @@ export function RequestVisit({ card: startCard }: { card: Card }) {
     };
   }, [view, shopId]);
 
-  async function send() {
+  const closeQuestion = () => setQuestion((old) => old && { ...old, isOpen: false });
+
+  async function send(known?: Position, branchId?: string) {
     setBusy(true);
     setError("");
     try {
-      const { status, ...rest } = await requestVisit(shopId, await getPosition());
-      setCard(rest.card);
-      if (status === "waiting") setView("waiting");
-      else setResult({ status, ...rest });
+      const position = known ?? (await getPosition());
+      const answer = await requestVisit(shopId, position, branchId);
+      if (answer.status === "choose_branch") {
+        setQuestion({ position, branches: answer.branches, isOpen: true });
+      } else {
+        closeQuestion();
+        const { status, ...rest } = answer;
+        setCard(rest.card);
+        if (status === "waiting") setView("waiting");
+        else setResult({ status, ...rest });
+      }
     } catch (err) {
+      closeQuestion();
       setError(errorMessage(err));
     }
     setBusy(false);
@@ -120,12 +134,20 @@ export function RequestVisit({ card: startCard }: { card: Card }) {
             {error}
           </p>
         )}
-        <Button busy={busy} onClick={send} className="w-full">
+        <Button busy={busy} onClick={() => send()} className="w-full">
           Send my visit
         </Button>
       </section>
-      <StampCard card={card} />
+      <StampCard card={card} isAtPrintedQr />
       <CardsLink />
+      <BranchQuestion
+        isOpen={question?.isOpen ?? false}
+        branches={question?.branches ?? []}
+        confirmLabel="Send visit"
+        busy={busy}
+        onConfirm={(branchId) => question && send(question.position, branchId)}
+        onClose={closeQuestion}
+      />
     </div>
   );
 }

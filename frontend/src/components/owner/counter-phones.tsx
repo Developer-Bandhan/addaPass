@@ -43,7 +43,7 @@ export function CounterPhones() {
     try {
       await revokeCounterDevice(shop.id, device.id);
       setList((old) => old && { ...old, devices: old.devices.filter((d) => d.id !== device.id) });
-      showSuccess(`"${device.name}" no longer shows the QR.`);
+      showSuccess(device.isStaff ? `"${device.name}" is stopped.` : `"${device.name}" no longer shows the QR.`);
     } catch (err) {
       showError(err);
     }
@@ -53,7 +53,7 @@ export function CounterPhones() {
 
   if (!list) return error && <LoadFailed message={error} />;
   const { devices, limit } = list;
-  const hasBranches = new Set(devices.map((device) => device.branchName)).size > 1;
+  const hasBranches = shop.branches.length > 1;
   if (devices.length === 0) return null;
 
   return (
@@ -86,7 +86,7 @@ export function CounterPhones() {
                 </svg>
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-stone-900">{device.name}{hasBranches && ` · ${device.branchName}`}</p>
+                <p className="truncate text-sm font-semibold text-stone-900">{device.name}{device.isStaff && " (staff)"}{hasBranches && ` · ${device.branchName}`}</p>
                 <p
                   className={`flex items-center gap-1.5 text-xs ${
                     device.isOnline ? "font-medium text-emerald-700" : "text-stone-500"
@@ -132,9 +132,13 @@ export function CounterPhones() {
           onClose={() => setIsAsking(false)}
         >
           {asked.isOnline
-            ? "It is showing the counter QR now. "
+            ? asked.isStaff
+              ? "It is in use now. "
+              : "It is showing the counter QR now. "
             : asked.lastSeenAt && `Last seen ${formatDateTime(asked.lastSeenAt)}. `}
-          It will not show the counter QR any more.
+          {asked.isStaff
+            ? `Your staff in ${asked.branchName} cannot use it any more.`
+            : "It will not show the counter QR any more."}
         </ConfirmDialog>
       )}
     </section>

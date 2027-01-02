@@ -14,7 +14,7 @@ import { VisitResultView } from "./visit-result";
 
 /**
  * Opened by the printed QR. Shows the card or lets the visitor join. At a shop that accepts visits
- * itself, a member can then send a visit. At other shops (old wall posters) it never adds one.
+ * itself, in all or some branches, a member can then send a visit. At other shops (old wall posters) it never adds one.
  */
 export function PosterPage() {
   const { shopId } = useParams<{ shopId: string }>();
@@ -46,7 +46,7 @@ export function PosterPage() {
     return <Problem message={error} onRetry={retry} />;
   }
   const card = joined?.card ?? data?.card;
-  if (card?.shop.visitMode === "approve") return <RequestVisit card={card} />;
+  if (card && card.shop.visitMode !== "counter") return <RequestVisit card={card} />;
   if (joined) return <VisitResultView result={joined} />;
   if (!data) return <p className="text-stone-600">Please wait…</p>;
   if (!data.card) {

@@ -3,19 +3,16 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { showError, showSuccess } from "@/lib/notify";
-import { updateShop } from "@/lib/owner-api";
-import { useOwner } from "./owner-context";
 
 /** The same limit as on the server. */
 const MAX = 100;
 
 /** How many metres from the shop a customer can send a visit with the printed QR. */
-export function VisitRadius() {
-  const { shop, setShop } = useOwner();
-  const [text, setText] = useState(String(shop.visitRadius));
+export function VisitRadius({ saved, onSave }: { saved: number; onSave: (metres: number) => Promise<void> }) {
+  const [text, setText] = useState(String(saved));
   const [busy, setBusy] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const isSaved = text === String(shop.visitRadius);
+  const isSaved = text === String(saved);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -25,7 +22,7 @@ export function VisitRadius() {
     if (isWrong) return showError(`Enter a number from 1 to ${MAX} metres.`);
     setBusy(true);
     try {
-      setShop(await updateShop(shop.id, { visitRadius }));
+      await onSave(visitRadius);
       setText(String(visitRadius));
       showSuccess(`Saved. Customers must be within ${visitRadius} ${visitRadius === 1 ? "metre" : "metres"}.`);
     } catch (err) {

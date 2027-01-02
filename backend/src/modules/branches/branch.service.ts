@@ -2,7 +2,7 @@ import { Op, type Transaction } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { CounterDevice } from '../counter/counter-device.model';
-import { Shop } from '../shops/shop.model';
+import { Shop, type VisitMode } from '../shops/shop.model';
 import { Branch } from './branch.model';
 import type { AddBranchInput, SaveBranchInput } from './branch.validation';
 
@@ -25,6 +25,66 @@ export const lockShop = (shopId: string, transaction: Transaction): Promise<Shop
 /** The branches after the first one, oldest first. */
 export const listBranches = (shopId: string): Promise<Branch[]> =>
   Branch.findAll({ where: { shopId }, order: [['createdAt', 'ASC'], ['id', 'ASC']] });
+
+/** One branch with all its settings. The first one is read from the shop. */
+export interface BranchInfo {
+  /** Null: the first branch */
+  id: string | null;
+  name: string;
+  address: string | null;
+  isOpen: boolean;
+  visitMode: VisitMode;
+  location: { latitude: number; longitude: number } | null;
+  visitRadius: number;
+}
+
+const visitSettings = ({ visitMode, latitude, longitude, visitRadius }: Shop | Branch) => ({
+  visitMode,
+  location: latitude === null || longitude === null ? null : { latitude, longitude },
+  visitRadius,
+});
+
+const mainBranch = (shop: Shop): BranchInfo => ({
+  id: null,
+  name: shop.mainBranchName ?? MAIN_BRANCH_NAME,
+  address: null,
+  isOpen: shop.mainBranchClosedAt === null,
+  ...visitSettings(shop),
+});
+
+const otherBranch = (branch: Branch): BranchInfo => ({
+  id: branch.id,
+  name: branch.name,
+  address: branch.address,
+  isOpen: branch.closedAt === null,
+  ...visitSettings(branch),
+});
+
+/** All branches, the first one on top. */
+export const allBranches = async (shop: Shop): Promise<BranchInfo[]> => [
+  mainBranch(shop),
+  ...(await listBranches(shop.id)).map(otherBranch),
+];
+
+export const openBranches = async (shop: Shop): Promise<BranchInfo[]> =>
+  (await allBranches(shop)).filter((branch) => branch.isOpen);
+
+/** SQL that keeps only the rows of one branch. Needs the replacement :branchId. Undefined: all branches. */
+export const branchSql = (column: string, branchId: string | null | undefined): string =>
+  branchId === undefined ? '' : `AND ${column} IS NOT DISTINCT FROM (:branchId)::uuid`;
+
+/** How a branch counts visits now. */
+export async function visitModeAt(shop: Shop, branchId: string | null): Promise<VisitMode> {
+  if (branchId === null) return shop.visitMode;
+  const branch = await Branch.findOne({ where: { id: branchId, shopId: shop.id } });
+  return branch?.visitMode ?? shop.visitMode;
+}
+
+/** How the open branches of a shop count visits together. */
+export function commonVisitMode(shop: Shop, open: BranchInfo[]): VisitMode | 'both' {
+  const modes = new Set(open.map((branch) => branch.visitMode));
+  return modes.size > 1 ? 'both' : (open[0]?.visitMode ?? shop.visitMode);
+}
 
 export const countCounters = (shopId: string, transaction?: Transaction): Promise<number> =>
   CounterDevice.count({ where: { shopId, revokedAt: null }, transaction });
@@ -57,17 +117,20 @@ export const addBranch = (shopId: string, input: AddBranchInput): Promise<Branch
 export const saveBranch = (
   shopId: string,
   branchId: string | null,
-  { name, address, isOpen }: SaveBranchInput,
+  { name, address, isOpen, visitMode, location, visitRadius }: SaveBranchInput,
 ): Promise<void> =>
   sequelize.transaction(async (transaction) => {
     const shop = await lockShop(shopId, transaction);
+    const visits = { visitMode, visitRadius, ...location };
     if (branchId === null) {
+      requirePlace(shop, visits);
       if (isOpen === false && (await Branch.count({ where: { shopId }, transaction })) === 0) {
         throw new AppError(409, 'ONLY_BRANCH', 'This is your only branch.');
       }
       if (isOpen && shop.mainBranchClosedAt) await requireRoom(shop, transaction);
       await shop.update(
         {
+          ...visits,
           ...(name !== undefined && { mainBranchName: name }),
           ...(isOpen !== undefined && { mainBranchClosedAt: isOpen ? null : new Date() }),
         },
@@ -78,13 +141,23 @@ export const saveBranch = (
     }
     const branch = await Branch.findOne({ where: { id: branchId, shopId }, transaction });
     if (!branch) throw new AppError(404, 'BRANCH_NOT_FOUND', 'Branch not found.');
+    requirePlace(branch, visits);
     if (isOpen && branch.closedAt) await requireRoom(shop, transaction);
     await branch.update(
-      { name, address, ...(isOpen !== undefined && { closedAt: isOpen ? null : new Date() }) },
+      { name, address, ...visits, ...(isOpen !== undefined && { closedAt: isOpen ? null : new Date() }) },
       { transaction },
     );
     if (isOpen === false) await stopCounters({ shopId, branchId }, transaction);
   });
+
+/** With the printed QR and no place nobody could be checked, and no visit could be counted. */
+export function requirePlace(
+  saved: { latitude: number | null },
+  change: { visitMode?: VisitMode; latitude?: number },
+): void {
+  if (change.visitMode !== 'approve' || change.latitude !== undefined || saved.latitude !== null) return;
+  throw new AppError(400, 'NO_SHOP_LOCATION', 'Set the location of your shop first.');
+}
 
 const stopCounters = (where: { shopId: string; branchId?: string | null; id?: string[] }, transaction: Transaction) =>
   CounterDevice.update({ revokedAt: new Date() }, { where: { ...where, revokedAt: null }, transaction });

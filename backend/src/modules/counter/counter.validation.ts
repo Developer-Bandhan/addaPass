@@ -9,6 +9,15 @@ export const registerDeviceSchema = z.object({
   replaceId: z.uuid().nullable().default(null),
 });
 
+/** The owner makes a link for a staff phone. */
+export const createStaffLinkSchema = registerDeviceSchema.omit({ name: true });
+
+export const staffTokenSchema = z.object({ token: z.string().min(1).max(200) });
+
+export const acceptStaffLinkSchema = staffTokenSchema.extend(registerDeviceSchema.pick({ name: true }).shape);
+
+export const staffLinkParamsSchema = shopIdSchema.extend({ linkId: z.uuid() });
+
 export const billQrIdSchema = z.object({ id: z.uuid() });
 
 export const deviceParamsSchema = shopIdSchema.extend({ deviceId: z.uuid() });

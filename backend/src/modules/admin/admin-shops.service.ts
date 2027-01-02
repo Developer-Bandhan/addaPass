@@ -37,6 +37,7 @@ export interface ShopDetails extends ShopSummary {
   rewardDays: number | null;
   visitGapMinutes: number;
   redeemMode: string;
+  /** 'both': it depends on the branch. */
   visitMode: string;
   ownerSince: Date;
   /** Customers whose card is full */
@@ -145,7 +146,10 @@ export async function getShopDetails(shopId: string): Promise<ShopDetails> {
     `SELECT ${COLUMNS}, s.phone, s.maps_url AS "mapsUrl", s.reward_text AS "rewardText",
             s.visits_required AS "visitsRequired", s.extra_rewards AS "extraRewards",
             s.reward_days AS "rewardDays", s.visit_gap_minutes AS "visitGapMinutes",
-            s.redeem_mode AS "redeemMode", s.visit_mode AS "visitMode", o.created_at AS "ownerSince",
+            s.redeem_mode AS "redeemMode",
+            CASE WHEN EXISTS (SELECT 1 FROM branches b WHERE b.shop_id = s.id AND b.closed_at IS NULL
+                              AND b.visit_mode <> s.visit_mode)
+                 THEN 'both' ELSE s.visit_mode END AS "visitMode", o.created_at AS "ownerSince",
             COALESCE(r.waiting_count, 0) AS waiting,
             (SELECT count(*)::int FROM memberships m
              WHERE m.shop_id = s.id AND ${REWARD_READY_SQL}) AS ready,

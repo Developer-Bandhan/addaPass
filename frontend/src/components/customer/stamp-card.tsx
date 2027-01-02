@@ -16,7 +16,7 @@ import { ShopBell } from "./shop-bell";
  * A card made like a paper ticket. Only white on dark, so that the one orange thing is the note
  * on a card with a free item.
  */
-export function StampCard({ card, hasNewStamp, isWaiting, footer, offers, onOfferRemoved }: StampCardProps) {
+export function StampCard({ card, hasNewStamp, isWaiting, isAtPrintedQr, footer, offers, onOfferRemoved }: StampCardProps) {
   const { shop, count } = card;
   return (
     <article className="overflow-hidden rounded-3xl bg-gradient-to-b from-[#2d2521] to-[#1a1512] text-white shadow-[0_18px_34px_-18px_rgba(28,25,23,0.7)]">
@@ -38,7 +38,7 @@ export function StampCard({ card, hasNewStamp, isWaiting, footer, offers, onOffe
           <span className="text-stone-400"> / {shop.visitsRequired}</span>
         </p>
       </div>
-      <CardDetails card={card} hasNewStamp={hasNewStamp} isWaiting={isWaiting} footer={footer} />
+      <CardDetails card={card} hasNewStamp={hasNewStamp} isWaiting={isWaiting} isAtPrintedQr={isAtPrintedQr} footer={footer} />
     </article>
   );
 }
@@ -53,6 +53,8 @@ interface CardDetailsProps {
   hasNewStamp?: boolean;
   /** A visit was sent, and the shop has not accepted it yet. */
   isWaiting?: boolean;
+  /** The customer just opened the printed QR, so the free item can be taken without the screen. */
+  isAtPrintedQr?: boolean;
   /** Shown under the tear line instead of the shop's links. `null`: nothing under the stamps. */
   footer?: ReactNode;
   /** Shown to the right of the reward. */
@@ -66,8 +68,16 @@ interface StampCardProps extends Omit<CardDetailsProps, "bell"> {
 }
 
 /** The part of a card under the shop name. Made for a dark background. */
-export function CardDetails({ card, hasNewStamp = false, isWaiting = false, footer, bell }: CardDetailsProps) {
+export function CardDetails({
+  card,
+  hasNewStamp = false,
+  isWaiting = false,
+  isAtPrintedQr = false,
+  footer,
+  bell,
+}: CardDetailsProps) {
   const { shop, count, takenUpTo } = card;
+  const canRedeem = shop.visitMode === "approve" || (shop.visitMode === "both" && isAtPrintedQr);
   const { isReady: isRewardReady, left, reward } = cardStatus(shop, count, takenUpTo);
   const timeNote = timeText(card, isRewardReady);
   // The gift circle the customer tapped, shown in a dialog.
@@ -120,19 +130,21 @@ export function CardDetails({ card, hasNewStamp = false, isWaiting = false, foot
           </p>
         )}
 
-        {isRewardReady && footer === undefined && shop.visitMode === "approve" && (
+        {isRewardReady && footer === undefined && canRedeem && (
           <div className="mt-4">
             <RedeemNow shop={shop} rewardText={reward.text} />
           </div>
         )}
 
-        {isRewardReady && footer === undefined && shop.visitMode !== "approve" && (
+        {isRewardReady && footer === undefined && !canRedeem && (
           <div className="mt-4 flex items-center gap-3 rounded-xl bg-white/8 p-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand">
               <Icon name="qr" className="h-5 w-5" />
             </span>
             <p className="text-[13px] leading-snug text-stone-200">
-              {shop.minBill
+              {shop.visitMode === "both"
+                ? "To get it, scan the QR in the shop with your phone's camera."
+                : shop.minBill
                 ? "To get it, ask for the QR at the counter and scan it with your phone's camera."
                 : "To get it, scan the QR on the shop counter with your phone's camera."}
             </p>

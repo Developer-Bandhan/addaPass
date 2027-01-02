@@ -8,8 +8,10 @@ import { Icon } from "@/components/ui/icon";
 import { ApiError } from "@/lib/api";
 import { getPosition } from "@/lib/location";
 import { showError, showSuccess } from "@/lib/notify";
-import { updateShop, type Shop, type VisitMode } from "@/lib/owner-api";
+import { MAIN_BRANCH, saveBranch, type Branch, type VisitMode } from "@/lib/owner-api";
+import { BranchChip } from "./branch-chip";
 import { useOwner } from "./owner-context";
+import { StaffPhone } from "./staff-phone";
 import { VisitRadius } from "./visit-radius";
 
 const MODES: { value: VisitMode; label: string; text: string }[] = [
@@ -40,19 +42,25 @@ async function shopLocation() {
   return { latitude, longitude };
 }
 
-/** Settings: how this shop counts visits. */
+/** Settings: how this shop counts visits. A shop with more branches picks the branch first. */
 export function VisitModeSetting() {
   const { shop, setShop } = useOwner();
   const [busy, setBusy] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
-  const isApprove = shop.visitMode === "approve";
+  const [branchId, setBranchId] = useState(MAIN_BRANCH);
+  const branch = shop.branches.find(({ id }) => id === branchId) ?? shop.branches[0]!;
+  const hasBranches = shop.branches.length > 1;
+  const isApprove = branch.visitMode === "approve";
 
-  async function save(getChange: () => Promise<Partial<Pick<Shop, "visitMode" | "location">>>, done: string) {
+  type Change = Partial<Pick<Branch, "visitMode" | "location" | "visitRadius">>;
+  const send = async (change: Change) =>
+    setShop({ ...shop, branches: (await saveBranch(shop.id, branch.id, change)).branches });
+
+  async function save(getChange: () => Promise<Change>, done: string) {
     setBusy(true);
     try {
-      const updated = await updateShop(shop.id, await getChange());
+      await send(await getChange());
       setIsAsking(false); // messages appear behind an open dialog
-      setShop(updated);
       showSuccess(done);
     } catch (err) {
       setIsAsking(false);
@@ -62,15 +70,15 @@ export function VisitModeSetting() {
   }
 
   function choose(visitMode: VisitMode) {
-    if (busy || visitMode === shop.visitMode) return;
-    if (visitMode === "approve" && !shop.location) return setIsAsking(true);
+    if (busy || visitMode === branch.visitMode) return;
+    if (visitMode === "approve" && !branch.location) return setIsAsking(true);
     save(async () => ({ visitMode }), "Changed. All cards and counts stay.");
   }
 
   const saveLocation = () =>
     save(
       async () => ({ location: await shopLocation(), visitMode: "approve" }),
-      isApprove ? "Shop location saved." : "Printed QR is on. Now print your QR.",
+      isApprove ? (hasBranches ? `Location of ${branch.name} saved.` : "Shop location saved.") : "Printed QR is on. Now print your QR.",
     );
 
   return (
@@ -79,10 +87,15 @@ export function VisitModeSetting() {
         How visits are counted
       </h2>
       <p className="mt-0.5 text-xs text-stone-600">You can change this at any time. Cards and counts stay.</p>
+      {hasBranches && (
+        <div className="mt-3">
+          <BranchChip value={branch.id} onChange={setBranchId} onlyOne />
+        </div>
+      )}
 
       <div role="radiogroup" aria-labelledby="visit-mode" className="mt-3.5 space-y-2.5">
         {MODES.map(({ value, label, text }) => {
-          const isSelected = value === shop.visitMode;
+          const isSelected = value === branch.visitMode;
           return (
             <label
               key={value}
@@ -115,14 +128,14 @@ export function VisitModeSetting() {
         })}
       </div>
 
-      {isApprove && shop.location && (
+      {isApprove && branch.location && (
         <div className="animate-fade mt-4 space-y-3 border-t border-stone-100 pt-4">
           <div className="flex items-center gap-3">
             <Icon name="pin" className="h-5 w-5 shrink-0 text-stone-600" />
             <p className="min-w-0 flex-1 text-[13px] leading-snug text-stone-700">
-              Shop location is saved.{" "}
+              {hasBranches ? "Branch location" : "Shop location"} is saved.{" "}
               <a
-                href={`https://www.google.com/maps?q=${shop.location.latitude},${shop.location.longitude}`}
+                href={`https://www.google.com/maps?q=${branch.location.latitude},${branch.location.longitude}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-stone-900 underline underline-offset-2"
@@ -139,23 +152,31 @@ export function VisitModeSetting() {
               Change
             </button>
           </div>
-          <VisitRadius />
+          <VisitRadius key={branch.id} saved={branch.visitRadius} onSave={(visitRadius) => send({ visitRadius })} />
           <Link href="/owner/qr" className={`${buttonClass("secondary")} w-full`}>
             <Icon name="qr" className="h-5 w-5" />
             Print your QR
           </Link>
+          {hasBranches && (
+            <p className="text-xs leading-snug text-stone-600">
+              The same QR works in all branches that use the printed QR. The customer&apos;s location says which branch it
+              is.
+            </p>
+          )}
         </div>
       )}
 
+      {hasBranches && branch.isOpen && <StaffPhone key={branch.id} branch={branch} />}
+
       <ConfirmDialog
         isOpen={isAsking}
-        title="Are you at your shop now?"
+        title={hasBranches ? `Are you at ${branch.name} now?` : "Are you at your shop now?"}
         confirmLabel="Yes, I am"
         busy={busy}
         onConfirm={saveLocation}
         onClose={() => setIsAsking(false)}
       >
-        We save the place where you stand now as your shop. Customers can send a visit only from there, so nobody can
+        We save the place where you stand now as {hasBranches ? "this branch" : "your shop"}. Customers can send a visit only from there, so nobody can
         scan from home.
       </ConfirmDialog>
     </section>

@@ -24,8 +24,8 @@ const TEXT_BUTTON =
 
 /** The shop's branches. They share one card, one free item and one customer list. */
 export function BranchesSetting() {
-  const { shop } = useOwner();
-  const [list, setList] = useState<BranchList | null>(null);
+  const { shop, setShop } = useOwner();
+  const [limit, setLimit] = useState<number | null>(null);
   const [error, setError] = useState("");
   /** The branch with an open form, or "new" */
   const [openId, setOpenId] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function BranchesSetting() {
   useEffect(() => {
     let active = true;
     getBranches(shop.id).then(
-      (loaded) => active && setList(loaded),
+      (loaded) => active && setLimit(loaded.limit),
       (err) => active && setError(errorMessage(err)),
     );
     return () => {
@@ -46,7 +46,7 @@ export function BranchesSetting() {
   async function save(action: () => Promise<BranchList>, message: string) {
     setBusy(true);
     try {
-      setList(await action());
+      setShop({ ...shop, branches: (await action()).branches });
       setOpenId(null);
       showSuccess(message);
     } catch (err) {
@@ -56,9 +56,10 @@ export function BranchesSetting() {
     setToClose(null);
   }
 
-  if (!list) return error && <LoadFailed message={error} />;
-  const used = list.branches.filter((branch) => branch.isOpen).length;
-  const isFull = used >= list.limit;
+  if (limit === null) return error && <LoadFailed message={error} />;
+  const { branches } = shop;
+  const used = branches.filter((branch) => branch.isOpen).length;
+  const isFull = used >= limit;
 
   return (
     <section className="rounded-3xl border border-stone-200/90 bg-white p-5 shadow-[0_12px_30px_-16px_rgba(28,25,23,0.12)]">
@@ -70,12 +71,12 @@ export function BranchesSetting() {
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-stone-700">
-          {used} of {list.limit}
+          {used} of {limit}
         </span>
       </div>
 
       <ul className="mt-3 divide-y divide-stone-100">
-        {list.branches.map((branch) => (
+        {branches.map((branch) => (
           <li key={branch.id} className="py-1.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -94,7 +95,7 @@ export function BranchesSetting() {
                 >
                   Edit
                 </button>
-                {list.branches.length > 1 && (
+                {branches.length > 1 && (
                   <button
                     type="button"
                     aria-label={`${branch.isOpen ? "Close" : "Open"} ${branch.name}`}
@@ -124,8 +125,8 @@ export function BranchesSetting() {
 
       {isFull ? (
         <p className="mt-2 text-[13px] leading-snug text-stone-600">
-          Your plan allows {list.limit} {list.limit === 1 ? "branch" : "branches"}.{" "}
-          {used < list.branches.length && "To open another one, close one first. "}
+          Your plan allows {limit} {limit === 1 ? "branch" : "branches"}.{" "}
+          {used < branches.length && "To open another one, close one first. "}
           <Link href="/owner/plan" className="font-semibold text-brand underline-offset-4 hover:underline">
             See bigger plans
           </Link>

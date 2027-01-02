@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { currentOwner } from '../../middleware/require-owner';
 import { getPlan, getSettings } from '../billing/subscription.service';
 import { getVisiblePosters } from '../settings/poster-designs.service';
+import { toBranchDtos } from '../branches/branch.dto';
 import type { Shop } from './shop.model';
 import * as shopService from './shop.service';
 import { createShopSchema, shopIdSchema, updateShopSchema } from './shop.validation';
@@ -27,6 +28,8 @@ const toShopDto = async (shop: Shop) => ({
     shop.latitude === null || shop.longitude === null
       ? null
       : { latitude: shop.latitude, longitude: shop.longitude },
+  /** All branches with their own way to count visits. The first one is also in the fields above. */
+  branches: await toBranchDtos(shop),
   minBill: shop.minBill,
   poster: shop.poster,
   /** The designs the owner can choose: the admin can hide some. */

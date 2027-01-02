@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Choices } from "@/components/ui/choices";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api";
 import { deviceName } from "@/lib/device-name";
@@ -15,8 +15,8 @@ import {
   type Branch,
   type CounterDevices,
 } from "@/lib/owner-api";
-import { formatDateTime } from "@/lib/time";
 import { useOwner } from "./owner-context";
+import { ReplacePhoneDialog } from "./replace-phone-dialog";
 
 const BRANCH_KEY = "addapass-counter-branch";
 
@@ -44,7 +44,6 @@ export function OpenCounter() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState(MAIN_BRANCH);
   const [phones, setPhones] = useState<CounterDevices>({ devices: [], limit: 1 });
-  const [replaceId, setReplaceId] = useState("");
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -59,7 +58,10 @@ export function OpenCounter() {
 
   const open = () =>
     run(async () => {
-      const list = (await getBranches(shop.id)).branches.filter((branch) => branch.isOpen);
+      // A branch with the printed QR needs no screen.
+      const list = (await getBranches(shop.id)).branches.filter(
+        (branch) => branch.isOpen && branch.visitMode === "counter",
+      );
       if (list.length === 0) {
         showError("All branches are closed. Open one in Settings first.");
         return;
@@ -75,9 +77,7 @@ export function OpenCounter() {
       await startCounter(shop.id, { name: deviceName(), branchId: branch, replaceId: replace });
     } catch (err) {
       if (!(err instanceof ApiError && err.code === "COUNTER_LIMIT")) throw err;
-      const found = await getCounterDevices(shop.id);
-      setPhones(found);
-      setReplaceId(longestUnused(found.devices)?.id ?? "");
+      setPhones(await getCounterDevices(shop.id));
       setBranchId(branch);
       setStep("replace");
       return;
@@ -90,8 +90,6 @@ export function OpenCounter() {
     setStep(null);
     router.replace("/counter");
   }
-
-  const [onlyPhone, ...morePhones] = phones.devices;
 
   return (
     <div className="relative mt-4">
@@ -135,78 +133,15 @@ export function OpenCounter() {
         />
       </ConfirmDialog>
 
-      <ConfirmDialog
+      <ReplacePhoneDialog
         isOpen={step === "replace"}
         title="Use this phone as the counter?"
         confirmLabel="Use this phone"
+        phones={phones}
         busy={busy}
-        onConfirm={() => run(() => start(branchId, replaceId))}
+        onConfirm={(replaceId) => run(() => start(branchId, replaceId))}
         onClose={() => setStep(null)}
-      >
-        <p>
-          Your plan allows {phones.limit} counter {phones.limit === 1 ? "phone" : "phones"}.{" "}
-          {morePhones.length === 0
-            ? onlyPhone && `"${onlyPhone.name}" (${lastUsed(onlyPhone)}) will stop.`
-            : "Which one should stop?"}
-        </p>
-        {morePhones.length > 0 && (
-          <Choices
-            name="counter-phone"
-            options={phones.devices.map((device) => ({
-              id: device.id,
-              title: device.name,
-              note: `${device.branchName}, ${lastUsed(device)}`,
-            }))}
-            value={replaceId}
-            onChange={setReplaceId}
-          />
-        )}
-        <Link
-          href="/owner/plan"
-          className="mt-2 inline-block font-semibold text-brand underline-offset-4 hover:underline"
-        >
-          See bigger plans
-        </Link>
-      </ConfirmDialog>
+      />
     </div>
   );
 }
-
-/** Picked first in the list of phones to stop. */
-const longestUnused = (devices: CounterDevices["devices"]) =>
-  [...devices].sort((a, b) => (a.lastSeenAt ?? "").localeCompare(b.lastSeenAt ?? ""))[0];
-
-const lastUsed = ({ isOnline, lastSeenAt }: CounterDevices["devices"][number]) =>
-  isOnline ? "working now" : lastSeenAt ? `last used ${formatDateTime(lastSeenAt)}` : "not used yet";
-
-interface ChoicesProps {
-  name: string;
-  options: { id: string; title: string; note: string | null }[];
-  value: string;
-  onChange: (id: string) => void;
-}
-
-const Choices = ({ name, options, value, onChange }: ChoicesProps) => (
-  <div className="mt-3 max-h-[45vh] space-y-2 overflow-y-auto p-0.5">
-    {options.map((option) => (
-      <label
-        key={option.id}
-        className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-brand ${
-          option.id === value ? "border-stone-900 ring-1 ring-stone-900" : "border-stone-200"
-        }`}
-      >
-        <input
-          type="radio"
-          name={name}
-          checked={option.id === value}
-          onChange={() => onChange(option.id)}
-          className="h-4.5 w-4.5 shrink-0 accent-stone-900"
-        />
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold text-stone-900">{option.title}</span>
-          {option.note && <span className="block text-xs text-stone-500">{option.note}</span>}
-        </span>
-      </label>
-    ))}
-  </div>
-);

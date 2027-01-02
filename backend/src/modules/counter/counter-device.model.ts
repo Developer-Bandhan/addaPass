@@ -17,6 +17,8 @@ export class CounterDevice extends Model<
   declare branchId: CreationOptional<string | null>;
   declare tokenHash: string;
   declare name: string;
+  /** Set up with a link for the staff of the branch: it can accept visits and give free items. */
+  declare isStaff: CreationOptional<boolean>;
   declare lastSeenAt: CreationOptional<Date | null>;
   declare revokedAt: CreationOptional<Date | null>;
 }
@@ -28,6 +30,7 @@ CounterDevice.init(
     branchId: DataTypes.UUID,
     tokenHash: { type: DataTypes.STRING, allowNull: false },
     name: { type: DataTypes.STRING, allowNull: false },
+    isStaff: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     lastSeenAt: DataTypes.DATE,
     revokedAt: DataTypes.DATE,
   },

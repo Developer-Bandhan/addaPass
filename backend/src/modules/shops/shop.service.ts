@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { trialPlan } from '../billing/subscription.service';
+import { requirePlace } from '../branches/branch.service';
 import { BillQr } from '../counter/bill-qr.model';
 import { getVisiblePosters } from '../settings/poster-designs.service';
 import { deleteUnusedImages } from '../uploads/upload.service';
@@ -72,10 +73,7 @@ export async function updateShop(
     input.extraRewards ?? shop.extraRewards,
     input.visitsRequired ?? shop.visitsRequired,
   );
-  // Without it nobody could be checked, and no visit could be counted.
-  if (input.visitMode === 'approve' && !location && shop.latitude === null) {
-    throw new AppError(400, 'NO_SHOP_LOCATION', 'Set the location of your shop first.');
-  }
+  requirePlace(shop, { visitMode: input.visitMode, latitude: location?.latitude });
   // The page was open while the admin hid this design.
   if (input.poster && !(await getVisiblePosters()).includes(input.poster.design)) {
     throw new AppError(409, 'POSTER_HIDDEN', 'This poster is not available any more. Please reload the page.');

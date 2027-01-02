@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { useShopRequests } from "@/hooks/use-shop-requests";
+import { listedTickets, useShopRequests } from "@/hooks/use-shop-requests";
+import { usesMode } from "@/lib/owner-api";
 import { useOwner } from "./owner-context";
 
 const CHECK_MS = 10_000;
@@ -14,9 +15,9 @@ const CHECK_MS = 10_000;
 export function RequestsLinks() {
   const { shop } = useOwner();
   const { data } = useShopRequests(shop.id, CHECK_MS);
-  const isApprove = shop.visitMode === "approve";
+  const isApprove = usesMode(shop, "approve");
   const visits = data?.visits.length ?? 0;
-  const count = visits + (isApprove ? (data?.tickets.length ?? 0) : 0);
+  const count = visits + (isApprove ? listedTickets(data?.tickets ?? [], isApprove).length : 0);
   if (!isApprove && visits === 0) return null;
 
   return (

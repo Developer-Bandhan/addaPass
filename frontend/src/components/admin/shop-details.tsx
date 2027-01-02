@@ -117,6 +117,12 @@ export function ShopDetails() {
   );
 }
 
+const COUNTED_BY = {
+  counter: "Changing QR on a screen",
+  approve: "Printed QR, the shop accepts",
+  both: "Changing or printed QR, it depends on the branch",
+};
+
 function Facts({
   shop,
   onChanged,
@@ -161,7 +167,7 @@ function Facts({
     ],
     ["Time to finish the card", shop.rewardDays ? formatDays(shop.rewardDays) : "No limit"],
     ["Gap between visits", formatVisitGap(shop.visitGapMinutes)],
-    ["Visits counted by", shop.visitMode === "approve" ? "Printed QR, the shop accepts" : "Changing QR on a screen"],
+    ["Visits counted by", COUNTED_BY[shop.visitMode]],
     [
       "Free items given by",
       shop.visitMode === "approve" ? "The Requests list" : shop.redeemMode === "scan" ? "Scanning the ticket" : "Tapping a button",

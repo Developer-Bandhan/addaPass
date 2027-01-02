@@ -4,6 +4,7 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ShopLogo } from "@/components/shop-logo";
+import { usesMode } from "@/lib/owner-api";
 import { visitsText } from "@/lib/rewards";
 import { useOwner } from "./owner-context";
 import { PageHeader } from "./page-header";
@@ -12,7 +13,7 @@ import { PageHeader } from "./page-header";
 export function PrintedQr() {
   const { shop } = useOwner();
 
-  if (shop.visitMode !== "approve") {
+  if (!usesMode(shop, "approve")) {
     return (
       <div className="stagger space-y-4">
         <PageHeader title="Printed QR" />

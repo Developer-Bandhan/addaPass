@@ -82,7 +82,8 @@ export interface AdminShopDetails extends AdminShop {
   rewardDays: number | null;
   visitGapMinutes: number;
   redeemMode: "scan" | "tap";
-  visitMode: "counter" | "approve";
+  /** both: it depends on the branch. */
+  visitMode: "counter" | "approve" | "both";
   ownerSince: string;
   ready: number;
   waiting: number;

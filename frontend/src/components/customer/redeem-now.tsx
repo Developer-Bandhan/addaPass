@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
-import { redeem, type PublicShop } from "@/lib/customer-api";
+import { redeem, type BranchChoice, type PublicShop } from "@/lib/customer-api";
+import { getPosition, type Position } from "@/lib/location";
 import { hideMessage, showError } from "@/lib/notify";
+import { BranchQuestion } from "./branch-question";
 
 /**
  * Redeems with the counter QR that was scanned a moment ago, so no second scan is needed.
- * At a shop with a printed QR no scan is needed at all.
+ * With a printed QR no scan is needed at all. A shop with more branches then needs the location.
  * The button is made for the dark card.
  */
 interface Props {
@@ -23,14 +25,25 @@ export function RedeemNow({ shop, rewardText, qrToken }: Props) {
   const router = useRouter();
   const [isAsking, setIsAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** The location fits more than one branch. */
+  const [question, setQuestion] = useState<{ position: Position; branches: BranchChoice[]; isOpen: boolean } | null>(null);
+  const needsLocation = !qrToken && shop.hasBranches === true;
+  const closeQuestion = () => setQuestion((old) => old && { ...old, isOpen: false });
 
-  async function takeItem() {
+  async function takeItem(known?: Position, branchId?: string) {
     setBusy(true);
     try {
-      const redemption = await redeem(shop.id, qrToken);
-      hideMessage(); // the error of an earlier try
-      router.push(`/c/free/${redemption.id}`);
+      const position = known ?? (needsLocation ? await getPosition() : undefined);
+      const answer = await redeem(shop.id, { token: qrToken, position, branchId });
+      if (answer.redemption) {
+        hideMessage(); // the error of an earlier try
+        router.push(`/c/free/${answer.redemption.id}`);
+        closeQuestion();
+      } else if (position) {
+        setQuestion({ position, branches: answer.branches, isOpen: true });
+      }
     } catch (err) {
+      closeQuestion(); // messages appear behind an open dialog
       showError(err);
     }
     // Also after success: Next.js keeps this page in memory and may show it again.
@@ -55,13 +68,23 @@ export function RedeemNow({ shop, rewardText, qrToken }: Props) {
         confirmLabel="Take it now"
         confirmVariant="dark"
         busy={busy}
-        onConfirm={takeItem}
+        onConfirm={() => takeItem()}
         onClose={() => setIsAsking(false)}
       >
-        {shop.visitMode === "approve"
-          ? "The shop sees your ticket in its list. It stays in My cards until you get your item."
-          : "You get a ticket to show at the shop. It stays in My cards until you get your item."}
+        {qrToken
+          ? "You get a ticket to show at the shop. It stays in My cards until you get your item."
+          : "The shop sees your ticket in its list. It stays in My cards until you get your item."}
+        {needsLocation && " Do this at the shop: your phone will ask for your location, to find the branch."}
       </ConfirmDialog>
+
+      <BranchQuestion
+        isOpen={question?.isOpen ?? false}
+        branches={question?.branches ?? []}
+        confirmLabel="Take it now"
+        busy={busy}
+        onConfirm={(branchId) => question && takeItem(question.position, branchId)}
+        onClose={closeQuestion}
+      />
     </>
   );
 }

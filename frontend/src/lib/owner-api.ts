@@ -39,11 +39,8 @@ export type VisitMode = "counter" | "approve";
 
 export interface Shop extends ShopInput {
   id: string;
-  visitMode: VisitMode;
-  /** Where the shop is. Needed for "approve". */
-  location: { latitude: number; longitude: number } | null;
-  /** Metres from the location where a customer can send a visit. */
-  visitRadius: number;
+  /** The first branch on top. A shop without branches has only that one. */
+  branches: Branch[];
   redeemMode: RedeemMode;
   /** Only a bill of this many rupees gives a visit. Null: every scan. */
   minBill: number | null;
@@ -95,6 +92,8 @@ export interface CounterDevice {
   id: string;
   name: string;
   branchName: string;
+  /** Set up with a link for the staff of the branch. */
+  isStaff: boolean;
   lastSeenAt: string | null;
   isOnline: boolean;
 }
@@ -120,6 +119,25 @@ export const getCounterDevices = (shopId: string) =>
 export const revokeCounterDevice = (shopId: string, deviceId: string) =>
   api(`/shops/${shopId}/counter-devices/${deviceId}/revoke`, post());
 
+/**
+ * A link that turns another phone into the staff phone of one branch, without the owner's login.
+ * It works once. Fails with COUNTER_LIMIT like startCounter.
+ */
+export const createStaffLink = (
+  shopId: string,
+  input: { branchId: string; replaceId: string | null },
+) =>
+  api<{ id: string; path: string; minutes: number }>(
+    `/shops/${shopId}/counter-devices/staff-links`,
+    post(input),
+  );
+
+/** True when a phone has opened the link. */
+export const isStaffLinkUsed = (shopId: string, linkId: string) =>
+  api<{ isUsed: boolean }>(`/shops/${shopId}/counter-devices/staff-links/${linkId}`).then(
+    (r) => r.isUsed,
+  );
+
 /** The id of the first branch. */
 export const MAIN_BRANCH = "main";
 
@@ -128,7 +146,24 @@ export interface Branch {
   name: string;
   address: string | null;
   isOpen: boolean;
+  /** Each branch counts visits its own way. */
+  visitMode: VisitMode;
+  /** Where the branch is. Needed for "approve". */
+  location: { latitude: number; longitude: number } | null;
+  /** Metres from the location where a customer can send a visit. */
+  visitRadius: number;
 }
+
+/** True when an open branch counts visits this way. With all branches closed, the first one says it. */
+export function usesMode({ branches }: Shop, mode: VisitMode): boolean {
+  const open = branches.filter((branch) => branch.isOpen);
+  return (open.length > 0 ? open : branches.slice(0, 1)).some((branch) => branch.visitMode === mode);
+}
+
+/** One branch in the filters, or all of them together. */
+export const ALL_BRANCHES = "all";
+const branchQuery = (branchId: string, sign: "?" | "&" = "?") =>
+  branchId === ALL_BRANCHES ? "" : `${sign}branch=${branchId}`;
 
 export interface BranchList {
   branches: Branch[];
@@ -147,7 +182,7 @@ export const addBranch = (
 export const saveBranch = (
   shopId: string,
   branchId: string,
-  input: { name?: string; address?: string; isOpen?: boolean },
+  input: Partial<Pick<Branch, "name" | "address" | "isOpen" | "visitMode" | "location" | "visitRadius">>,
 ) =>
   api<BranchList>(`/shops/${shopId}/branches/${branchId}`, {
     method: "PATCH",
@@ -215,8 +250,8 @@ export interface TodayStats {
   redemptions: number;
 }
 
-export const getToday = (shopId: string) =>
-  api<{ today: TodayStats }>(`/shops/${shopId}/dashboard/today`).then(
+export const getToday = (shopId: string, branchId: string) =>
+  api<{ today: TodayStats }>(`/shops/${shopId}/dashboard/today${branchQuery(branchId)}`).then(
     (r) => r.today,
   );
 
@@ -248,9 +283,9 @@ export interface ShopStats {
 
 export type StatsChoice = { date: string } | { last: 7 | 14 | 30 };
 
-export const getStats = (shopId: string, choice: StatsChoice) =>
+export const getStats = (shopId: string, choice: StatsChoice, branchId: string) =>
   api<{ stats: ShopStats }>(
-    `/shops/${shopId}/dashboard/stats?${"last" in choice ? `last=${choice.last}` : `date=${choice.date}`}`,
+    `/shops/${shopId}/dashboard/stats?${"last" in choice ? `last=${choice.last}` : `date=${choice.date}`}${branchQuery(branchId, "&")}`,
   ).then((r) => r.stats);
 
 export interface ShopCustomer {
@@ -396,11 +431,14 @@ export interface VisitRequest {
   customerPhone: string;
   /** The time of the scan */
   createdAt: string;
+  branchName: string;
 }
 
 /** Visits that wait for the shop's answer. */
-export const getVisitRequests = (shopId: string) =>
-  api<{ requests: VisitRequest[] }>(`/shops/${shopId}/visit-requests`).then((r) => r.requests);
+export const getVisitRequests = (shopId: string, branchId: string) =>
+  api<{ requests: VisitRequest[] }>(`/shops/${shopId}/visit-requests${branchQuery(branchId)}`).then(
+    (r) => r.requests,
+  );
 
 /** "rejected" after accept: the customer already has a visit for that time. */
 export const answerVisit = (shopId: string, requestId: string, answer: "accept" | "reject") =>
@@ -409,11 +447,13 @@ export const answerVisit = (shopId: string, requestId: string, answer: "accept" 
     post(),
   );
 
-export type ShopTicket = Redemption & { customerPhone: string };
+export type ShopTicket = Redemption & { customerPhone: string; branchName: string };
 
 /** Tickets the shop still has to give an item for. */
-export const getShopTickets = (shopId: string) =>
-  api<{ redemptions: ShopTicket[] }>(`/shops/${shopId}/redemptions`).then((r) => r.redemptions);
+export const getShopTickets = (shopId: string, branchId: string) =>
+  api<{ redemptions: ShopTicket[] }>(`/shops/${shopId}/redemptions${branchQuery(branchId)}`).then(
+    (r) => r.redemptions,
+  );
 
 export const giveFromList = (shopId: string, ticketId: string) =>
   api(`/shops/${shopId}/redemptions/${ticketId}/give-from-list`, post());

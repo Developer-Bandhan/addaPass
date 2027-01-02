@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ShopLogo } from "@/components/shop-logo";
+import { usesMode } from "@/lib/owner-api";
 import { visitsText } from "@/lib/rewards";
 import { formatVisitGap } from "@/lib/time";
 import { FeedbackBox } from "@/components/feedback/feedback-box";
@@ -100,7 +101,7 @@ export function DashboardHome() {
           </div>
         </div>
 
-        {shop.visitMode === "counter" && <OpenCounter />}
+        {usesMode(shop, "counter") && <OpenCounter />}
         <RequestsLinks />
       </section>
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { shopIdSchema } from '../shops/shop.validation';
+import { shopIdSchema, visitFields } from '../shops/shop.validation';
 
 export const MAIN = 'main';
 
@@ -13,12 +13,20 @@ const address = z
 
 export const addBranchSchema = z.object({ name, address: address.default(null) });
 
-export const saveBranchSchema = z.object({ name, address, isOpen: z.boolean() }).partial();
+export const saveBranchSchema = z
+  .object({ name, address, isOpen: z.boolean(), ...visitFields })
+  .partial();
 
 /** "main" is the first branch, which has no id. */
 export const branchIdSchema = z
   .union([z.literal(MAIN), z.uuid()])
   .transform((id) => (id === MAIN ? null : id));
+
+/** ?branch=main or an id: only this branch. Nothing: all of them. */
+export const branchFilterSchema = z.object({ branch: branchIdSchema.optional() });
+
+/** The same id, as the apps get it. */
+export const branchKey = (id: string | null): string => id ?? MAIN;
 
 export const branchParamsSchema = shopIdSchema.extend({ branchId: branchIdSchema });
 

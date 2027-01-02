@@ -37,7 +37,7 @@ export const join: RequestHandler = async (req, res) => {
   });
   await startSession(req, res, deviceToken);
   if (input.source === 'scan') pendingCookie.clear(res);
-  res.status(201).json(toVisitDto(result));
+  res.status(201).json(await toVisitDto(result));
 };
 
 export const requestOtp: RequestHandler = async (req, res) => {

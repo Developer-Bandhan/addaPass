@@ -23,9 +23,19 @@ export interface PublicShop {
   socialLinks: SocialLinks;
   /**
    * approve: a printed QR, and the shop accepts each visit. counter: the changing QR on a screen.
+   * both: it depends on the branch.
    * Missing on the home page's example card.
    */
-  visitMode?: "counter" | "approve";
+  visitMode?: "counter" | "approve" | "both";
+  /** More than one branch is open. */
+  hasBranches?: boolean;
+}
+
+/** The location fits more than one branch: the customer says which one it is. */
+export interface BranchChoice {
+  id: string;
+  name: string;
+  address: string | null;
 }
 
 export interface Card {
@@ -125,11 +135,11 @@ export const getCards = () =>
 export type VisitRequestStatus = "waiting" | "accepted" | "rejected";
 
 /** Sends a visit to a shop with a printed QR. The location is only checked, not saved. */
-export const requestVisit = (shopId: string, position: Position) =>
-  api<Omit<VisitResult, "status"> & { status: "waiting" | "already_counted" | "paused" }>(
-    "/visit-requests",
-    post({ shopId, position }),
-  );
+export const requestVisit = (shopId: string, position: Position, branchId?: string) =>
+  api<
+    | (Omit<VisitResult, "status"> & { status: "waiting" | "already_counted" | "paused" })
+    | { status: "choose_branch"; branches: BranchChoice[] }
+  >("/visit-requests", post({ shopId, position, branchId }));
 
 /** The last visit sent to this shop. `status` is null when there is none. */
 export const getVisitRequest = (shopId: string) =>
@@ -155,10 +165,17 @@ export interface Redemption {
   serverTime: string;
 }
 
-/** Takes the free item. `token` comes from the counter QR. Shops with a printed QR need none. */
-export const redeem = (shopId: string, token?: string) =>
-  api<{ redemption: Redemption }>("/redemptions", post({ shopId, token, phoneKey: phoneKey() })).then(
-    (r) => r.redemption,
+/**
+ * Takes the free item. `token` comes from the counter QR. With a printed QR there is none; a shop with
+ * more branches then needs the location, and gives `branches` back when it fits more than one.
+ */
+export const redeem = (
+  shopId: string,
+  proof: { token?: string; position?: Position; branchId?: string },
+) =>
+  api<{ redemption: Redemption } | { redemption: null; branches: BranchChoice[] }>(
+    "/redemptions",
+    post({ shopId, ...proof, phoneKey: phoneKey() }),
   );
 
 export const getRedemption = (id: string) =>

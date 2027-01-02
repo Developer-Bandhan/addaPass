@@ -10,11 +10,14 @@ import { Icon } from "@/components/ui/icon";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { errorMessage } from "@/lib/api";
 import {
+  ALL_BRANCHES,
   getStats,
   type PeriodNumbers,
   type ShopStats,
   type StatsChoice,
 } from "@/lib/owner-api";
+import { BranchChip } from "./branch-chip";
+import { chipClass } from "./chip";
 import { DayPicker } from "./day-picker";
 import { useOwner } from "./owner-context";
 
@@ -103,12 +106,14 @@ export function ShopNumbers() {
     stats: ShopStats;
   } | null>(null);
   const [error, setError] = useState("");
-  const key = JSON.stringify(toQuery(choice));
+  const [branchId, setBranchId] = useState(ALL_BRANCHES);
+  const period = JSON.stringify(toQuery(choice));
+  const key = `${branchId} ${period}`;
 
   useEffect(() => {
     let active = true;
     const load = () =>
-      getStats(shop.id, JSON.parse(key) as StatsChoice).then(
+      getStats(shop.id, JSON.parse(period) as StatsChoice, branchId).then(
         (stats) => {
           if (!active) return;
           setResult({ key, stats });
@@ -124,7 +129,7 @@ export function ShopNumbers() {
       active = false;
       clearInterval(timer);
     };
-  }, [shop.id, key, choice.kind]);
+  }, [shop.id, key, period, branchId, choice.kind]);
 
   // The old numbers stay, a little faded, while new ones load, so the page does not jump.
   const stats = result?.stats ?? null;
@@ -135,6 +140,8 @@ export function ShopNumbers() {
   return (
     <section className="space-y-3">
       <PeriodPicker choice={choice} onChoose={setChoice} />
+
+      <BranchChip value={branchId} onChange={setBranchId} />
 
       <div className="flex items-baseline justify-between gap-3 px-0.5 pt-1">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-500">
@@ -384,13 +391,6 @@ function Change({
     </p>
   );
 }
-
-// The focus ring shows only for the keyboard, not after a tap or click, and sits on the chip's edge so the
-// scrolling row does not cut it.
-const CHIP =
-  "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand";
-const chipClass = (isOn: boolean) =>
-  `${CHIP} ${isOn ? "border-[#2d2521] bg-[#2d2521] text-white" : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"}`;
 
 function PeriodPicker({
   choice,

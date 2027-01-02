@@ -3,6 +3,7 @@ import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
 import { isStopped, requireOpenCard } from '../billing/subscription.service';
 import { acceptQr, qrError, useBillQr, type QrScan } from '../counter/bill-qr.service';
+import { commonVisitMode, openBranches, visitModeAt } from '../branches/branch.service';
 import { queueCardAlert } from '../notifications/automatic.service';
 import { findRecentOpen } from '../notifications/open.service';
 import type { Shop } from '../shops/shop.model';
@@ -115,6 +116,10 @@ export async function joinShop(
   return { status: 'joined', membership };
 }
 
+/** A branch counts visits in one way only. Its counter screens change to the other QR by themselves. */
+export const usePrintedQrError = () =>
+  new AppError(409, 'USE_PRINTED_QR', 'This QR is old. Please scan the printed QR at the shop.');
+
 /** Handles a scan of the counter QR. */
 export async function scan(input: {
   shopId: string;
@@ -125,10 +130,7 @@ export async function scan(input: {
   const { shopId, qr, customerId, pendingToken } = input;
   const shop = await getShop(shopId);
 
-  // A shop counts visits in one way only. Its counter screens change to the other QR by themselves.
-  if (shop.visitMode === 'approve') {
-    throw new AppError(409, 'USE_PRINTED_QR', 'This QR is old. Please scan the printed QR at the shop.');
-  }
+  if (commonVisitMode(shop, await openBranches(shop)) === 'approve') throw usePrintedQrError();
   const accepted = await acceptQr(shop, qr);
   if (!accepted) {
     // The phone may have reloaded the page while the customer was filling in the form.
@@ -138,6 +140,7 @@ export async function scan(input: {
     throw qrError(shop);
   }
   const { billQr, branchId } = accepted;
+  if ((await visitModeAt(shop, branchId)) === 'approve') throw usePrintedQrError();
 
   const membership =
     customerId && (await Membership.findOne({ where: { shopId, customerId } }));

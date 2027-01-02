@@ -25,6 +25,16 @@ const radiusMessage = `Enter a whole number from 1 to ${MAX_VISIT_RADIUS} metres
 
 const billMessage = 'Enter an amount from ₹1 to ₹1,00,000, without paise.';
 
+/** How one branch counts visits. The first branch has them on the shop. */
+export const visitFields = {
+  visitMode: z.enum(VISIT_MODES),
+  location: z.object({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  }),
+  visitRadius: z.number(radiusMessage).int(radiusMessage).min(1, radiusMessage).max(MAX_VISIT_RADIUS, radiusMessage),
+};
+
 const fields = {
   name: z.string().trim().min(1, 'Enter the shop name.').max(100, 'Shop name is too long.'),
   logoUrl: z.string().regex(uploadUrlPattern, 'Please upload the logo again.').nullable(),
@@ -94,12 +104,7 @@ export const updateShopSchema = z
   .object({
     ...fields,
     redeemMode: z.enum(REDEEM_MODES),
-    visitMode: z.enum(VISIT_MODES),
-    location: z.object({
-      latitude: z.number().min(-90).max(90),
-      longitude: z.number().min(-180).max(180),
-    }),
-    visitRadius: z.number(radiusMessage).int(radiusMessage).min(1, radiusMessage).max(MAX_VISIT_RADIUS, radiusMessage),
+    ...visitFields,
     minBill: z.number(billMessage).int(billMessage).min(1, billMessage).max(100_000, billMessage).nullable(),
     poster: posterSchema.nullable(),
   })

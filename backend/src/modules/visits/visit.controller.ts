@@ -32,12 +32,12 @@ export const scan: RequestHandler = async (req, res) => {
     pendingCookie.set(res, result.pendingToken);
     res.json({
       status: result.status,
-      shop: toPublicShopDto(result.shop),
+      shop: await toPublicShopDto(result.shop),
       customerName: customer?.name ?? null,
     });
     return;
   }
-  res.json(toVisitDto(result));
+  res.json(await toVisitDto(result));
 };
 
 export const listCards: RequestHandler = async (req, res) => {
@@ -48,7 +48,7 @@ export const listCards: RequestHandler = async (req, res) => {
   ]);
   res.json({
     customer: { name: customer.name, phone: customer.phone },
-    cards: cards.map((card) => toCardDto(card, card.shop)),
+    cards: await Promise.all(cards.map((card) => toCardDto(card, card.shop))),
     /** Shops that have not accepted this customer's last visit yet. */
     waitingShopIds,
   });
@@ -63,9 +63,9 @@ export const getShopCard: RequestHandler = async (req, res) => {
   // Says it before the visitor fills in the form.
   if (!membership) await requireOpenCard(shop);
   res.json({
-    shop: toPublicShopDto(shop),
+    shop: await toPublicShopDto(shop),
     customerName: customer?.name ?? null,
-    card: membership && toCardDto(membership, shop),
+    card: membership && await toCardDto(membership, shop),
   });
 };
 
@@ -85,5 +85,5 @@ export const joinShop: RequestHandler = async (req, res) => {
     joinSource(req, source),
   );
   if (source === 'scan') pendingCookie.clear(res);
-  res.json(toVisitDto(result));
+  res.json(await toVisitDto(result));
 };

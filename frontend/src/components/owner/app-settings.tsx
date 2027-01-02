@@ -1,5 +1,6 @@
 "use client";
 
+import { usesMode } from "@/lib/owner-api";
 import { AppLockSetting } from "./app-lock-setting";
 import { BranchesSetting } from "./branches-setting";
 import { InstallSetting } from "./install-setting";
@@ -17,8 +18,8 @@ export function AppSettings() {
       <PageHeader title="Settings" />
       <VisitModeSetting />
       <BranchesSetting />
-      {/* A shop with the printed QR accepts visits and gives free items from its Requests list. */}
-      {shop.visitMode === "counter" && (
+      {/* A branch with the printed QR accepts visits and gives free items from the Requests list. */}
+      {usesMode(shop, "counter") && (
         <>
           <RedeemModeSwitch />
           <MinBillSetting />

@@ -85,9 +85,9 @@ function RedeemScanner({ card: { shop } }: { card: Card }) {
     setBusy(true);
     showWaiting();
     try {
-      const redemption = await redeem(shop.id, qr.token);
+      const { redemption } = await redeem(shop.id, { token: qr.token });
       hideMessage();
-      router.replace(`/c/free/${redemption.id}`);
+      if (redemption) router.replace(`/c/free/${redemption.id}`); // always there with a token
       setBusy(false); // Next.js keeps this page in memory and may show it again
     } catch (err) {
       showError(err);

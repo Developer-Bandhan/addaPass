@@ -66,7 +66,7 @@ export const open: RequestHandler = async (req, res) => {
       imageUrl: notification.imageUrl,
       createdAt: notification.createdAt,
     },
-    card: toCardDto(membership, shop),
+    card: await toCardDto(membership, shop),
   });
 };
 

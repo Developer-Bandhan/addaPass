@@ -1,6 +1,7 @@
 import { Op, type Transaction } from 'sequelize';
 import { AppError } from '../../utils/app-error';
 import { createToken, hashToken } from '../../utils/tokens';
+import { visitModeAt } from '../branches/branch.service';
 import { activeMinBill, type Shop } from '../shops/shop.model';
 import { BillQr } from './bill-qr.model';
 import { readQrToken } from './qr-token.service';
@@ -31,7 +32,7 @@ export async function openBillQr(
   shop: Shop,
   branchId: string | null,
 ): Promise<{ id: string; token: string }> {
-  if (activeMinBill(shop) === null) {
+  if (activeMinBill(shop, await visitModeAt(shop, branchId)) === null) {
     throw new AppError(409, 'NO_SMALLEST_BILL', 'This shop does not use a smallest bill.');
   }
   const now = Date.now();

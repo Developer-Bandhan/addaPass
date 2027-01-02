@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { LoadFailed } from "@/components/ui/load-failed";
 import { errorMessage } from "@/lib/api";
-import { getToday, type TodayStats } from "@/lib/owner-api";
+import { ALL_BRANCHES, getToday, type TodayStats } from "@/lib/owner-api";
+import { BranchChip } from "./branch-chip";
 import { useOwner } from "./owner-context";
 
 interface MetricCard {
@@ -61,11 +62,12 @@ export function TodayNumbers() {
   const { shop } = useOwner();
   const [today, setToday] = useState<TodayStats | null>(null);
   const [error, setError] = useState("");
+  const [branchId, setBranchId] = useState(ALL_BRANCHES);
 
   useEffect(() => {
     let active = true;
     const load = () =>
-      getToday(shop.id).then(
+      getToday(shop.id, branchId).then(
         (numbers) => {
           if (!active) return;
           setToday(numbers);
@@ -79,7 +81,7 @@ export function TodayNumbers() {
       active = false;
       clearInterval(timer);
     };
-  }, [shop.id]);
+  }, [shop.id, branchId]);
 
   return (
     <section className="space-y-2.5">
@@ -90,6 +92,8 @@ export function TodayNumbers() {
           Live
         </span>
       </div>
+
+      <BranchChip value={branchId} onChange={setBranchId} />
 
       {!today && error && <LoadFailed message={error} />}
 

@@ -2,6 +2,7 @@ import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../database';
 import { TODAY_START_SQL } from '../../utils/indian-time';
 import { containsPattern } from '../../utils/like';
+import { branchSql } from '../branches/branch.service';
 import { ONE_AWAY_SQL, REWARD_READY_SQL } from '../visits/reward-steps';
 
 export interface TodayStats {
@@ -10,18 +11,34 @@ export interface TodayStats {
   redemptions: number;
 }
 
-/** Numbers since midnight in India. */
-export async function getToday(shopId: string): Promise<TodayStats> {
+/**
+ * A new customer belongs to the branch of the first visit. One who only joined, from the poster,
+ * has no branch yet and is in the numbers of all branches only.
+ */
+export const firstVisitSql = (branchId: string | null | undefined): string =>
+  branchId === undefined
+    ? ''
+    : `AND EXISTS (
+         SELECT 1 FROM (
+           SELECT v.branch_id FROM visits v
+           WHERE v.shop_id = m.shop_id AND v.customer_id = m.customer_id
+           ORDER BY v.created_at, v.id LIMIT 1
+         ) first WHERE true ${branchSql('first.branch_id', branchId)}
+       )`;
+
+/** Numbers since midnight in India, of one branch or of all (undefined). */
+export async function getToday(shopId: string, branchId?: string | null): Promise<TodayStats> {
   const [row] = await sequelize.query<TodayStats>(
     `SELECT
        (SELECT count(*)::int FROM visits
-        WHERE shop_id = :shopId AND created_at >= ${TODAY_START_SQL}) AS visits,
-       (SELECT count(*)::int FROM memberships
-        WHERE shop_id = :shopId AND joined_at >= ${TODAY_START_SQL}) AS "newCustomers",
+        WHERE shop_id = :shopId AND created_at >= ${TODAY_START_SQL} ${branchSql('branch_id', branchId)}) AS visits,
+       (SELECT count(*)::int FROM memberships m
+        WHERE m.shop_id = :shopId AND m.joined_at >= ${TODAY_START_SQL} ${firstVisitSql(branchId)}) AS "newCustomers",
        (SELECT count(*)::int FROM redemptions
         WHERE shop_id = :shopId AND status <> 'active'
-          AND COALESCE(given_at, created_at) >= ${TODAY_START_SQL}) AS redemptions`,
-    { replacements: { shopId }, type: QueryTypes.SELECT },
+          AND COALESCE(given_at, created_at) >= ${TODAY_START_SQL}
+          ${branchSql('branch_id', branchId)}) AS redemptions`,
+    { replacements: { shopId, branchId: branchId ?? null }, type: QueryTypes.SELECT },
   );
   return row!;
 }

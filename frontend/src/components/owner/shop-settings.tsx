@@ -1,6 +1,7 @@
 "use client";
 
 import { ShopLogo } from "@/components/shop-logo";
+import { usesMode } from "@/lib/owner-api";
 import { visitsText } from "@/lib/rewards";
 import { formatVisitGap } from "@/lib/time";
 import { CounterPhones } from "./counter-phones";
@@ -45,7 +46,7 @@ export function ShopSettings() {
 
       <ShopForm shop={shop} onSaved={setShop} />
       <CounterPhones />
-      {shop.visitMode === "counter" && <QrSecurity />}
+      {usesMode(shop, "counter") && <QrSecurity />}
     </div>
   );
 }

@@ -31,6 +31,8 @@ export class Redemption extends Model<
   declare givenAt: CreationOptional<Date | null>;
   /** How the shop confirmed it. Shows which mode works better. */
   declare givenMode: CreationOptional<GivenMode | null>;
+  /** The staff phone that gave it from its list. Null: the owner, or a tap on the customer's phone. */
+  declare givenByDeviceId: CreationOptional<string | null>;
   declare createdAt: CreationOptional<Date>;
 }
 
@@ -45,6 +47,7 @@ Redemption.init(
     expiresAt: DataTypes.DATE,
     givenAt: DataTypes.DATE,
     givenMode: DataTypes.STRING,
+    givenByDeviceId: DataTypes.UUID,
     createdAt: DataTypes.DATE,
   },
   { sequelize, tableName: 'redemptions', updatedAt: false },

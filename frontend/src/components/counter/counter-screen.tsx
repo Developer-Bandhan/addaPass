@@ -4,18 +4,23 @@ import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useSyncExternalStore } from "react";
-import { ShopLogo } from "@/components/shop-logo";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { formatRupees } from "@/lib/money";
 import { visitsText } from "@/lib/rewards";
 import { showError, showSuccess } from "@/lib/notify";
+import { CounterHeader } from "./counter-header";
+import { StaffRequests } from "./staff-requests";
 import { useBillQr } from "./use-bill-qr";
 import { useCounterQr, type CounterData, type RefreshResult } from "./use-counter-qr";
 
 export function CounterScreen() {
   const { state, refreshNow } = useCounterQr();
+
+  if (state.status === "ok" && state.data.showsRequests) {
+    return <StaffRequests data={state.data} onOff={refreshNow} />;
+  }
 
   return (
     <main className="fixed inset-0 flex flex-col items-center justify-center overflow-auto bg-background px-4 py-3 sm:px-6 sm:py-6">
@@ -125,27 +130,7 @@ function CounterQr({ data, onRefresh }: { data: CounterData; onRefresh: () => Pr
         </button>
       </div>
 
-      <header className="relative shrink-0 overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b1d17] via-[#1c1613] to-[#14100e] p-4 text-white shadow-[0_14px_30px_-14px_rgba(28,25,23,0.5)] short:rounded-2xl short:p-3">
-        <div
-          className="pointer-events-none absolute -top-12 -right-8 h-36 w-36 rounded-full bg-brand/35 blur-2xl"
-          aria-hidden="true"
-        />
-        <div className="relative flex items-center gap-3">
-          <ShopLogo
-            name={shop.name}
-            url={shop.logoUrl}
-            className="h-11 w-11 shrink-0 rounded-xl ring-1 ring-white/15"
-          />
-          <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-2 text-lg leading-tight font-bold tracking-tight break-words text-white">{shop.name}</h1>
-            <p className="truncate text-xs text-stone-400">{branchName ?? "Loyalty counter"}</p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-stone-200">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
-            {minBill === null ? "Live QR" : "Ready"}
-          </span>
-        </div>
-      </header>
+      <CounterHeader shop={shop} branchName={branchName} badge={minBill === null ? "Live QR" : "Ready"} />
 
       <section className="flex max-h-96 min-h-0 grow flex-col items-center justify-center rounded-3xl md:max-h-112 sideways:max-h-none border border-stone-200/80 bg-white px-5 pt-4 pb-5 text-center shadow-[0_12px_30px_-16px_rgba(28,25,23,0.14)] short:px-4 short:pt-2.5 short:pb-3 sideways:col-start-1 sideways:row-span-6 sideways:row-start-1 sideways:h-full">
         <p className="shrink-0 text-sm font-semibold text-stone-800">

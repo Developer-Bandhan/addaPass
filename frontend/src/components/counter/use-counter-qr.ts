@@ -8,6 +8,8 @@ export interface CounterData {
   path: string | null;
   /** Only a bill of this many rupees gives a visit. Null: every scan. */
   minBill: number | null;
+  /** A staff phone in a branch with the printed QR: it shows the visits to accept, not a QR. */
+  showsRequests: boolean;
   refreshInMs: number;
   /** Null: the shop has no name for this branch. */
   branchName: string | null;

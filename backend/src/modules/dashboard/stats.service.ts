@@ -1,7 +1,8 @@
 import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../database';
 import { AppError } from '../../utils/app-error';
-import { MAIN_BRANCH_NAME } from '../branches/branch.service';
+import { branchSql, MAIN_BRANCH_NAME } from '../branches/branch.service';
+import { firstVisitSql } from './dashboard.service';
 
 /**
  * The owner's numbers for any time (user request, 2026-12-21): today, one past day, or the last
@@ -56,22 +57,30 @@ const START = `((:from)::date::timestamp AT TIME ZONE 'Asia/Kolkata')`;
 const END = `(((:from)::date + (:days)::int)::timestamp AT TIME ZONE 'Asia/Kolkata')`;
 const INDIA = (column: string) => `(${column} AT TIME ZONE 'Asia/Kolkata')`;
 
-async function numbers(shopId: string, from: string, days: number): Promise<PeriodNumbers> {
+async function numbers(
+  shopId: string,
+  from: string,
+  days: number,
+  branchId: string | null | undefined,
+): Promise<PeriodNumbers> {
   const [row] = await sequelize.query<PeriodNumbers>(
     `SELECT
        (SELECT count(*)::int FROM visits
-        WHERE shop_id = :shopId AND created_at >= ${START} AND created_at < ${END}) AS visits,
-       (SELECT count(*)::int FROM memberships
-        WHERE shop_id = :shopId AND joined_at >= ${START} AND joined_at < ${END}) AS "newCustomers",
+        WHERE shop_id = :shopId AND created_at >= ${START} AND created_at < ${END}
+          ${branchSql('branch_id', branchId)}) AS visits,
+       (SELECT count(*)::int FROM memberships m
+        WHERE m.shop_id = :shopId AND m.joined_at >= ${START} AND m.joined_at < ${END}
+          ${firstVisitSql(branchId)}) AS "newCustomers",
        (SELECT count(*)::int FROM redemptions
         WHERE shop_id = :shopId AND status <> 'active'
           AND COALESCE(given_at, created_at) >= ${START}
-          AND COALESCE(given_at, created_at) < ${END}) AS redemptions,
+          AND COALESCE(given_at, created_at) < ${END}
+          ${branchSql('branch_id', branchId)}) AS redemptions,
        (SELECT count(DISTINCT v.customer_id)::int FROM visits v
         JOIN memberships m ON m.shop_id = v.shop_id AND m.customer_id = v.customer_id
         WHERE v.shop_id = :shopId AND v.created_at >= ${START} AND v.created_at < ${END}
-          AND m.joined_at < ${START}) AS "cameBack"`,
-    { replacements: { shopId, from, days }, type: QueryTypes.SELECT },
+          AND m.joined_at < ${START} ${branchSql('v.branch_id', branchId)}) AS "cameBack"`,
+    { replacements: { shopId, from, days, branchId: branchId ?? null }, type: QueryTypes.SELECT },
   );
   return row!;
 }
@@ -99,17 +108,19 @@ const branchNumbers = (shopId: string, from: string, days: number) =>
     { replacements: { shopId, from, days, mainName: MAIN_BRANCH_NAME }, type: QueryTypes.SELECT },
   );
 
-export async function getStats(shopId: string, period: StatsPeriod): Promise<ShopStats> {
+/** `branchId` undefined: all branches together. The list of branches always has all of them. */
+export async function getStats(shopId: string, period: StatsPeriod, branchId?: string | null): Promise<ShopStats> {
   const { from, days } = range(period);
-  const replacements = { shopId, from, days };
+  const replacements = { shopId, from, days, branchId: branchId ?? null };
+  const atBranch = branchSql('v.branch_id', branchId);
   const [current, previous, hours, perDay, branches] = await Promise.all([
-    numbers(shopId, from, days),
-    numbers(shopId, addDays(from, -days), days),
+    numbers(shopId, from, days, branchId),
+    numbers(shopId, addDays(from, -days), days, branchId),
     sequelize.query<{ hour: number; visits: number }>(
       `SELECT h AS hour, count(v.id)::int AS visits
        FROM generate_series(0, 23) h
        LEFT JOIN visits v ON v.shop_id = :shopId AND v.created_at >= ${START} AND v.created_at < ${END}
-         AND extract(hour FROM ${INDIA('v.created_at')}) = h
+         AND extract(hour FROM ${INDIA('v.created_at')}) = h ${atBranch}
        GROUP BY h ORDER BY h`,
       { replacements, type: QueryTypes.SELECT },
     ),
@@ -119,7 +130,7 @@ export async function getStats(shopId: string, period: StatsPeriod): Promise<Sho
           `SELECT to_char(d, 'YYYY-MM-DD') AS day, count(v.id)::int AS visits
            FROM generate_series((:from)::date, (:from)::date + (:days)::int - 1, interval '1 day') d
            LEFT JOIN visits v ON v.shop_id = :shopId AND v.created_at >= ${START} AND v.created_at < ${END}
-             AND ${INDIA('v.created_at')}::date = d::date
+             AND ${INDIA('v.created_at')}::date = d::date ${atBranch}
            GROUP BY d ORDER BY d`,
           { replacements, type: QueryTypes.SELECT },
         ),

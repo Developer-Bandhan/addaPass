@@ -10,8 +10,8 @@ function lastDay(shop: Shop, membership: Membership): Date | null {
   return end && new Date(end.getTime() - 1);
 }
 
-export const toCardDto = (membership: Membership, shop: Shop) => ({
-  shop: toPublicShopDto(shop),
+export const toCardDto = async (membership: Membership, shop: Shop) => ({
+  shop: await toPublicShopDto(shop),
   // The owner may have lowered the number of visits after the customer collected more.
   count: Math.min(membership.currentCount, shop.visitsRequired),
   isRewardReady: readyReward(shop, membership.currentCount, membership.lastRewardVisits) !== null,
@@ -27,9 +27,9 @@ export const toCardDto = (membership: Membership, shop: Shop) => ({
   notificationsOn: !membership.notificationsOff,
 });
 
-export const toVisitDto = (result: { status: string; membership: Membership; shop: Shop }) => ({
+export const toVisitDto = async (result: { status: string; membership: Membership; shop: Shop }) => ({
   status: result.status,
-  card: toCardDto(result.membership, result.shop),
+  card: await toCardDto(result.membership, result.shop),
   // The shop's fixed gap, not the time left: people would wait in the shop for another visit.
   visitGapMinutes: result.shop.visitGapMinutes,
 });
